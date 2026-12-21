@@ -8,10 +8,13 @@ export class Association {
    CREATE TABLE IF NOT EXISTS associations(id TEXT PRIMARY KEY,name TEXT NOT NULL,name_key TEXT UNIQUE NOT NULL,leader TEXT NOT NULL,invite TEXT UNIQUE NOT NULL);
    CREATE TABLE IF NOT EXISTS association_members(account TEXT PRIMARY KEY,association TEXT NOT NULL,joined INTEGER NOT NULL);
    CREATE TABLE IF NOT EXISTS association_contributions(account TEXT NOT NULL,mission TEXT NOT NULL,association TEXT NOT NULL,week INTEGER NOT NULL,PRIMARY KEY(account,mission));
+   CREATE TABLE IF NOT EXISTS association_weekly_contributions(account TEXT NOT NULL,mission TEXT NOT NULL,association TEXT NOT NULL,week INTEGER NOT NULL,PRIMARY KEY(account,mission,week));
+   INSERT OR IGNORE INTO association_weekly_contributions SELECT account,mission,association,week FROM association_contributions;
+   CREATE TABLE IF NOT EXISTS association_claims(account TEXT NOT NULL,week INTEGER NOT NULL,PRIMARY KEY(account,week));
   `);
-  campaign.onFirstClear=(account,mission,now)=>{
+  campaign.onWin=(account,mission,now)=>{
    const m=this.db.prepare('SELECT association FROM association_members WHERE account=?').get(account);
-   if(m)this.db.prepare('INSERT OR IGNORE INTO association_contributions VALUES(?,?,?,?)').run(account,mission,m.association,this.week(now));
+   if(m)this.db.prepare('INSERT OR IGNORE INTO association_weekly_contributions VALUES(?,?,?,?)').run(account,mission,m.association,this.week(now));
   };
  }
  week(now){return Math.floor((now+3*86400000)/(7*86400000))}
@@ -21,10 +24,14 @@ export class Association {
   const a=this.membership(id);
   if(!a)return {member:false};
   const members=this.db.prepare('SELECT account FROM association_members WHERE association=? ORDER BY joined,rowid').all(a.id);
-  const count=this.db.prepare('SELECT COUNT(*) AS n FROM association_contributions WHERE association=? AND week=?').get(a.id,this.week(now)).n;
+  const count=this.db.prepare('SELECT COUNT(*) AS n FROM association_weekly_contributions WHERE association=? AND week=?').get(a.id,this.week(now)).n;
+  const week=this.week(now);
+  const contributors=this.db.prepare('SELECT COUNT(DISTINCT account) n FROM association_weekly_contributions WHERE association=? AND week=?').get(a.id,week).n;
+  const contributed=!!this.db.prepare('SELECT 1 FROM association_weekly_contributions WHERE association=? AND week=? AND account=?').get(a.id,week,id);
+  const claimed=!!this.db.prepare('SELECT 1 FROM association_claims WHERE account=? AND week=?').get(id,week);
   return {member:true,name:a.name,leader:a.leader===id,invite:a.leader===id?a.invite:null,
    members:members.map(m=>({name:'Estilista '+this.store.obfuscated(m.account).slice(0,6).toUpperCase(),leader:m.account===a.leader,you:m.account===id})),
-   progress:count,goal:20,resets:(this.week(now)*7+4)*86400000};
+   progress:count,goal:20,contributors,claimed,canClaim:count>=20&&contributors>=2&&contributed&&!claimed,resets:(week*7+4)*86400000};
  }
  change(id,action,value,now=Date.now()){
   return this.store.transaction(()=>{
@@ -49,6 +56,11 @@ export class Association {
     const next=this.db.prepare('SELECT account FROM association_members WHERE association=? ORDER BY joined,rowid LIMIT 1').get(current.id);
     if(!next)this.db.prepare('DELETE FROM associations WHERE id=?').run(current.id);
     else if(current.leader===id)this.db.prepare('UPDATE associations SET leader=?,invite=? WHERE id=?').run(next.account,this.code(),current.id);
+   }else if(action==='claim'){
+    if(!current||!this.view(id,now).canClaim)throw Error('Reward unavailable');
+    this.campaign.ensure(id,now);
+    this.db.prepare('INSERT INTO association_claims VALUES(?,?)').run(id,this.week(now));
+    this.db.prepare('UPDATE campaign_rewards SET ribbons=ribbons+3 WHERE account=?').run(id);
    }else if(action==='rotate'){
     if(!current||current.leader!==id)throw Error('Leader required');
     this.db.prepare('UPDATE associations SET invite=? WHERE id=?').run(this.code(),current.id);

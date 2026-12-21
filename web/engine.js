@@ -2,7 +2,7 @@ const DYE_COLORS=[0,0.17,0.33,0.50,0.67,0.83];
 class Atelier {
  constructor(data, saved=null) {
   this.data=data; this.catalog=Object.fromEntries(data.catalog.map(x=>[x.id,x]));
-  this.s={gems:0,seals:0,ribbons:0,petals:0,blueprints:[],arenaDay:-1,arenaPlays:0,questDay:-1,questWins:0,questClaimed:false,coins:100,energy:30,fabric:0,flowers:0,owned:["rose","lilac","classic","none","palace","empty"],equipped:["rose","lilac","classic","none","palace","empty","none_top","none_bottom","none_outer","none_makeup","none_head","none_hosiery","none_hand"],cleared:[],time:Date.now(),daily:-1,favorites:[],looks:[],dyes:{},activeDyes:{},homeOwned:[],homeLayout:{}};
+  this.s={gems:0,seals:0,ribbons:0,petals:0,blueprints:[],arenaDay:-1,arenaPlays:0,questDay:-1,questWins:0,questClaimed:false,coins:100,energy:30,fabric:0,flowers:0,owned:["rose","lilac","classic","none","palace","empty"],equipped:["rose","lilac","classic","none","palace","empty","none_top","none_bottom","none_outer","none_makeup","none_head","none_hosiery","none_hand"],cleared:[],time:Date.now(),daily:-1,favorites:[],looks:[],dyes:{},activeDyes:{},homeOwned:[],homeLayout:{},makeupCustom:{},eventProgress:{},storyChoices:{}};
   if(saved && Array.isArray(saved.owned) && Array.isArray(saved.equipped) && [5,6,13].includes(saved.equipped.length)) this.s={...this.s,...saved};
   const defaults=["none_top","none_bottom","none_outer","none_makeup","none_head","none_hosiery","none_hand"];
   const starters=["separates",...defaults,"top_rose","bottom_rose"];
@@ -22,6 +22,19 @@ class Atelier {
  }
  exportState(){let s=this.s;return {...s,clearedIds:[...new Set([...s.extraClearedIds,...s.cleared.map(i=>this.data.missionIds[i]).filter(Boolean)])]}}
 
+ chooseStory(i,n){
+  if(!this.available(i)||!Number.isInteger(n)||n<0||n>=(this.data.missions[i].choices||[]).length)return false;
+  if(!this.s.storyChoices)this.s.storyChoices={};
+  this.s.storyChoices[this.data.missionIds[i]]=n;return true;
+ }
+ makeupFor(id){return structuredClone(this.s.makeupCustom?.[id]||this.catalog[id]?.makeup||{})}
+ customizeMakeup(id,m){
+  if(!this.s.owned.includes(id)||this.catalog[id]?.cat!==9||!this.catalog[id]?.makeup||!m||
+   ![m.lip,m.eye].every(c=>Array.isArray(c)&&c.length===3&&c.every(n=>Number.isFinite(n)&&n>=0&&n<=1))||
+   !Number.isFinite(m.strength)||m.strength<0||m.strength>1)return false;
+  if(!this.s.makeupCustom)this.s.makeupCustom={};
+  this.s.makeupCustom[id]=structuredClone(m);return true;
+ }
  homeApply(id){
   const i=this.data.home.find(x=>x.id===id),s=this.s;
   if(!i)return false;
@@ -105,6 +118,7 @@ class Atelier {
   s.energy-=3;let n=this.score(i);
   if(n<60)return n+"/100. Ajuste o visual.";
   let first=!s.cleared.includes(i),reward=first?m.reward:12;
+  this.recordEventWin(i,Date.now());
   if(first){s.cleared.push(i);s.petals+=5;if(s.cleared.length%3===0)s.gems+=10}
   this.rollQuest(Date.now());s.questWins++;
   s.coins+=reward;s.fabric+=first?m.fabric:1;s.flowers+=first?m.flowers:0;
@@ -113,14 +127,32 @@ class Atelier {
  }
  rollQuest(now){let day=Math.floor(now/86400000);if(day>this.s.questDay){this.s.questDay=day;this.s.questWins=0;this.s.questClaimed=false}}
  claimQuest(now=Date.now()){this.rollQuest(now);let s=this.s;if(s.questWins<2||s.questClaimed)return false;s.questClaimed=true;s.gems+=this.data.economy.daily_gems;return true}
- arena(i,now=Date.now()){this.tick(now);let s=this.s,e=this.data.economy,day=Math.floor(now/86400000);
+ arena(i,now=Date.now(),skills=[]){this.tick(now);let s=this.s,e=this.data.economy,day=Math.floor(now/86400000);
   if(day>s.arenaDay){s.arenaDay=day;s.arenaPlays=0}
   if(!Number.isInteger(i)||i<0||i>=this.data.missions.length||s.arenaPlays>=e.arena_limit||s.energy<e.arena_cost)return "Sem tentativas ou energia.";
-  s.energy-=e.arena_cost;s.arenaPlays++;let n=this.score(i);
-  if(n>=60){s.seals+=e.arena_seals;s.ribbons+=e.arena_ribbons;return n+"/100 · selos e fitas recebidos."}
-  return n+"/100 · Sem prêmio.";
+  if(!Array.isArray(skills)||skills.length>2||new Set(skills).size!==skills.length||skills.some(id=>!this.data.arenaSkills.some(x=>x.id===id)))return "Habilidades inválidas.";
+  let bonus=skills.map(id=>this.data.arenaSkills.find(x=>x.id===id)).reduce((n,k)=>n+(s.equipped.some(p=>this.catalog[p]?.tags.includes(k.tag))?k.bonus:0),0);
+  s.energy-=e.arena_cost;s.arenaPlays++;let n=Math.min(100,this.score(i)+bonus),opponent=60+(i*7)%23;
+  if(n>=opponent){s.seals+=e.arena_seals;s.ribbons+=e.arena_ribbons;return n+" contra "+opponent+" · selos e fitas recebidos."}
+  return n+" contra "+opponent+" · Derrota.";
  }
  unlockBlueprint(id){let s=this.s,c=this.data.economy.blueprints[id];if(!c||s.blueprints.includes(id)||s.owned.includes(id)||s.seals<c)return false;s.seals-=c;s.blueprints.push(id);return true}
+ eventKey(id,now=Date.now()){
+  const e=this.data.events?.[id];return this.eventActive(id,now)?id+":"+Math.floor((Math.floor(now/1000)-e.epoch)/e.period):"";
+ }
+ recordEventWin(i,now){
+  if(!this.s.eventProgress)this.s.eventProgress={};
+  for(const id of Object.keys(this.data.events)){
+   const key=this.eventKey(id,now);if(!key)continue;
+   const r=this.s.eventProgress[key]||{missions:[],claimed:false},mission=this.data.missionIds[i];
+   if(!r.missions.includes(mission))r.missions.push(mission);this.s.eventProgress[key]=r;
+  }
+ }
+ claimEvent(id,now=Date.now()){
+  const key=this.eventKey(id,now),r=this.s.eventProgress?.[key];
+  if(!key||!r||r.claimed||r.missions.length<2)return false;
+  r.claimed=true;this.s.petals+=10;return true;
+ }
  eventActive(id,now=Date.now()){
   const e=this.data.events?.[id],t=Math.floor(now/1000);
   return !!e&&t>=e.epoch&&(t-e.epoch)%e.period<e.duration;

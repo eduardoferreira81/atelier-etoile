@@ -2,7 +2,7 @@ const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const html=fs.readFileSync(process.argv[2] || 'Atelier-Etoile-Jogar.html','utf8');
 const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
 const elements={app:{innerHTML:''},wallet:{textContent:''},message:{textContent:''},modal:{showModal(){},close(){}}};
-const mem={};const context=vm.createContext({document:{getElementById:k=>elements[k]},localStorage:{getItem:k=>mem[k],setItem:(k,v)=>mem[k]=v},setInterval:()=>0,console,Date});
+const mem={};const context=vm.createContext({document:{getElementById:k=>elements[k]},localStorage:{getItem:k=>mem[k],setItem:(k,v)=>mem[k]=v},setInterval:()=>0,console,Date,structuredClone});
 for(let s of scripts)vm.runInContext(s,context);
 function run(s){return vm.runInContext(s,context)}
 for(let s of ["visit('palace')","selectMission(0)","go('dress')","category(5)","go('shop')","go('workshop')","go('inventory')","go('sets')","go('looks')","go('dye')","go('map')","visit('garden')"]){
@@ -43,3 +43,11 @@ run("previewDress('rose'); confirmDress()");assert(run("dressPreview===''"));
 run("game.s.coins=100")
 assert(run("game.dye('rose',2)"));
 console.log('Home, preview and garment dye passed');
+
+assert(run("game.chooseStory(0,1) && !game.chooseStory(0,99)"));
+assert(run("game.customizeMakeup('makeup_coral',{lip:[1,0,0],eye:[0,0,1],strength:.4})===false"));
+run("game.s.coins=100; game.buy('makeup_coral')");
+assert(run("game.customizeMakeup('makeup_coral',{lip:[1,0,0],eye:[0,0,1],strength:.4})"));
+assert(run("game.arena(0,Date.now(),['focus','focus']).includes('inválidas')"));
+for(let v of ["arenaPreview(0)","toggleSkill('focus')","openMakeup()","go('events')"]) {run(v);assert(!elements.app.innerHTML.includes("undefined"))}
+console.log('Story choices, makeup and arena skills passed');

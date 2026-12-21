@@ -15,22 +15,23 @@ button{min-height:44px}input,select{min-height:44px;max-width:100%;background:#3
 <script>
 let loaded=AtelierSave.read(localStorage);
 let game=new Atelier(DATA,loaded.data||null);
-let dressPreview="",homeSlot="wall",homePreview="portrait";
+let arenaMission=0,arenaSkills=[],dyePreview=-1;
+let makeupId="",makeupDraft={},dressPreview="",homeSlot="wall",homePreview="portrait",homeShowPreview=true;
 let view="world",cat=0,mission=-1,page=0,place="palace",favOnly=false,dyeId="lilac",storyPage=0;
 const app=document.getElementById("app"), catNames=DATA.slots.map(s=>s.name);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function save(){if(!AtelierSave.write(localStorage,game.exportState()))msg("Não foi possível salvar. O progresso existente foi preservado.")}
 function msg(t){document.getElementById("message").textContent=t;document.getElementById("modal").showModal()}
 function image(file,cls="",hue=0,full=false){let src=full?ASSETS[file]:(THUMBS[file]||ASSETS[file]);return file&&src?'<img alt="" class="'+cls+'" style="filter:hue-rotate('+Math.round(hue*360)+'deg)" src="'+src+'">':""}
-function lookStage(look){
+function lookStage(look,override=null,hues={}){
  let eq=look.map(id=>game.catalog[id]),bg=ASSETS[eq[4]?.file]||ASSETS['palace.png'];
  function sprite(i,cls=""){if(!i||!i.file||!ASSETS[i.file])return "";
   let cut=i.slice,clip=cut?'clip-path:inset('+Math.round(cut[0]*100)+'% 0 '+Math.round((1-cut[1])*100)+'% 0);':"";
   let a=i.anchor,position=a?'left:'+a[0]*100+'%;top:'+a[1]*100+'%;width:'+a[2]*100+'%;height:'+a[3]*100+'%;object-fit:fill;':"";
-  return '<img alt="" class="'+(a?"":cls)+'" style="'+position+clip+'filter:hue-rotate('+Math.round(game.hue(i.id)*360)+'deg)" src="'+ASSETS[i.file]+'">';
+  return '<img alt="" class="'+(a?"":cls)+'" style="'+position+clip+'filter:hue-rotate('+Math.round((hues[i.id]??game.hue(i.id))*360)+'deg)" src="'+ASSETS[i.file]+'">';
  }
- let m=eq[9]?.makeup,cos="";
- if(m){let rgba=(c,a)=>"rgba("+c.map(n=>Math.round(n*255)).join(",")+","+a+")";
+ let m=override||game.makeupFor(look[9]),cos="";
+ if(m?.lip){let rgba=(c,a)=>"rgba("+c.map(n=>Math.round(n*255)).join(",")+","+a+")";
   cos='<div class="cosmetics" style="background:radial-gradient(ellipse 1.3% .5% at 54.1% 11.1%,'+rgba(m.lip,m.strength)+',transparent),radial-gradient(ellipse 1.9% .6% at 50.6% 8.5%,'+rgba(m.eye,m.strength*.65)+',transparent),radial-gradient(ellipse 1.8% .6% at 56.3% 7.8%,'+rgba(m.eye,m.strength*.65)+',transparent)"></div>';
  }
  let description=eq.filter(Boolean).map(i=>i.name).join(", ");
@@ -42,7 +43,11 @@ function detailCost(i){if(i.source==="event"&&!game.eventActive(i.eventId))retur
 function detailAct(currency=""){
  let i=game.catalog[detailId],id=i.id,ok=false;
  if(game.s.owned.includes(id)){wear(id);return}
- if(DATA.recipes[id])ok=DATA.economy.blueprints[id]&&!game.s.blueprints.includes(id)?game.unlockBlueprint(id):game.craft(id);
+ if(DATA.recipes[id]){
+  if(DATA.economy.blueprints[id]&&!game.s.blueprints.includes(id))ok=game.unlockBlueprint(id);
+  else if(currency==="confirm")ok=game.craft(id);
+  else {go("craftPreview");return}
+ }
  else if(i.source==="shop")ok=game.buy(id);
  else if(currency==="ribbons")ok=game.specialBuy(id,"ribbons");
  else if(i.source==="premium")ok=game.specialBuy(id,"gems");
@@ -88,8 +93,10 @@ function draw(){
  }else if(view==="mission"){
   let m=DATA.missions[mission];h='<h2>'+esc(m.name)+'</h2><p>'+esc(m.text)+'</p><p>Peça exigida: '+esc(game.catalog[game.required(mission)]?.name||"Livre")+'</p><p>Entrada: 3 energia · Vitória: '+m.reward+' moedas</p>'+btn("Ler história","openStory()")+btn("Montar visual","go('dress')")+back();
  }else if(view==="story"){
-  let m=DATA.missions[mission],lines=m.dialogue||[],line=lines[storyPage];
-  h='<h2>'+esc(m.name)+'</h2><div class="stage" style="background-image:url('+ (ASSETS[m.place]||ASSETS[m.place+'.png']||ASSETS.map) +')"></div><div class="notice"><strong>'+esc(line.speaker)+'</strong><p>'+esc(line.text)+'</p></div><div class="bar">'+btn("Anterior","storyStep(-1)")+'<small>'+(storyPage+1)+' / '+lines.length+'</small>'+btn("Próxima","storyStep(1)")+'</div>'+btn("Voltar à prova","go('mission')")+btn("Montar visual","go('dress')");
+  let m=DATA.missions[mission],lines=storyLines(),line=lines[storyPage],choice=game.s.storyChoices?.[DATA.missionIds[mission]];
+  h='<h2>'+esc(m.name)+'</h2><div class="stage" style="background-image:url('+ (ASSETS[m.place]||ASSETS[m.place+'.png']||ASSETS.map) +')"></div><div class="notice"><strong>'+esc(line.speaker)+'</strong><p>'+esc(line.text)+'</p></div><div class="bar">'+btn("Anterior","storyStep(-1)")+'<small>'+(storyPage+1)+' / '+lines.length+'</small>'+btn(storyPage===lines.length-1&&m.choices&&choice===undefined?"Escolher":"Próxima",storyPage===lines.length-1&&m.choices&&choice===undefined?"go('storyChoice')":"storyStep(1)")+'</div>'+btn("Voltar à prova","go('mission')")+btn("Montar visual","go('dress')");
+ }else if(view==="storyChoice"){
+  h='<h2>Escolha</h2>'+DATA.missions[mission].choices.map((c,n)=>btn(c.text,"chooseStory("+n+")")).join("")+btn("Voltar","go('story')");
  }else if(view==="dress"){
   h='<h2>Provador</h2>'+lookStage(dressPreview?game.outfitWith(dressPreview):game.s.equipped);
   h+='<div class="tabs">'+catNames.map((n,i)=>btn(n,"category("+i+")",i===cat?"selected":"")).join("")+'</div>';
@@ -99,9 +106,32 @@ function draw(){
   h+='<div class="bar">'+btn("‹","turn(-1)")+'<small>'+(page+1)+' / '+Math.max(1,pages)+'</small>'+btn("›","turn(1)")+'</div>';
   h+='<div class="bar">'+btn("Mapa","go('map')")+btn("Loja","go('shop')")+btn("Oficina","go('workshop')")+'</div>';
   h+='<div class="bar">'+btn(dressPreview?"Vestir prévia":"Alternar favorito",dressPreview?"confirmDress()":"favoriteEquipped()")+btn("Visuais salvos","go('looks')")+'</div>';
+  if(cat===9)h+=btn("Editar maquiagem","openMakeup()");
+  if(dressPreview)h+=btn("Comparar","go('compare')");
   if(mission>=0)h+=btn("Avaliar visual","evaluate()");
+ }else if(view==="compare"){
+  h='<h2>Comparar visuais</h2><div class="duel"><div>Atual'+lookStage(game.s.equipped)+'</div><div>Prévia'+lookStage(game.outfitWith(dressPreview))+'</div></div>'+btn("Vestir prévia","confirmDress();go('dress')")+btn("Voltar","go('dress')");
+ }else if(view==="makeup"){
+  h='<h2>Maquiagem</h2><div id="makeupStage">'+lookStage(game.outfitWith(makeupId),makeupDraft)+'</div>';
+  h+='<select aria-label="Preset" onchange="selectMakeup(this.value)">'+DATA.catalog.filter(i=>i.cat===9&&i.makeup&&game.s.owned.includes(i.id)).map(i=>'<option '+(i.id===makeupId?"selected":"")+' value="'+i.id+'">'+esc(i.name)+'</option>').join("")+'</select>';
+  for(let key of ["lip","eye"]){let hex="#"+makeupDraft[key].map(n=>Math.round(n*255).toString(16).padStart(2,"0")).join("");h+='<label>'+ (key==="lip"?"Lábios":"Olhos")+' <input type="color" value="'+hex+'" oninput="makeupColor(\''+key+'\',this.value)"></label>'}
+  h+='<label>Intensidade <input type="range" min="0" max="1" step=".01" value="'+makeupDraft.strength+'" oninput="makeupDraft.strength=Number(this.value);refreshMakeup()"></label>';
+  h+=btn("Restaurar","resetMakeup()")+btn("Aplicar","applyMakeup()")+btn("Cancelar","go('dress')");
  }else if(view==="result"){
-  h='<h2>Resultado</h2>'+lookStage(game.s.equipped)+'<p class="result">'+(lastWebResult.points>=90?"S":lastWebResult.points>=75?"A":lastWebResult.points>=60?"B":"C")+' · '+lastWebResult.points+'/100</p><p>'+esc(lastWebResult.text)+'</p>'+btn("Continuar","go('world')");
+  h='<h2>Resultado</h2>'+lookStage(game.s.equipped)+'<p class="result">'+(lastWebResult.points>=90?"S":lastWebResult.points>=75?"A":lastWebResult.points>=60?"B":"C")+' · '+lastWebResult.points+'/100</p><p>'+esc(lastWebResult.text)+'</p>';
+  let m=DATA.missions[lastWebResult.mission];
+  if(m){let rules=m.style_targets?.length?m.style_targets.map(r=>[catNames[r.slot]+" · "+r.tag,game.catalog[game.s.equipped[r.slot]].tags.includes(r.tag)?r.weight:0,r.weight]):m.target.map((id,c)=>[catNames[c],game.s.equipped[c]===id?2:game.catalog[game.s.equipped[c]].tags.some(t=>game.catalog[id].tags.includes(t))?1:0,2]);
+   h+=rules.map(r=>'<p>'+esc(r[0])+' <meter min="0" max="'+r[2]+'" value="'+r[1]+'"></meter></p>').join("")+btn("Comparar com tema","resultCompare()");
+  }
+  h+=btn("Continuar","go('world')");
+ }else if(view==="resultCompare"){
+  let m=DATA.missions[lastWebResult.mission],target=[...game.s.equipped];for(let c=0;c<6;c++)target[c]=m.target[c];for(let c=6;c<target.length;c++)target[c]=DATA.slots[c].empty;
+  h='<h2>Comparação</h2><div class="duel"><div>Seu visual'+lookStage(game.s.equipped)+'</div><div>Referência'+lookStage(target)+'</div></div>'+btn("Resultado","go('result')");
+ }else if(view==="craftPreview"){
+  let r=DATA.recipes[detailId],s=game.s;
+  h='<h2>Montagem · '+esc(game.catalog[detailId].name)+'</h2>'+lookStage(game.outfitWith(detailId));
+  for(let k of ["coins","fabric","flowers"])h+='<p>'+({coins:"Moedas",fabric:"Tecidos",flowers:"Flores"}[k])+' · '+s[k]+'/'+r[k]+' <meter min="0" max="'+Math.max(1,r[k])+'" value="'+Math.min(s[k],r[k])+'"></meter></p>';
+  h+=btn("Confirmar montagem","detailAct('confirm')")+btn("Voltar à receita","go('detail')");
  }else if(view==="looks"){
   h='<h2>Visuais salvos</h2>'+btn("Salvar visual atual","saveLook()")+'<div class="list">';
   game.s.looks.forEach((a,i)=>{h+=row("Visual "+(i+1),game.catalog[a[0]].name,"loadLook("+i+")","Equipar",game.catalog[a[0]].file)+btn("Excluir visual "+(i+1),"deleteLook("+i+")")});
@@ -109,9 +139,10 @@ function draw(){
  }else if(view==="dye"){
   h='<h2>Tinturaria</h2><p>15 moedas por cor permanente. Escolha uma roupa, cabelo ou calçado.</p><div class="cards">';
   DATA.catalog.filter(i=>[0,1,2,6,7,8].includes(i.cat)&&i.file&&game.s.owned.includes(i.id)).forEach(i=>{h+='<button class="card '+(dyeId===i.id?"selected":"")+'" onclick="chooseDye(\''+i.id+'\')">'+image(i.file,"",game.hue(i.id))+esc(i.name)+'</button>'});
-  h+='</div><div class="list">'+btn("Cor original","activateDye(-1)");
-  ["Original","Quente","Verde","Ciano","Azul","Violeta"].forEach((name,n)=>{let owned=(game.s.dyes[dyeId]||[]).includes(n);h+=btn(name+(owned?" · Equipar":" · 15 moedas"),"applyDye("+n+")")});
-  h+='</div>'+btn("Oficina","go('workshop')")+btn("Casa","go('home')")+btn("História","go('chapters')")+btn("Eventos","go('events')")+back();
+  let look=game.outfitWith(dyeId),base=game.catalog[dyeId]?.hue||0;
+  h+='</div><div class="duel"><div>Base'+lookStage(look,null,{[dyeId]:base})+'</div><div>Prévia'+lookStage(look,null,{[dyeId]:base+(dyePreview<0?0:DYE_COLORS[dyePreview])})+'</div></div><div class="list">'+btn("Cor original","selectDyeColor(-1)");
+  ["Original","Quente","Verde","Ciano","Azul","Violeta"].forEach((name,n)=>{let owned=(game.s.dyes[dyeId]||[]).includes(n);h+=btn(name+(owned?" · Equipar":" · 15 moedas"),"selectDyeColor("+n+")")});
+  h+='</div>'+btn("Confirmar cor","confirmDye()")+btn("Oficina","go('workshop')")+btn("Casa","go('home')")+btn("História","go('chapters')")+btn("Eventos","go('events')")+back();
  }else if(view==="economy"){
   let s=game.s;h='<h2>Economia</h2><p>'+s.gems+' diamantes · '+s.seals+' selos · '+s.ribbons+' fitas · '+s.petals+' pétalas</p>'+
   btn("Arena","go('arena')")+btn("Mercados especiais","go('special')")+btn("Missões diárias","go('quests')")+btn("Oficina","go('workshop')")+btn("Casa","go('home')")+btn("História","go('chapters')")+btn("Eventos","go('events')")+back();
@@ -122,21 +153,27 @@ function draw(){
  }else if(view==="events"){
   h='<h2>Calendário de eventos</h2><div class="list">';
   Object.entries(DATA.events).forEach(([id,e])=>{let t=Math.floor(Date.now()/1000),active=game.eventActive(id),elapsed=((t-e.epoch)%e.period+e.period)%e.period,seconds=t<e.epoch?e.epoch-t:active?e.duration-elapsed:e.period-elapsed;
-   h+=row(e.name,(active?"Ativo por ":"Próximo início em ")+Math.floor(seconds/3600)+" h · UTC","","","")});
+   h+=row(e.name,(active?"Ativo por ":"Próximo início em ")+Math.floor(seconds/3600)+" h · UTC","","","");
+   if(active){let r=game.s.eventProgress?.[game.eventKey(id)]||{missions:[],claimed:false};h+=row("Desafio",r.missions.length+"/2 provas distintas · 10 pétalas",r.missions.length>=2&&!r.claimed?"claimEvent('"+id+"')":"","Resgatar","")}});
   h+='</div>'+btn("Mercados especiais","go(\'special\')")+btn("Economia","go(\'economy\')");
  }else if(view==="home"){
   let slotBoxes={wall:[77,28,19,17],table:[39,42,20,15],floor:[15,65,70,27]},slots=["wall","table","floor"];
   let layout=game.s.homeLayout||{},owned=game.s.homeOwned||[];
   h='<h2>Casa · estúdio privado</h2><div style="position:relative;aspect-ratio:2/3;background-size:cover;background-image:url('+ASSETS.home+')">';
-  for(let slot of ["floor","wall","table"]){let id=slot===homeSlot?homePreview:layout[slot],b=slotBoxes[slot];if(id)h+='<img alt="" style="position:absolute;left:'+b[0]+'%;top:'+b[1]+'%;width:'+b[2]+'%;height:'+b[3]+'%;object-fit:contain" src="'+ASSETS["home_"+id]+'">'}
+  for(let slot of ["floor","wall","table"]){let id=homeShowPreview&&slot===homeSlot?homePreview:layout[slot],b=slotBoxes[slot];if(id)h+='<img alt="" style="position:absolute;left:'+b[0]+'%;top:'+b[1]+'%;width:'+b[2]+'%;height:'+b[3]+'%;object-fit:contain" src="'+ASSETS["home_"+id]+'">'}
   h+='</div><div class="bar">'+slots.map((x,n)=>btn(["Parede","Mesa","Piso"][n],"selectHome(\'"+x+"\')",x===homeSlot?"selected":"")).join("")+'</div>';
   h+='<div class="cards">'+DATA.home.filter(x=>x.slot===homeSlot).map(x=>'<button class="card '+(x.id===homePreview?"selected":"")+'" onclick="homeChoose(\''+x.id+'\')"><img alt="" src="'+ASSETS["home_"+x.id]+'">'+esc(x.name)+'</button>').join("")+'</div>';
   let item=DATA.home.find(x=>x.id===homePreview);
   h+=btn(owned.includes(homePreview)?"Colocar":"Comprar · "+item.price+" moedas","homeApply()")+btn("Retirar","homeRemove()")+btn("Economia","go(\'economy\')");
  }else if(view==="arena"){
   h='<h2>Arena de estilo</h2><p>2 de energia por tentativa · 5 por dia · prêmio a partir de 60 pontos.</p>';
-  DATA.missions.forEach((m,i)=>{h+=row(m.name,"3 selos · 2 fitas",'arena('+i+')',"Disputar","")});
+  DATA.missions.forEach((m,i)=>{h+=row(m.name,"Oponente · "+(60+(i*7)%23)+" pontos",'arenaPreview('+i+')',"Ver duelo",game.catalog[m.target[0]].file)});
   h+=btn("Provador","freeDress()")+btn("Economia","go('economy')");
+ }else if(view==="arenaPreview"){
+  let m=DATA.missions[arenaMission],op=[...game.s.equipped];for(let c=0;c<6;c++)op[c]=m.target[c];for(let c=6;c<op.length;c++)op[c]=DATA.slots[c].empty;
+  h='<h2>'+esc(m.name)+'</h2><div class="duel"><div>Seu visual'+lookStage(game.s.equipped)+'</div><div>Oponente'+lookStage(op)+'</div></div><p>Oponente · '+(60+(arenaMission*7)%23)+' pontos. Escolha até duas habilidades.</p><div class="bar">';
+  DATA.arenaSkills.forEach(k=>{h+=btn((arenaSkills.includes(k.id)?"✓ ":"")+k.name+" · +"+k.bonus+" "+k.tag,"toggleSkill(\'"+k.id+"\')",arenaSkills.includes(k.id)?"selected":"")});
+  h+='</div>'+btn("Disputar","arena(arenaMission,arenaSkills)")+btn("Provador","freeDress()")+btn("Arena","go(\'arena\')");
  }else if(view==="detail"){
   let i=game.catalog[detailId],owned=game.s.owned.includes(i.id),locked=DATA.economy.blueprints[i.id]&&!game.s.blueprints.includes(i.id);
   h='<h2>'+esc(i.name)+'</h2>'+lookStage(game.outfitWith(i.id))+'<p>'+esc(detailCost(i))+'</p>';
@@ -180,22 +217,40 @@ function favoriteEquipped(){game.favorite(game.s.equipped[cat]);save();render()}
 function saveLook(){let ok=game.saveLook();save();render();msg(ok?"Visual salvo.":"Limite de 10 visuais.")}
 function loadLook(i){if(game.loadLook(i)){save();go("dress")}}
 function deleteLook(i){if(confirm("Excluir este visual salvo?")){game.deleteLook(i);save();render()}}
-function chooseDye(id){dyeId=id;render()}
+function chooseDye(id){dyeId=id;dyePreview=-1;render()}
+function selectDyeColor(n){dyePreview=n;render()}
+function confirmDye(){if(dyePreview<0)activateDye(-1);else applyDye(dyePreview)}
 function activateDye(n){game.activateDye(dyeId,n);save();render()}
 function applyDye(n){if((game.s.dyes[dyeId]||[]).includes(n)){activateDye(n);return}if(confirm("Usar 15 moedas para liberar esta cor?")){let ok=game.dye(dyeId,n);save();render();msg(ok?"Cor liberada.":"Moedas insuficientes.")}}
 function openStory(){storyPage=0;go("story")}
-function storyStep(n){let count=DATA.missions[mission].dialogue.length;storyPage=Math.max(0,Math.min(count-1,storyPage+n));render()}
+function storyLines(){
+ let m=DATA.missions[mission],lines=[...m.dialogue],c=game.s.storyChoices?.[DATA.missionIds[mission]];
+ if(c!==undefined&&m.choices?.[c])lines.push({speaker:"Lina",text:m.choices[c].response});return lines;
+}
+function chooseStory(n){if(game.chooseStory(mission,n)){save();storyPage=DATA.missions[mission].dialogue.length;go("story")}}
+function storyStep(n){let count=storyLines().length;storyPage=Math.max(0,Math.min(count-1,storyPage+n));render()}
 function filterGallery(){
  let q=document.getElementById("gallerySearch").value.toLowerCase(),c=document.getElementById("galleryCategory").value;
  document.querySelectorAll(".gallery .card").forEach(b=>{b.hidden=!(b.dataset.name.includes(q)&&(c===""||b.dataset.cat===c))});
 }
 function chapter(i){mission=i;openStory()}
+function claimEvent(id){let ok=game.claimEvent(id);save();render();if(ok)msg("10 pétalas recebidas.")}
+function openMakeup(){
+ let ids=DATA.catalog.filter(i=>i.cat===9&&i.makeup&&game.s.owned.includes(i.id)).map(i=>i.id);
+ if(!ids.length){msg("Adquira uma maquiagem na loja.");return}
+ selectMakeup(ids.includes(dressPreview)?dressPreview:ids[0]);go("makeup");
+}
+function selectMakeup(id){makeupId=id;makeupDraft=game.makeupFor(id);render()}
+function refreshMakeup(){document.getElementById("makeupStage").innerHTML=lookStage(game.outfitWith(makeupId),makeupDraft)}
+function makeupColor(key,value){makeupDraft[key]=[1,3,5].map(n=>parseInt(value.slice(n,n+2),16)/255);refreshMakeup()}
+function resetMakeup(){makeupDraft=structuredClone(game.catalog[makeupId].makeup);render()}
+function applyMakeup(){if(game.customizeMakeup(makeupId,makeupDraft)){game.equip(makeupId);save();dressPreview="";go("dress")}}
 function previewDress(id){dressPreview=id;render()}
 function confirmDress(){if(dressPreview){game.equip(dressPreview);dressPreview="";save();render()}}
-function selectHome(slot){homeSlot=slot;homePreview=(game.s.homeLayout||{})[slot]||DATA.home.find(x=>x.slot===slot).id;render()}
-function homeChoose(id){homePreview=id;render()}
-function homeApply(){let ok=game.homeApply(homePreview);save();render();if(!ok)msg("Moedas insuficientes.")}
-function homeRemove(){game.homeRemove(homeSlot);save();render()}
+function selectHome(slot){homeShowPreview=true;homeSlot=slot;homePreview=(game.s.homeLayout||{})[slot]||DATA.home.find(x=>x.slot===slot).id;render()}
+function homeChoose(id){homeShowPreview=true;homePreview=id;render()}
+function homeApply(){let ok=game.homeApply(homePreview);if(ok)homeShowPreview=false;save();render();if(!ok)msg("Moedas insuficientes.")}
+function homeRemove(){game.homeRemove(homeSlot);homeShowPreview=false;save();render()}
 function category(i){cat=i;page=0;dressPreview="";render()}
 function turn(n){let count=DATA.catalog.filter(i=>i.cat===cat&&game.s.owned.includes(i.id)&&(!favOnly||game.s.favorites.includes(i.id))).length;page=Math.max(0,Math.min(Math.ceil(count/3)-1,page+n));render()}
 function equip(id){game.equip(id);save();render()}
@@ -204,14 +259,17 @@ function buy(id){let ok=game.buy(id);save();render();msg(ok?"Peça adquirida.":"
 function craft(id){let ok=game.craft(id);save();render();msg(ok?"Peça criada.":"Faltam recursos.")}
 function gather(k){let ok=game.gather(k);save();render();msg(ok?"Material coletado.":"Energia insuficiente.")}
 function daily(){let ok=game.daily();save();render();msg(ok?"Você recebeu 20 moedas.":"Já resgatado hoje.")}
-function arena(i){let t=game.arena(i);save();render();msg(t)}
+function arenaPreview(i){arenaMission=i;arenaSkills=[];go("arenaPreview")}
+function toggleSkill(id){if(arenaSkills.includes(id))arenaSkills=arenaSkills.filter(k=>k!==id);else if(arenaSkills.length<2)arenaSkills.push(id);render()}
+function arena(i,skills=[]){let t=game.arena(i,Date.now(),skills);save();render();msg(t)}
 function quest(){let ok=game.claimQuest();save();render();msg(ok?"Diamantes recebidos.":"Missão incompleta ou já resgatada.")}
 function blueprint(id){let ok=game.unlockBlueprint(id);save();render();msg(ok?"Projeto liberado.":"Selos insuficientes.")}
 function specialBuy(id,c){let ok=game.specialBuy(id,c);save();render();msg(ok?"Peça adquirida.":"Recursos insuficientes.")}
 function evaluate(){let points=game.score(mission),result=game.play(mission);save();
- if(result.includes("Vitória")||result.includes("/100")){lastWebResult={points,text:result};go("result")}else msg(result);
+ if(result.includes("Vitória")||result.includes("/100")){lastWebResult={points,text:result,mission};go("result")}else msg(result);
 }
-let lastWebResult={points:0,text:""};
+let lastWebResult={points:0,text:"",mission:0};
+function resultCompare(){go("resultCompare")}
 function setLook(i){let s=DATA.sets[i];let missing=s.items.filter(id=>!game.s.owned.includes(id));if(missing.length){msg("Faltam: "+missing.map(id=>game.catalog[id].name).join(", "));return}s.items.forEach(id=>game.equip(id));save();mission=-1;go("dress")}
 render();
 if(loaded.status==="recovered")msg("Progresso recuperado da cópia de segurança.");

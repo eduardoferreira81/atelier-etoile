@@ -42,3 +42,29 @@ test('arena rewards, daily claims and event purchases use server time and balanc
  assert.throws(()=>c.reward('a','special','aurora_gem','coins',now));
  s.db.close();
 });
+test('event challenges count distinct wins per cycle and pay once',()=>{
+ const s=new Store(':memory:','x'.repeat(32),null);s.provision('a');
+ const c=new Campaign(s),now=1767571200*1000;
+ c.play('a','invitation',look,now);
+ c.play('a','invitation',look,now);
+ assert.equal(c.state('a',now).eventChallenges.petal_festival.wins,1);
+ assert.throws(()=>c.reward('a','event','petal_festival','',now));
+ const sapphire=[...look];sapphire[0]='sapphire';
+ c.acquire('a','sapphire',now);c.play('a','sapphire_night',sapphire,now);
+ const before=c.state('a',now).petals;
+ assert.equal(c.reward('a','event','petal_festival','',now).petals,before+10);
+ assert.throws(()=>c.reward('a','event','petal_festival','',now));
+ const next=now+604800000;
+ assert.equal(c.state('a',next).eventChallenges.petal_festival.wins,0);
+ s.db.close();
+});
+test('arena skills validate before spending and apply matching bonuses',()=>{
+ const s=new Store(':memory:','x'.repeat(32),null);s.provision('a');
+ const c=new Campaign(s),now=Date.UTC(2026,0,5),before=c.state('a',now);
+ assert.throws(()=>c.arena('a','invitation',look,now,['focus','focus']));
+ assert.throws(()=>c.arena('a','invitation',look,now,['unknown']));
+ assert.equal(c.state('a',now).energy,before.energy);
+ const r=c.arena('a','invitation',look,now,['focus','spark']);
+ assert.equal(r.points,100);assert.equal(r.won,true);assert.equal(r.opponent,60);
+ assert.ok(r.bonus>0);s.db.close();
+});

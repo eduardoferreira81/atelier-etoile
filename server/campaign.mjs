@@ -15,11 +15,25 @@ export class Campaign {
     seals INTEGER NOT NULL DEFAULT 0,ribbons INTEGER NOT NULL DEFAULT 0,petals INTEGER NOT NULL DEFAULT 0,
     arena_day INTEGER NOT NULL DEFAULT -1,arena_plays INTEGER NOT NULL DEFAULT 0,
     daily INTEGER NOT NULL DEFAULT -1);
-   CREATE TABLE IF NOT EXISTS campaign_blueprints(account TEXT NOT NULL,item TEXT NOT NULL,PRIMARY KEY(account,item));`);
+   CREATE TABLE IF NOT EXISTS campaign_blueprints(account TEXT NOT NULL,item TEXT NOT NULL,PRIMARY KEY(account,item));
+   CREATE TABLE IF NOT EXISTS campaign_event_wins(account TEXT NOT NULL,event TEXT NOT NULL,cycle INTEGER NOT NULL,mission TEXT NOT NULL,PRIMARY KEY(account,event,cycle,mission));
+   CREATE TABLE IF NOT EXISTS campaign_event_claims(account TEXT NOT NULL,event TEXT NOT NULL,cycle INTEGER NOT NULL,PRIMARY KEY(account,event,cycle));`);
  }
  ensure(id,now){
   this.db.prepare('INSERT OR IGNORE INTO campaign_state(account,energy_time) VALUES(?,?)').run(id,now);
   this.db.prepare('INSERT OR IGNORE INTO campaign_rewards(account) VALUES(?)').run(id);
+ }
+ eventCycle(event,now){
+  const e=data.EVENTS[event],t=Math.floor(now/1000);
+  return e&&t>=e.epoch&&(t-e.epoch)%e.period<e.duration?Math.floor((t-e.epoch)/e.period):null;
+ }
+ eventChallenges(id,now){
+  return Object.fromEntries(Object.keys(data.EVENTS).flatMap(event=>{
+   const cycle=this.eventCycle(event,now);if(cycle===null)return [];
+   const wins=this.db.prepare('SELECT COUNT(*) n FROM campaign_event_wins WHERE account=? AND event=? AND cycle=?').get(id,event,cycle).n;
+   const claimed=!!this.db.prepare('SELECT 1 FROM campaign_event_claims WHERE account=? AND event=? AND cycle=?').get(id,event,cycle);
+   return [[event,{wins,claimed,goal:2,reward:10}]];
+  }));
  }
  state(id,now=Date.now()){
   this.ensure(id,now);
@@ -39,7 +53,7 @@ export class Campaign {
   return {coins:s.coins,fabric:s.fabric,flowers:s.flowers,energy,owned,cleared,blueprints,
    gems:r.gems,seals:r.seals,ribbons:r.ribbons,petals:r.petals,
    arenaRemaining:Math.max(0,data.ECONOMY.arena_limit-(r.arena_day===day?r.arena_plays:0)),
-   dailyAvailable:r.daily<day,events};
+   dailyAvailable:r.daily<day,events,eventChallenges:this.eventChallenges(id,now)};
  }
  validLook(id,look,now=Date.now()){
   if(!Array.isArray(look)||look.length!==data.STYLE_SLOTS.length)return false;
@@ -73,6 +87,11 @@ export class Campaign {
    const points=this.score(m,look);
    this.db.prepare('UPDATE campaign_state SET energy=energy-3,energy_time=CASE WHEN energy=30 THEN ? ELSE energy_time END WHERE account=?').run(now,id);
    if(points>=60){
+    this.onWin?.(id,mission,now);
+    for(const event of Object.keys(data.EVENTS)){
+     const cycle=this.eventCycle(event,now);
+     if(cycle!==null)this.db.prepare('INSERT OR IGNORE INTO campaign_event_wins VALUES(?,?,?,?)').run(id,event,cycle,mission);
+    }
     const first=!s.cleared.includes(mission);
     if(first){
      this.db.prepare('INSERT INTO campaign_clears VALUES(?,?)').run(id,mission);
@@ -87,22 +106,36 @@ export class Campaign {
    return {points,state:this.state(id,now)};
   });
  }
- arena(id,mission,look,now=Date.now()){
+ arena(id,mission,look,now=Date.now(),skills=[]){
   return this.store.transaction(()=>{
    const s=this.state(id,now),m=data.MISSIONS[data.MISSION_IDS.indexOf(mission)];
    if(!m||s.energy<2||s.arenaRemaining<1||!this.validLook(id,look,now))throw Error('Invalid arena attempt');
-   const day=Math.floor(now/86400000),points=this.score(m,look),e=data.ECONOMY;
+   if(!Array.isArray(skills)||skills.length>2||new Set(skills).size!==skills.length)throw Error('Invalid skills');
+   let bonus=0;
+   for(const skillId of skills){
+    const skill=data.ARENA_SKILLS.find(s=>s.id===skillId);
+    if(!skill)throw Error('Unknown skill');
+    if(look.some(id=>catalog.get(id)?.tags.includes(skill.tag)))bonus+=skill.bonus;
+   }
+   const day=Math.floor(now/86400000),points=Math.min(100,this.score(m,look)+bonus),e=data.ECONOMY;
+   const opponent=60+(data.MISSION_IDS.indexOf(mission)*7)%23,won=points>=opponent;
    this.db.prepare('UPDATE campaign_state SET energy=energy-?,energy_time=CASE WHEN energy=30 THEN ? ELSE energy_time END WHERE account=?').run(e.arena_cost,now,id);
    this.db.prepare(`UPDATE campaign_rewards SET arena_plays=CASE WHEN arena_day=? THEN arena_plays+1 ELSE 1 END,
     arena_day=?,seals=seals+?,ribbons=ribbons+? WHERE account=?`)
-    .run(day,day,points>=60?e.arena_seals:0,points>=60?e.arena_ribbons:0,id);
-   return {points,state:this.state(id,now)};
+    .run(day,day,won?e.arena_seals:0,won?e.arena_ribbons:0,id);
+   return {points,opponent,won,bonus,state:this.state(id,now)};
   });
  }
  reward(id,action,item,currency,now=Date.now()){
   return this.store.transaction(()=>{
    const s=this.state(id,now),entry=catalog.get(item),day=Math.floor(now/86400000);
-   if(action==='daily'){
+   if(action==='event'){
+    if(typeof item!=='string'||!Object.hasOwn(data.EVENTS,item))throw Error('Invalid event');
+    const cycle=this.eventCycle(item,now),challenge=s.eventChallenges[item];
+    if(cycle===null||!challenge||challenge.wins<2||challenge.claimed)throw Error('Unavailable event reward');
+    this.db.prepare('INSERT INTO campaign_event_claims VALUES(?,?,?)').run(id,item,cycle);
+    this.db.prepare('UPDATE campaign_rewards SET petals=petals+10 WHERE account=?').run(id);
+   }else if(action==='daily'){
     if(!s.dailyAvailable)throw Error('Already claimed');
     this.db.prepare('UPDATE campaign_rewards SET daily=? WHERE account=?').run(day,id);
     this.db.prepare('UPDATE campaign_state SET coins=coins+20 WHERE account=?').run(id);

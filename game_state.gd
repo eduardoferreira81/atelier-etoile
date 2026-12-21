@@ -18,8 +18,12 @@ const MISSION_GATES = Content.MISSION_GATES
 const REGIONS = Content.REGIONS
 const EVENTS = Content.EVENTS
 const HOME = Content.HOME
+const ARENA_SKILLS = Content.ARENA_SKILLS
 var home_owned: Array = []
 var home_layout: Dictionary = {}
+var makeup_custom: Dictionary = {}
+var event_progress: Dictionary = {}
+var story_choices: Dictionary = {}
 var unknown_mission_ids: Array = []
 var unknown_owned: Array = []
 var extra_game: Dictionary = {}
@@ -54,6 +58,19 @@ func item(id: String) -> Dictionary:
   if entry.id == id:
    return entry
  return {}
+
+func makeup_for(id: String) -> Dictionary:
+ return makeup_custom.get(id,item(id).get("makeup",{})).duplicate(true)
+
+func customize_makeup(id: String, lip: Array, eye: Array, strength: float) -> bool:
+ if not owned.has(id) or item(id).get("cat",-1) != 9 or not item(id).has("makeup"): return false
+ for color in [lip,eye]:
+  if color.size() != 3: return false
+  for channel in color:
+   if not (channel is float or channel is int) or not is_finite(float(channel)) or channel < 0 or channel > 1: return false
+ if not is_finite(strength) or strength < 0 or strength > 1: return false
+ makeup_custom[id] = {"lip":lip.duplicate(),"eye":eye.duplicate(),"strength":strength}
+ return true
 
 func update_energy(now: int):
  if now < energy_time:
@@ -201,6 +218,7 @@ func play(i: int) -> Dictionary:
  var points = score(i)
  if points < 60:
   return {"ok":true,"text":"%d/100 pontos. Ajuste o visual e tente novamente." % points}
+ record_event_win(i,int(Time.get_unix_time_from_system()))
  var mission = MISSIONS[i]
  var first = not cleared.has(i)
  if first:
@@ -216,6 +234,34 @@ func play(i: int) -> Dictionary:
  if i == 1 and not owned.has("garden"):
   owned.append("garden")
  return {"ok":true,"text":"%d/100 pontos. +%d moedas, +%d tecido, +%d flores.%s" % [points,reward,mission.fabric if first else 1,mission.flowers if first else 0," Jardim desbloqueado." if first and i == 1 else ""]}
+
+func event_key(id: String, now: int) -> String:
+ if not event_active(id,now): return ""
+ return id+":"+str(int((now-int(EVENTS[id].epoch))/int(EVENTS[id].period)))
+
+func record_event_win(mission: int, now: int):
+ for id in EVENTS:
+  var key = event_key(id,now)
+  if key == "": continue
+  var record = event_progress.get(key,{"missions":[],"claimed":false})
+  if not record.missions.has(MISSION_IDS[mission]): record.missions.append(MISSION_IDS[mission])
+  event_progress[key] = record
+
+func claim_event(id: String, now: int) -> bool:
+ var key = event_key(id,now)
+ var record = event_progress.get(key,{})
+ if key == "" or record.is_empty() or record.get("claimed",false) or record.get("missions",[]).size() < 2: return false
+ record.claimed = true
+ event_progress[key] = record
+ petals += 10
+ return true
+
+func choose_story(mission: int, choice: int) -> bool:
+ if mission < 0 or mission >= MISSIONS.size() or not available_mission(mission): return false
+ var choices = MISSIONS[mission].get("choices",[])
+ if choice < 0 or choice >= choices.size(): return false
+ story_choices[MISSION_IDS[mission]] = choice
+ return true
 
 func gather(kind: String) -> bool:
  if energy < 2 or kind not in ["fabric","flowers"]:
@@ -250,21 +296,44 @@ func claim_quest(now: int) -> bool:
  gems += ECONOMY.daily_gems
  return true
 
-func arena(i: int, now: int) -> Dictionary:
+func arena_score(i: int, skills: Array = []) -> Dictionary:
+ if i < 0 or i >= MISSIONS.size() or skills.size() > 2: return {}
+ var used = []
+ var bonus = 0
+ for id in skills:
+  var found = false
+  for skill in ARENA_SKILLS:
+   if skill.id == id:
+    if used.has(id): return {}
+    used.append(id)
+    found = true
+    var matches = equipped.any(func(piece): return item(piece).get("tags",[]).has(skill.tag))
+    if matches: bonus += int(skill.bonus)
+    break
+  if not found: return {}
+ var points = mini(100,score(i)+bonus)
+ var opponent = 60+(i*7)%23
+ return {"points":points,"opponent":opponent,"won":points>=opponent,"bonus":bonus}
+
+func arena(i: int, now: int, skills: Array = []) -> Dictionary:
  var day = int(now / 86400)
  if day > arena_day:
   arena_day = day
   arena_plays = 0
  if i < 0 or i >= MISSIONS.size() or arena_plays >= ECONOMY.arena_limit or energy < ECONOMY.arena_cost:
   return {"ok":false,"text":"Sem tentativas ou energia."}
+ var duel = arena_score(i,skills)
+ if duel.is_empty(): return {"ok":false,"text":"Habilidades inválidas."}
  energy -= ECONOMY.arena_cost
  arena_plays += 1
- var points = score(i)
- if points >= 60:
+ var points = int(duel.points)
+ if duel.won:
   seals += ECONOMY.arena_seals
   ribbons += ECONOMY.arena_ribbons
-  return {"ok":true,"text":"%d/100 · +%d selos · +%d fitas." % [points,ECONOMY.arena_seals,ECONOMY.arena_ribbons]}
- return {"ok":true,"text":"%d/100 · Ajuste o visual para obter recompensas." % points}
+  duel.merge({"ok":true,"text":"Vitória · %d contra %d · +%d selos · +%d fitas." % [points,duel.opponent,ECONOMY.arena_seals,ECONOMY.arena_ribbons]})
+ else:
+  duel.merge({"ok":true,"text":"Derrota · %d contra %d. Ajuste o visual." % [points,duel.opponent]})
+ return duel
 
 func unlock_blueprint(id: String) -> bool:
  if not ECONOMY.blueprints.has(id) or blueprints.has(id) or owned.has(id): return false
@@ -386,7 +455,7 @@ func home_remove(slot: String) -> void:
 func to_config() -> ConfigFile:
  var cfg = ConfigFile.new()
  cfg.set_value("game","version",5)
- for key in ["gems","seals","ribbons","petals","blueprints","arena_day","arena_plays","quest_day","quest_wins","quest_claimed","coins","energy","fabric","flowers","owned","equipped","cleared","energy_time","last_claim","favorites","looks","dyes","home_owned","home_layout"]:
+ for key in ["gems","seals","ribbons","petals","blueprints","arena_day","arena_plays","quest_day","quest_wins","quest_claimed","coins","energy","fabric","flowers","owned","equipped","cleared","energy_time","last_claim","favorites","looks","dyes","home_owned","home_layout","makeup_custom","event_progress","story_choices"]:
   cfg.set_value("game",key,get(key))
  var ids = unknown_mission_ids.duplicate()
  for i in cleared:
@@ -434,7 +503,7 @@ func restore(path: String = SAVE_PATH) -> bool:
  energy_time = int(cfg.get_value("game","energy_time",Time.get_unix_time_from_system()))
  last_claim = int(cfg.get_value("game","last_claim",-1))
  extra_game = {}
- var known = ["version","gems","seals","ribbons","petals","blueprints","arena_day","arena_plays","quest_day","quest_wins","quest_claimed","coins","energy","fabric","flowers","owned","equipped","cleared","cleared_ids","energy_time","last_claim","favorites","looks","dyes","home_owned","home_layout"]
+ var known = ["version","gems","seals","ribbons","petals","blueprints","arena_day","arena_plays","quest_day","quest_wins","quest_claimed","coins","energy","fabric","flowers","owned","equipped","cleared","cleared_ids","energy_time","last_claim","favorites","looks","dyes","home_owned","home_layout","makeup_custom","event_progress","story_choices"]
  for key in cfg.get_section_keys("game"):
   if not known.has(key): extra_game[key] = cfg.get_value("game",key)
  unknown_owned = []
@@ -447,6 +516,32 @@ func restore(path: String = SAVE_PATH) -> bool:
     owned.append(id)
    elif item(id).is_empty() and not unknown_owned.has(id):
     unknown_owned.append(id)
+ story_choices = {}
+ var saved_choices = cfg.get_value("game","story_choices",{})
+ if saved_choices is Dictionary:
+  for id in saved_choices:
+   var index = MISSION_IDS.find(id)
+   var choice = saved_choices[id]
+   if index >= 0 and choice is int and choice >= 0 and choice < MISSIONS[index].get("choices",[]).size():
+    story_choices[id] = choice
+ event_progress = {}
+ var saved_events = cfg.get_value("game","event_progress",{})
+ if saved_events is Dictionary:
+  for key in saved_events:
+   var parts = str(key).split(":")
+   var record = saved_events[key]
+   if parts.size() != 2 or not EVENTS.has(parts[0]) or not parts[1].is_valid_int() or not record is Dictionary or not record.get("missions") is Array: continue
+   var missions = []
+   for id in record.missions:
+    if MISSION_IDS.has(id) and not missions.has(id): missions.append(id)
+   event_progress[key] = {"missions":missions,"claimed":bool(record.get("claimed",false))}
+ makeup_custom = {}
+ var saved_makeup = cfg.get_value("game","makeup_custom",{})
+ if saved_makeup is Dictionary:
+  for id in saved_makeup:
+   var m = saved_makeup[id]
+   if id is String and m is Dictionary and m.get("lip") is Array and m.get("eye") is Array and (m.get("strength") is float or m.get("strength") is int):
+    customize_makeup(id,m.lip,m.eye,float(m.strength))
  equipped = ["rose","lilac","classic","none","palace","empty","none_top","none_bottom","none_outer","none_makeup","none_head","none_hosiery","none_hand"]
  var saved_equipped = cfg.get_value("game","equipped",[])
  if saved_equipped is Array and saved_equipped.size() in [5,6,STYLE_SLOTS.size()]:

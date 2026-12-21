@@ -1287,6 +1287,50 @@
         ],
         "strength": 0.85
       }
+    },
+    {
+      "id": "emerald_cape",
+      "name": "Capa Esmeralda",
+      "cat": 8,
+      "file": "emerald_cape.png",
+      "source": "craft",
+      "price": 0,
+      "tags": [
+        "gótico",
+        "elegante",
+        "gala"
+      ]
+    },
+    {
+      "id": "plum_pleat",
+      "name": "Plissado Ameixa",
+      "cat": 0,
+      "file": "plum_pleat.png",
+      "source": "shop",
+      "price": 90,
+      "tags": [
+        "gala",
+        "elegante",
+        "moderno"
+      ]
+    },
+    {
+      "id": "star_fan",
+      "name": "Leque Estelar",
+      "cat": 5,
+      "file": "star_fan.png",
+      "source": "shop",
+      "price": 55,
+      "tags": [
+        "gala",
+        "elegante"
+      ],
+      "anchor": [
+        0.71,
+        0.29,
+        0.29,
+        0.12
+      ]
     }
   ],
   "RECIPES": {
@@ -1309,6 +1353,11 @@
     },
     "emerald": {
       "coins": 50,
+      "fabric": 3,
+      "flowers": 2
+    },
+    "emerald_cape": {
+      "coins": 45,
       "fabric": 3,
       "flowers": 2
     }
@@ -1338,6 +1387,16 @@
           "speaker": "Lina",
           "text": "Vou começar pelas rosas. Quero que a recepção pareça um abraço."
         }
+      ],
+      "choices": [
+        {
+          "text": "Destacar as rosas",
+          "response": "Celeste sorri. As rosas conduzirão o olhar dos convidados."
+        },
+        {
+          "text": "Valorizar o cenário",
+          "response": "Celeste concorda. O salão também participa da composição."
+        }
       ]
     },
     {
@@ -1363,6 +1422,16 @@
         {
           "speaker": "Lina",
           "text": "O azul safira vai ganhar vida sob essas luzes."
+        }
+      ],
+      "choices": [
+        {
+          "text": "Ouvir a jardineira",
+          "response": "Ela conta como as flores mudam de cor ao amanhecer."
+        },
+        {
+          "text": "Observar o jardim",
+          "response": "Lina percebe que as sombras desenham novos caminhos."
         }
       ]
     },
@@ -1441,6 +1510,16 @@
         {
           "speaker": "Lina",
           "text": "Vou trazer movimento ao visual e deixar os cabelos escuros conduzirem o olhar."
+        }
+      ],
+      "choices": [
+        {
+          "text": "Seguir a música",
+          "response": "O ritmo revela uma passagem entre as barracas."
+        },
+        {
+          "text": "Examinar os tecidos",
+          "response": "Uma costura dourada chama a atenção de Lina."
         }
       ]
     },
@@ -1597,6 +1676,16 @@
         {
           "speaker": "Lina",
           "text": "Vou escolher um visual delicado para abrir as portas com você."
+        }
+      ],
+      "choices": [
+        {
+          "text": "Perguntar à artesã",
+          "response": "A artesã explica que cada ponto guarda uma lembrança."
+        },
+        {
+          "text": "Estudar o bordado",
+          "response": "Os fios formam um mapa que só aparece sob a luz."
         }
       ]
     },
@@ -2055,6 +2144,32 @@
       "slot": "floor",
       "price": 45,
       "art": "art/world/home-rug-blue.svg"
+    }
+  ],
+  "ARENA_SKILLS": [
+    {
+      "id": "focus",
+      "name": "Foco",
+      "tag": "elegante",
+      "bonus": 4
+    },
+    {
+      "id": "poise",
+      "name": "Postura",
+      "tag": "clássico",
+      "bonus": 4
+    },
+    {
+      "id": "spark",
+      "name": "Brilho",
+      "tag": "gala",
+      "bonus": 4
+    },
+    {
+      "id": "bloom",
+      "name": "Florescer",
+      "tag": "botânico",
+      "bonus": 4
     }
   ]
 }

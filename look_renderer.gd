@@ -4,6 +4,17 @@ const SpriteShader = preload("res://style_sprite.gdshader")
 const MakeupShader = preload("res://makeup.gdshader")
 const ROOT = "res://art/layers/"
 var hue_override: Dictionary = {}
+var makeup_override: Dictionary = {}
+var use_catalog_makeup = false
+var makeup_material: ShaderMaterial
+
+func update_makeup(makeup: Dictionary):
+ if makeup_material == null or makeup.is_empty(): return
+ var lip = makeup.lip
+ var eye = makeup.eye
+ makeup_material.set_shader_parameter("lip_color",Color(lip[0],lip[1],lip[2]))
+ makeup_material.set_shader_parameter("eye_color",Color(eye[0],eye[1],eye[2]))
+ makeup_material.set_shader_parameter("strength",float(makeup.strength))
 
 func tex(path: String, pos: Vector2, extent: Vector2, parent: Control, cover := false) -> TextureRect:
  var t = TextureRect.new()
@@ -45,10 +56,11 @@ func setup(state, look: Array):
  var extent = Vector2(h*2.0/3.0,h)
  var origin = Vector2((size.x-extent.x)/2.0,(size.y-h)/2.0)
  var body = tex(ROOT+"base.png",origin,extent,self)
- var makeup = state.item(look[9]).get("makeup",{})
+ var makeup = state.item(look[9]).get("makeup",{}) if use_catalog_makeup else (makeup_override if not makeup_override.is_empty() else state.makeup_for(look[9]))
  if not makeup.is_empty():
   var mat = ShaderMaterial.new()
   mat.shader = MakeupShader
+  makeup_material = mat
   var lip = makeup.lip
   var eye = makeup.eye
   mat.set_shader_parameter("lip_color",Color(lip[0],lip[1],lip[2]))

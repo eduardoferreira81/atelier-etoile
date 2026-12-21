@@ -13,14 +13,35 @@ func run():
  assert(s.home_apply("vase"))
  s.coins = 100
  assert(s.dye("rose",2))
+ assert(s.buy("makeup_coral"))
+ assert(not s.customize_makeup("none_makeup",[1,0,0],[0,0,0],0.5))
+ assert(not s.customize_makeup("makeup_coral",[2,0,0],[0,0,0],0.5))
+ assert(s.customize_makeup("makeup_coral",[1,0,0],[0,0,1],0.4))
+ var event = State.EVENTS.petal_festival
+ var now = int(event.epoch)
+ s.record_event_win(0,now)
+ s.record_event_win(0,now)
+ assert(not s.claim_event("petal_festival",now))
+ s.record_event_win(1,now)
+ assert(s.claim_event("petal_festival",now) and not s.claim_event("petal_festival",now))
+ assert(s.choose_story(0,1) and not s.choose_story(0,99))
+ assert(s.arena_score(0,["focus","spark"]).won)
+ assert(s.arena_score(0,["focus","focus"]).is_empty())
  var path = "user://experience_test.cfg"
  assert(s.save(path) == OK)
  var restored = State.new()
  assert(restored.restore(path))
+ assert(restored.makeup_for("makeup_coral").lip == [1,0,0])
+ assert(restored.event_progress == s.event_progress)
+ assert(restored.story_choices == s.story_choices)
  assert(restored.home_owned.has("portrait") and restored.home_layout.table == "vase")
  assert(is_equal_approx(restored.item_hue("rose"),0.33))
  var scene = load("res://Main.tscn").instantiate()
  root.add_child(scene)
+ await process_frame
+ scene.state.owned.append("makeup_coral")
+ scene.makeup_open()
+ assert(scene.screen == "makeup_editor")
  await process_frame
  scene.home_open()
  await process_frame
@@ -30,10 +51,17 @@ func run():
  scene.wardrobe_preview = "rose"
  scene.wardrobe_view()
  await process_frame
+ scene.craft_preview("emerald_cape","workshop")
+ await process_frame
+ scene.dye_compare()
+ await process_frame
+ scene.arena_preview(0)
+ await process_frame
  scene.shop_view()
  await process_frame
  scene.last_result = {"points":100,"mission":0,"text":"Vitória"}
  scene.result_view()
+ scene.result_compare()
  await process_frame
  scene.queue_free()
  await process_frame

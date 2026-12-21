@@ -24,7 +24,28 @@ test('membership, invites, leadership and first-clear contributions are authorit
  assert.equal(b.leader,true);assert.notEqual(b.invite,a.invite);
  assert.throws(()=>group.change('c','join',a.invite,now));
  assert.equal(group.view('b',now+7*86400000).progress,0);
+ campaign.play('b','invitation',look,now+7*86400000);
+ assert.equal(group.view('b',now+7*86400000).progress,1);
  group.change('b','leave','',now);
  assert.deepEqual(group.view('b',now),{member:false});
  store.db.close();
+});
+test('cooperative reward requires participation and cannot be claimed twice or by switching groups',()=>{
+ const s=new Store(':memory:','x'.repeat(32),null);
+ for(const id of ['a','b','c'])s.provision(id);
+ const c=new Campaign(s),g=new Association(s,c),now=Date.UTC(2026,0,5);
+ const a=g.change('a','create','Rosas',now);
+ g.change('b','join',a.invite,now);g.change('c','join',a.invite,now);
+ const group=g.membership('a').id,week=g.week(now);
+ const insert=s.db.prepare('INSERT INTO association_weekly_contributions VALUES(?,?,?,?)');
+ for(let i=0;i<20;i++)insert.run(i%2?'a':'b','test_'+i,group,week);
+ assert.equal(g.view('a',now).canClaim,true);
+ assert.throws(()=>g.change('c','claim','',now));
+ g.change('a','claim','',now);
+ assert.equal(c.state('a',now).ribbons,3);
+ assert.throws(()=>g.change('a','claim','',now));
+ g.change('a','leave','',now);
+ assert.equal(g.view('b',now).leader,true);
+ assert.equal(g.view('b',now).canClaim,true);
+ s.db.close();
 });

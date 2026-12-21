@@ -67,7 +67,7 @@ const server=createServer(async(req,res)=>{
   else if(req.url==='/api/cloud-save'||req.url==='/api/cloud-save/recover'){result=req.url.endsWith('/recover')?cloud.recover(id,j.revision):cloud.write(id,j.revision,j.snapshot);if(result.conflict)return send(409,result);}
   else if(req.url==='/api/campaign/play')result=campaign.play(id,j.mission,j.look);
   else if(req.url==='/api/campaign/acquire')result=campaign.acquire(id,j.item);
-  else if(req.url==='/api/campaign/arena')result=campaign.arena(id,j.mission,j.look);
+  else if(req.url==='/api/campaign/arena')result=campaign.arena(id,j.mission,j.look,Date.now(),j.skills??[]);
   else if(req.url==='/api/campaign/reward')result=campaign.reward(id,j.action,j.item,j.currency);
   else if(req.url==='/api/competition/submit')result=competition.submit(id,j.look);
   else if(req.url==='/api/competition/vote')result=competition.vote(id,j.entry);
