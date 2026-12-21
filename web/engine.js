@@ -112,7 +112,12 @@ class Atelier {
   return n+"/100 · Sem prêmio.";
  }
  unlockBlueprint(id){let s=this.s,c=this.data.economy.blueprints[id];if(!c||s.blueprints.includes(id)||s.owned.includes(id)||s.seals<c)return false;s.seals-=c;s.blueprints.push(id);return true}
+ eventActive(id,now=Date.now()){
+  const e=this.data.events?.[id],t=Math.floor(now/1000);
+  return !!e&&t>=e.epoch&&(t-e.epoch)%e.period<e.duration;
+ }
  specialBuy(id,currency){let i=this.catalog[id],s=this.s,e=this.data.economy;if(!i||s.owned.includes(id))return false;
+  if(currency==="petals"&&!this.eventActive(i.eventId))return false;
   let cost=currency==="ribbons"?e.ribbon_shop[id]:i.price;
   if(!((currency==="gems"&&i.source==="premium")||(currency==="petals"&&i.source==="event")||(currency==="ribbons"&&e.ribbon_shop[id])))return false;
   if(s[currency]<cost)return false;s[currency]-=cost;s.owned.push(id);return true

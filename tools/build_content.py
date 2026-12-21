@@ -19,8 +19,11 @@ def validate(d):
   if 'slice' in i:
    a,b=i['slice'];check(0<=a<b<=1,f'{id}: invalid slice')
   check(i.get('price',0)>=0,f'{id}: negative price')
+  if i.get('source')=='event':check(i.get('eventId') in d.get('EVENTS',{}),f'{id}: unknown event')
  for c,s in enumerate(slots):
   check(s['empty'] in items and items[s['empty']]['cat']==c,f'Slot {c}: invalid default')
+ for id,e in d.get('EVENTS',{}).items():
+  check(isinstance(e.get('epoch'),int) and 0<e.get('duration',0)<=e.get('period',0),f'{id}: invalid event schedule')
  mids=d['MISSION_IDS']; missions=d['MISSIONS']; gates=d['MISSION_GATES']
  check(len(mids)==len(missions) and len(mids)==len(set(mids)),'Mission IDs must be unique and aligned')
  for n,m in enumerate(missions):

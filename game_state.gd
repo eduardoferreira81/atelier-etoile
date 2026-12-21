@@ -16,6 +16,7 @@ const LEGACY_MISSION_IDS = Content.LEGACY_MISSION_IDS
 const MISSION_IDS = Content.MISSION_IDS
 const MISSION_GATES = Content.MISSION_GATES
 const REGIONS = Content.REGIONS
+const EVENTS = Content.EVENTS
 var unknown_mission_ids: Array = []
 var unknown_owned: Array = []
 var extra_game: Dictionary = {}
@@ -270,6 +271,12 @@ func unlock_blueprint(id: String) -> bool:
  blueprints.append(id)
  return true
 
+# Offline schedules use UTC device time. Online events require server time in production.
+func event_active(id: String, now: int) -> bool:
+ if not EVENTS.has(id): return false
+ var event = EVENTS[id]
+ return now >= int(event.epoch) and (now-int(event.epoch)) % int(event.period) < int(event.duration)
+
 func special_buy(id: String, currency: String) -> bool:
  var entry = item(id)
  if entry.is_empty() or owned.has(id): return false
@@ -278,6 +285,7 @@ func special_buy(id: String, currency: String) -> bool:
   if gems < cost: return false
   gems -= cost
  elif currency == "petals" and entry.source == "event":
+  if not event_active(str(entry.get("eventId","")),int(Time.get_unix_time_from_system())): return false
   if petals < cost: return false
   petals -= cost
  elif currency == "ribbons" and ECONOMY.ribbon_shop.has(id):

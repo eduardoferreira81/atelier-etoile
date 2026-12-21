@@ -36,6 +36,43 @@ export class Competition {
    .map(e=>({id:e.id,look:JSON.parse(e.look),mine:e.id===mine?.id})):[];
   return {...r,submitted:!!mine,voted:!!vote,entries};
  }
+ // Only completed rounds can be ranked. Scores and awards are derived from immutable votes.
+ results(id,now=Date.now()){
+  const current=roundAt(now).id;
+  const rounds=this.db.prepare('SELECT DISTINCT round FROM competition_entries WHERE round<? ORDER BY round DESC LIMIT 8').all(current);
+  return rounds.map(({round})=>{
+   const rows=this.db.prepare(`SELECT e.id,e.account,e.look,COUNT(v.voter) AS votes
+    FROM competition_entries e LEFT JOIN competition_votes v ON v.entry=e.id AND v.round=e.round
+    WHERE e.round=? GROUP BY e.id ORDER BY votes DESC,e.id ASC`).all(round);
+   let last=-1,rank=0;
+   const entries=rows.map((e,i)=>{
+    if(e.votes!==last){rank=i+1;last=e.votes;}
+    return {id:e.id,look:JSON.parse(e.look),votes:e.votes,rank,mine:e.account===id,
+     award:e.votes>0&&rank<=3?4-rank:0};
+   });
+   return {round,theme:roundAt((epoch+round*WEEK)*1000).theme,entries};
+  });
+ }
+ leaderboard(id,now=Date.now()){
+  const current=roundAt(now).id;
+  const rows=this.db.prepare(`SELECT e.id,e.round,e.account,COUNT(v.voter) AS votes
+   FROM competition_entries e LEFT JOIN competition_votes v ON v.entry=e.id AND v.round=e.round
+   WHERE e.round<? GROUP BY e.id ORDER BY e.round DESC,votes DESC,e.id ASC`).all(current);
+  const totals=new Map();let round=null,last=-1,rank=0,index=0;
+  for(const e of rows){
+   if(e.round!==round){round=e.round;last=-1;rank=0;index=0;}
+   index++;if(e.votes!==last){rank=index;last=e.votes;}
+   const points=e.votes>0&&rank<=3?4-rank:0;
+   totals.set(e.account,(totals.get(e.account)||0)+points);
+  }
+  const sorted=[...totals].sort((a,b)=>b[1]-a[1]||this.store.obfuscated(a[0]).localeCompare(this.store.obfuscated(b[0])));
+  let lastPoints=-1,place=0;
+  const entries=sorted.map(([account,points],i)=>{
+   if(points!==lastPoints){place=i+1;lastPoints=points;}
+   return {name:'Estilista '+this.store.obfuscated(account).slice(0,8),points,rank:place,mine:account===id};
+  });
+  return {entries:entries.slice(0,100),mine:entries.find(e=>e.mine)||null};
+ }
  submit(id,look,now=Date.now()){
   const r=roundAt(now);
   if(r.phase!=='submit'||!this.validLook(id,look))throw Error('Invalid submission');

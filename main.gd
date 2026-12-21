@@ -3,6 +3,7 @@ extends Control
 const State = preload("res://game_state.gd")
 const LookRenderer = preload("res://look_renderer.gd")
 const SlotIcon = preload("res://slot_icon.gd")
+const CloudTransfer = preload("res://cloud_transfer.gd")
 const SpriteShader = preload("res://style_sprite.gdshader")
 const ROOT = "res://art/layers/"
 var state = State.new()
@@ -22,6 +23,8 @@ var active_mission = -1
 var competition_data: Dictionary = {}
 var competition_entry: Dictionary = {}
 var story_page = 0
+var cloud_record: Dictionary = {}
+var cloud_busy = false
 var matte: ShaderMaterial
 
 func _ready():
@@ -465,7 +468,9 @@ func item_cost(id: String) -> String:
  var entry = state.item(id)
  if State.RECIPES.has(id): return "Receita de criação"
  if entry.source == "premium": return "%d diamantes" % entry.price
- if entry.source == "event": return "%d pétalas" % entry.price
+ if entry.source == "event":
+  if not state.event_active(str(entry.get("eventId","")),int(Time.get_unix_time_from_system())): return "Evento encerrado · retorna semanalmente"
+  return "%d pétalas" % entry.price
  return "%d moedas" % entry.price
 
 func item_detail(id: String, origin: String):
@@ -482,7 +487,9 @@ func item_detail(id: String, origin: String):
    label_at("Projeto · %d selos" % State.ECONOMY.blueprints[id],Vector2(30,815),Vector2(650,50),20)
  var action = "Vestir" if state.owned.has(id) else ("Criar" if State.RECIPES.has(id) else "Adquirir")
  if State.ECONOMY.blueprints.has(id) and not state.blueprints.has(id) and not state.owned.has(id): action = "Liberar projeto"
- button(action,Vector2(30,945),Vector2(660,75),func(): detail_action(id,origin))
+ var action_button = button(action,Vector2(30,945),Vector2(660,75),func(): detail_action(id,origin))
+ if entry.source == "event" and not state.owned.has(id):
+  action_button.disabled = not state.event_active(str(entry.get("eventId","")),int(Time.get_unix_time_from_system()))
  if State.ECONOMY.ribbon_shop.has(id) and not state.owned.has(id):
   button("Trocar por fitas",Vector2(30,1030),Vector2(660,65),func():
    var ok = state.special_buy(id,"ribbons")
@@ -695,12 +702,71 @@ func economy_view():
  var list = scroll_list()
  row(list,"%d diamantes · %d selos\n%d fitas · %d pétalas" % [state.gems,state.seals,state.ribbons,state.petals])
  row(list,"Arena de estilo\n5 tentativas por dia","Abrir",arena_view)
+ row(list,"Progresso na nuvem","Abrir",cloud_view)
  row(list,"Competição online","Abrir",competition_view)
  row(list,"Mercados especiais","Abrir",special_view)
  row(list,"Loja online · Google Play","Abrir",online_view)
  row(list,"Recompensas e missão diária","Abrir",daily_view)
  row(list,"Oficina de criação","Abrir",workshop_view)
  footer()
+
+func cloud_view():
+ begin_view("cloud","PROGRESSO NA NUVEM","Cópia privada da conta conectada")
+ if play_store.wallet.is_empty():
+  button("Conectar conta",Vector2(30,180),Vector2(660,75),connect_online)
+ else:
+  label_at("Consultando a cópia online…",Vector2(30,150),Vector2(660,70),22)
+  var record = await play_store.request_api("/api/cloud-save")
+  if screen != "cloud": return
+  cloud_record = record
+  if record.is_empty():
+   label_at("Não foi possível consultar o servidor.",Vector2(30,160),Vector2(660,70),22)
+   button("Tentar novamente",Vector2(30,250),Vector2(660,70),cloud_view)
+  else:
+   var revision = int(record.get("revision",0))
+   label_at("Versão online · %d" % revision,Vector2(30,150),Vector2(660,70),24,Color("#ffe1a0"))
+   var desc = label_at("Envios e restaurações exigem sua confirmação. Uma cópia anterior é preservada.",Vector2(30,225),Vector2(660,110),21)
+   desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+   button("Enviar progresso deste aparelho",Vector2(30,370),Vector2(660,75),func(): cloud_confirm(true))
+   button("Restaurar cópia online",Vector2(30,460),Vector2(660,75),func(): cloud_confirm(false)).disabled = revision == 0
+ button("Economia",Vector2(30,1170),Vector2(660,66),economy_view)
+
+func cloud_confirm(upload: bool):
+ if cloud_busy: return
+ var confirm = ConfirmationDialog.new()
+ confirm.dialog_text = "Substituir a cópia online pela deste aparelho?" if upload else "Restaurar a cópia online neste aparelho? O progresso local atual ficará na cópia anterior."
+ add_child(confirm)
+ confirm.confirmed.connect(func():
+  confirm.queue_free()
+  cloud_transfer(upload))
+ confirm.canceled.connect(confirm.queue_free)
+ confirm.popup_centered()
+
+func cloud_transfer(upload: bool):
+ if cloud_busy: return
+ cloud_busy = true
+ var ok = false
+ if upload:
+  if state.save() == OK:
+   var local = CloudTransfer.snapshot()
+   if not local.is_empty():
+    var response = await play_store.request_api("/api/cloud-save",{"revision":int(cloud_record.get("revision",0)),"snapshot":local.snapshot})
+    ok = not response.is_empty()
+ else:
+  var before = {}
+  if state.save() == OK: before = CloudTransfer.snapshot()
+  var remote = await play_store.request_api("/api/cloud-save")
+  var current = {}
+  if state.save() == OK: current = CloudTransfer.snapshot()
+  if not before.is_empty() and before.get("digest") == current.get("digest") and not remote.is_empty() and remote.get("revision",0) == cloud_record.get("revision",0):
+   ok = CloudTransfer.restore_snapshot(str(remote.get("snapshot","")),str(remote.get("digest","")))
+   if ok:
+    var restored = State.new()
+    if restored.restore(): state = restored
+ cloud_busy = false
+ if screen == "cloud":
+  cloud_view()
+  notify("Progresso sincronizado." if ok else "Operação não concluída. Confira a conexão e a versão da cópia.")
 
 func competition_view():
  begin_view("competition","COMPETIÇÃO ONLINE","Rodada semanal · UTC")
@@ -733,7 +799,44 @@ func competition_view():
     var e = entry
     row(rows,"Visual #%d%s" % [int(e.id)," · seu envio" if e.mine else ""],"Ver",func(): competition_preview(e))
    if result.entries.is_empty(): row(rows,"Nenhum visual disponível.")
+ button("Resultados anteriores",Vector2(30,1080),Vector2(320,70),competition_results)
+ button("Classificação",Vector2(370,1080),Vector2(320,70),competition_leaderboard)
  button("Economia",Vector2(30,1170),Vector2(660,66),economy_view)
+
+func competition_leaderboard():
+ begin_view("competition_leaderboard","CLASSIFICAÇÃO","Pontos de rodadas encerradas")
+ var data = await play_store.request_api("/api/competition/leaderboard")
+ if screen != "competition_leaderboard": return
+ var list = scroll_list()
+ if data.is_empty(): row(list,"Servidor indisponível.")
+ elif data.get("entries",[]).is_empty(): row(list,"Nenhuma rodada concluída.")
+ else:
+  for entry in data.entries:
+   row(list,"%dº · %s · %d pontos%s" % [int(entry.rank),str(entry.name),int(entry.points)," · você" if entry.mine else ""])
+  var mine = data.get("mine")
+  if mine is Dictionary: row(list,"Sua posição · %dº · %d pontos" % [int(mine.rank),int(mine.points)])
+ button("Competição",Vector2(30,1170),Vector2(660,66),competition_view)
+
+func competition_results():
+ begin_view("competition_results","RESULTADOS","Rodadas encerradas")
+ var data = await play_store.request_api("/api/competition/results")
+ if screen != "competition_results": return
+ var list = scroll_list()
+ # The API returns an array wrapped by the endpoint adapter.
+ var rounds = data.get("rounds",[])
+ for r in rounds:
+  row(list,str(r.theme)+" · rodada "+str(r.round))
+  for entry in r.entries:
+   var e = entry
+   row(list,"#%d · %dº · %d votos · %d pontos%s" % [int(e.id),int(e.rank),int(e.votes),int(e.award)," · seu visual" if e.mine else ""],"Ver",func(): competition_result_preview(e))
+ if rounds.is_empty(): row(list,"Nenhuma rodada encerrada disponível.")
+ button("Competição",Vector2(30,1170),Vector2(660,66),competition_view)
+
+func competition_result_preview(entry: Dictionary):
+ begin_view("competition_result_preview","VISUAL #"+str(entry.id),"Resultado da rodada")
+ look_stage(Vector2(20,100),Vector2(680,860),entry.look)
+ label_at("%dº lugar · %d votos" % [int(entry.rank),int(entry.votes)],Vector2(30,975),Vector2(660,70),24,Color("#ffe1a0"))
+ button("Resultados",Vector2(30,1170),Vector2(660,66),competition_results)
 
 func competition_submit():
  var result = await play_store.request_api("/api/competition/submit",{"look":state.equipped})

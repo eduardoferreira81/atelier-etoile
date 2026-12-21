@@ -1,0 +1,35 @@
+extends SceneTree
+const State = preload("res://game_state.gd")
+const Transfer = preload("res://cloud_transfer.gd")
+const SOURCE = "user://cloud_test_source.cfg"
+const TARGET = "user://cloud_test_target.cfg"
+const STAGE = "user://cloud_test_stage.cfg"
+func _initialize():
+ call_deferred("run")
+func clean():
+ for base in [SOURCE,TARGET,STAGE]:
+  for suffix in ["",".bak",".tmp",".bak.tmp"]:
+   var path = ProjectSettings.globalize_path(base+suffix)
+   if FileAccess.file_exists(path): DirAccess.remove_absolute(path)
+func run():
+ clean()
+ var source = State.new()
+ source.coins = 781
+ source.gems = 29
+ assert(source.save(SOURCE)==OK)
+ var snapshot = Transfer.snapshot(SOURCE)
+ assert(not snapshot.is_empty() and snapshot.snapshot.begins_with("[storage]"))
+ var target = State.new()
+ target.coins = 123
+ assert(target.save(TARGET)==OK)
+ assert(not Transfer.restore_snapshot(snapshot.snapshot,"bad",TARGET,STAGE))
+ var check = State.new()
+ assert(check.restore(TARGET) and check.coins==123)
+ assert(Transfer.restore_snapshot(snapshot.snapshot,snapshot.digest,TARGET,STAGE))
+ assert(check.restore(TARGET) and check.coins==781 and check.gems==29)
+ assert(check.restore(TARGET+".bak") and check.coins==123)
+ assert(not Transfer.restore_snapshot("broken","broken".sha256_text(),TARGET,STAGE))
+ assert(check.restore(TARGET) and check.coins==781)
+ clean()
+ print("Cloud transfer tests passed")
+ quit()

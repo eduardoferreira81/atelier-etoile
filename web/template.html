@@ -29,7 +29,7 @@ function lookStage(look){
 }
 function preview(id,origin){detailId=id;detailOrigin=origin;detailNotice="";view="detail";render()}
 let detailId="",detailOrigin="shop",detailNotice="";
-function detailCost(i){let r=DATA.recipes[i.id];if(r)return r.coins+" moedas · "+r.fabric+" tecidos · "+r.flowers+" flores";return i.price+" "+(i.source==="premium"?"diamantes":i.source==="event"?"pétalas":"moedas")}
+function detailCost(i){if(i.source==="event"&&!game.eventActive(i.eventId))return "Evento encerrado · retorna semanalmente";let r=DATA.recipes[i.id];if(r)return r.coins+" moedas · "+r.fabric+" tecidos · "+r.flowers+" flores";return i.price+" "+(i.source==="premium"?"diamantes":i.source==="event"?"pétalas":"moedas")}
 function detailAct(currency=""){
  let i=game.catalog[detailId],id=i.id,ok=false;
  if(game.s.owned.includes(id)){wear(id);return}

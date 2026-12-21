@@ -1,16 +1,19 @@
 import {createServer} from 'node:http';
 import {Store} from './store.mjs';
 import {Competition} from './competition.mjs';
+import {CloudSave,MAX_SNAPSHOT_BYTES} from './cloud-save.mjs';
 import {googlePublisher} from './google.mjs';
 import {chmodSync} from 'node:fs';
 process.umask(0o077);
 const path=process.env.ATELIER_DB||'atelier.sqlite';
 const command=process.argv[2];
-const google=command==='provision'?null:googlePublisher({email:process.env.GOOGLE_SERVICE_EMAIL,privateKey:process.env.GOOGLE_PRIVATE_KEY?.replace(/\\n/g,'\n'),packageName:process.env.GOOGLE_PACKAGE_NAME||'org.atelieretoile.dressup'});
+const google=['provision','rotate'].includes(command)?null:googlePublisher({email:process.env.GOOGLE_SERVICE_EMAIL,privateKey:process.env.GOOGLE_PRIVATE_KEY?.replace(/\\n/g,'\n'),packageName:process.env.GOOGLE_PACKAGE_NAME||'org.atelieretoile.dressup'});
 const store=new Store(path,process.env.ACCOUNT_SECRET,google);
 try{chmodSync(path,0o600)}catch{}
 if(command==='provision'){console.log(store.provision(process.argv[3]));process.exit(0)}
+if(command==='rotate'){console.log(store.rotate(process.argv[3]));process.exit(0)}
 const competition=new Competition(store);
+const cloud=new CloudSave(store);
 const attempts=new Map();
 const server=createServer(async(req,res)=>{
  const send=(code,obj)=>{res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(obj))};
@@ -20,13 +23,17 @@ const server=createServer(async(req,res)=>{
   const now=Date.now(),a=attempts.get(id)||{start:now,n:0};
   if(now-a.start>60000){a.start=now;a.n=0}a.n++;attempts.set(id,a);
   if(a.n>60)return send(429,{error:'Rate limited'});
+  if(req.method==='GET'&&req.url==='/api/cloud-save')return send(200,cloud.read(id));
+  if(req.method==='GET'&&req.url==='/api/competition/leaderboard')return send(200,competition.leaderboard(id));
+  if(req.method==='GET'&&req.url==='/api/competition/results')return send(200,{rounds:competition.results(id)});
   if(req.method==='GET'&&req.url==='/api/competition')return send(200,competition.view(id));
   if(req.method==='GET'&&req.url==='/api/wallet')return send(200,store.wallet(id));
-  if(req.method!=='POST'||!['/api/purchases/verify','/api/store/buy','/api/competition/submit','/api/competition/vote'].includes(req.url))return send(404,{error:'Not found'});
-  let body='';for await(const chunk of req){body+=chunk;if(Buffer.byteLength(body)>8192)return send(413,{error:'Too large'})}
+  if(req.method!=='POST'||!['/api/purchases/verify','/api/store/buy','/api/competition/submit','/api/competition/vote','/api/cloud-save'].includes(req.url))return send(404,{error:'Not found'});
+  let body='';for await(const chunk of req){body+=chunk;if(Buffer.byteLength(body)>(req.url==='/api/cloud-save'?MAX_SNAPSHOT_BYTES*2:8192))return send(413,{error:'Too large'})}
   const j=JSON.parse(body);
   let result;
-  if(req.url==='/api/competition/submit')result=competition.submit(id,j.look);
+  if(req.url==='/api/cloud-save'){result=cloud.write(id,j.revision,j.snapshot);if(result.conflict)return send(409,result);}
+  else if(req.url==='/api/competition/submit')result=competition.submit(id,j.look);
   else if(req.url==='/api/competition/vote')result=competition.vote(id,j.entry);
   else if(req.url==='/api/purchases/verify')result=await store.verify(id,j.sku,j.token);
   else result=store.buy(id,j.item);

@@ -5,7 +5,7 @@ sys.path.insert(0,str(Path('tools').resolve()))
 from build_content import load,validate
 content=load()
 validate(content)
-data=dict(slots=content['STYLE_SLOTS'],economy=content['ECONOMY'],catalog=content['CATALOG'],recipes=content['RECIPES'],missions=content['MISSIONS'],required=content['REQUIRED'],sets=content['SETS'],legacyMissionIds=content['LEGACY_MISSION_IDS'],missionIds=content['MISSION_IDS'],gates=content['MISSION_GATES'],regions=content['REGIONS'])
+data=dict(slots=content['STYLE_SLOTS'],economy=content['ECONOMY'],catalog=content['CATALOG'],recipes=content['RECIPES'],missions=content['MISSIONS'],required=content['REQUIRED'],sets=content['SETS'],legacyMissionIds=content['LEGACY_MISSION_IDS'],missionIds=content['MISSION_IDS'],gates=content['MISSION_GATES'],regions=content['REGIONS'],events=content['EVENTS'])
 def encode(path, size=None, mask=False):
  cmd=['convert',str(path)]
  if mask:cmd+=['-channel','A','-level','58%,88%','+channel']

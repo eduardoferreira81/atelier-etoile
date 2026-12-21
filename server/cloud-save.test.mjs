@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {Store} from './store.mjs';
+import {CloudSave,MAX_SNAPSHOT_BYTES} from './cloud-save.mjs';
+test('private snapshots use revision checks and preserve previous generation',()=>{
+ const store=new Store(':memory:','x'.repeat(32),null);
+ store.provision('a');store.provision('b');
+ const cloud=new CloudSave(store),one='[storage]\nsha256="one"\n',two='[storage]\nsha256="two"\n';
+ assert.equal(cloud.read('a').revision,0);
+ assert.equal(cloud.write('a',0,one).revision,1);
+ assert.equal(cloud.read('b').revision,0);
+ assert.equal(cloud.write('a',0,two).conflict,true);
+ assert.equal(cloud.read('a').snapshot,one);
+ assert.equal(cloud.write('a',1,two).revision,2);
+ assert.equal(store.db.prepare('SELECT snapshot FROM cloud_save_previous WHERE account=?').get('a').snapshot,one);
+ assert.throws(()=>cloud.write('a',2,'x'.repeat(MAX_SNAPSHOT_BYTES+1)));
+ assert.throws(()=>cloud.write('a',-1,one));
+ assert.equal(store.wallet('a').balance,0);
+ store.db.close();
+});

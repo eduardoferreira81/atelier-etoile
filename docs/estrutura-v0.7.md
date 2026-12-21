@@ -1,0 +1,28 @@
+# Qualidade e operação 0.7
+
+## Progresso
+
+Em Economia → Progresso na nuvem, conecte uma conta provisionada e consulte a revisão online. Envio e restauração exigem confirmação. O servidor guarda a revisão anterior e rejeita gravações com revisão desatualizada. A restauração valida o checksum e a versão do save, migra uma cópia em separado e preserva o save local anterior. Se o progresso mudar durante a consulta, a restauração é recusada. O serviço exige HTTPS e banco privado com backup externo.
+
+A cópia local pode ser modificada pelo dispositivo. Ela não comprova compras nem concede saldo online. O inventário pago e a carteira são mantidos pelo servidor. Para recuperar acesso, um administrador deve verificar a identidade do titular antes de executar `node server/index.mjs rotate ID_DA_CONTA`. A credencial anterior deixa de funcionar. Guarde a nova credencial em canal seguro.
+
+## Competições e eventos
+
+A competição semanal usa horário UTC do servidor. Os primeiros quatro dias recebem visuais e os três seguintes recebem votos. Resultados fechados e classificação acumulam pontos de pódio. Empates compartilham a colocação. Os pontos são classificatórios e não são moeda paga. As peças elegíveis são as iniciais e as compras verificadas pelo servidor. A competição ainda não aceita inventário de campanha como prova de propriedade.
+
+O Festival das Pétalas abre por cinco dias a cada semana, conforme a configuração em `content/game.json`. O calendário local usa o relógio do dispositivo. Eventos que envolvam valores reais exigem horário autoritativo no servidor.
+
+## Critérios de lançamento
+
+| Área | Verificação pendente |
+| --- | --- |
+| Dados | Testar migração e restauração entre dois aparelhos reais com a mesma assinatura |
+| Contas | Cadastro público, recuperação verificada, privacidade e revogação de sessões |
+| Compras | Google Play em faixa interna, reconciliação de estornos e suporte |
+| Visual | Revisão de encaixes, acessibilidade, telas pequenas e desempenho em aparelhos |
+| Competição | Moderação, prevenção de contas múltiplas e inventário de campanha autoritativo |
+| Operação | HTTPS, backups externos testados, observabilidade e política de retenção |
+
+## Testes
+
+Execute os testes Godot de região, save, estilo e `tests/cloud_test.gd`, além de `node --test server/*.test.mjs`. Os testes de nuvem usam SQLite local e arquivos temporários. Uma instalação de depuração assinada com outra chave pode exigir desinstalação para instalar o APK seguinte, o que pode apagar o save local. Faça backup antes de trocar a instalação.

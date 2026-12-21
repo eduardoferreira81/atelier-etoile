@@ -847,7 +847,8 @@
         "romântico",
         "botânico"
       ],
-      "hue": 0.86
+      "hue": 0.86,
+      "eventId": "petal_festival"
     },
     {
       "id": "event_shoes",
@@ -859,7 +860,8 @@
       "tags": [
         "romântico"
       ],
-      "hue": 0.12
+      "hue": 0.12,
+      "eventId": "petal_festival"
     },
     {
       "id": "recipe_moon",
@@ -1713,5 +1715,13 @@
         "jade_dusk"
       ]
     }
-  ]
+  ],
+  "EVENTS": {
+    "petal_festival": {
+      "name": "Festival das Pétalas",
+      "epoch": 1767571200,
+      "period": 604800,
+      "duration": 432000
+    }
+  }
 }

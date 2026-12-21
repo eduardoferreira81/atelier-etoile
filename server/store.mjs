@@ -16,6 +16,12 @@ export class Store {
   const token=randomBytes(32).toString('base64url');
   this.db.prepare('INSERT INTO accounts(id,auth_hash) VALUES(?,?)').run(id,hash(token));return token;
  }
+ rotate(id){
+  const token=randomBytes(32).toString('base64url');
+  const r=this.db.prepare('UPDATE accounts SET auth_hash=? WHERE id=?').run(hash(token),id);
+  if(r.changes!==1)throw Error('Unknown account');
+  return token;
+ }
  account(token){if(typeof token!=='string'||token.length>128)return null;return this.db.prepare('SELECT id FROM accounts WHERE auth_hash=?').get(hash(token))?.id||null}
  obfuscated(id){return createHmac('sha256',this.secret).update(id).digest('hex')}
  wallet(id){

@@ -12,6 +12,11 @@ func run():
  assert(s.equip("top_rose") and s.equipped[0]=="separates")
  assert(s.equip("rose") and s.equipped[6]=="none_top" and s.equipped[7]=="none_bottom")
  assert(s.score_style(s.equipped,[{"slot":0,"tag":s.item("rose").tags[0],"weight":3},{"slot":0,"tag":"nonexistent","weight":1}])==75)
+ var event = State.EVENTS.petal_festival
+ assert(s.event_active("petal_festival",int(event.epoch)))
+ assert(s.event_active("petal_festival",int(event.epoch)+int(event.duration)-1))
+ assert(not s.event_active("petal_festival",int(event.epoch)+int(event.duration)))
+ assert(s.event_active("petal_festival",int(event.epoch)+int(event.period)))
  var old = ConfigFile.new()
  old.set_value("game","version",4)
  old.set_value("game","coins",321)
