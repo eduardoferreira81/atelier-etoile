@@ -1,0 +1,114 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Atelier Étoile — Lúmen</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#21162e;color:#ffe6f2;font:16px system-ui,sans-serif}main{max-width:720px;margin:auto;padding:12px 12px 32px}header{position:sticky;top:0;z-index:5;background:#21162e;padding:8px 0;border-bottom:1px solid #785c85;display:flex;justify-content:space-between;align-items:center;gap:8px}h1{font: bold 23px Georgia,serif;margin:0;color:#ffe2ee}h2{font: bold 24px Georgia,serif}small,.muted{color:#d3b9d8}.wallet{font-size:13px;color:#ffe0a1;text-align:right}button{font:inherit;color:#ffe6f2;background:#493357;border:1px solid #b58cad;border-radius:13px;padding:11px 9px;cursor:pointer;touch-action:manipulation}button:active,.selected{background:#805575;border-color:#ffd6e9}button:disabled{opacity:.45}nav,.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.map{position:relative;aspect-ratio:2/3;background-size:cover;border-radius:18px;overflow:hidden}.map button{position:absolute;padding:8px 13px;box-shadow:0 3px 12px #24162c99}.stage{position:relative;aspect-ratio:1.03;background-size:cover;background-position:center;border-radius:16px;overflow:hidden}.figure{position:absolute;left:18%;top:1%;width:64%;height:98%}.figure img{position:absolute;object-fit:fill;width:100%;height:100%;pointer-events:none}.figure img.jewel{left:42.6%;top:.6%;width:16%;height:7%;object-fit:contain}.figure img.prop{left:79%;top:31%;width:20%;height:17%;object-fit:contain}.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.card{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;font-size:13px;padding:7px;gap:5px}.card img{height:105px;width:100%;object-fit:contain}.list{display:grid;gap:9px}.row{background:#352440;border:1px solid #795a83;border-radius:13px;padding:12px;display:flex;align-items:center;gap:10px}.row img{width:60px;height:80px;object-fit:contain}.row div{flex:1}.notice{padding:12px;background:#4a3155;border:1px solid #d6a6c8;border-radius:12px;margin:9px 0;white-space:pre-line}.bar{display:flex;gap:8px;margin:10px 0}.bar button{flex:1}p{line-height:1.45}dialog{background:#352440;color:#ffe6f2;border:1px solid #c795bb;border-radius:16px;max-width:90%}
+</style></head><body><main><header><div><h1>Atelier Étoile</h1><small>Lúmen</small></div><div class="wallet" id="wallet"></div></header><section id="app"></section></main><dialog id="modal"><p id="message"></p><button onclick="document.getElementById('modal').close()">OK</button></dialog>
+<script>const DATA=__DATA__;const ASSETS=__ASSETS__;const THUMBS=__THUMBS__;</script>
+<script>__ENGINE__</script>
+<script>
+let game;try{game=new Atelier(DATA,JSON.parse(localStorage.getItem("atelier-lumen-web")||"null"))}catch(e){game=new Atelier(DATA)}
+let view="world",cat=0,mission=-1,page=0,place="palace",favOnly=false,dyeId="lilac";
+const app=document.getElementById("app"), catNames=["Roupa","Cabelo","Calçado","Joia","Cenário","Objeto"];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function save(){try{localStorage.setItem("atelier-lumen-web",JSON.stringify(game.s))}catch(e){msg("Não foi possível salvar neste navegador.")}}
+function msg(t){document.getElementById("message").textContent=t;document.getElementById("modal").showModal()}
+function image(file,cls="",hue=0,full=false){let src=full?ASSETS[file]:(THUMBS[file]||ASSETS[file]);return file&&src?'<img alt="" class="'+cls+'" style="filter:hue-rotate('+Math.round(hue*360)+'deg)" src="'+src+'">':""}
+function btn(t,action,cls=""){return '<button class="'+cls+'" onclick="'+action+'">'+esc(t)+'</button>'}
+function go(v){view=v;page=0;if(v==="map")mission=-1;render()}
+function draw(){
+ game.tick();
+ document.getElementById("wallet").textContent=game.s.coins+" moedas · "+game.s.energy+" energia";
+ let h="";
+ if(view==="world"){
+  h='<h2>Mapa do mundo</h2><div class="map" style="background-image:url('+ASSETS.world+')">'+
+  '<button style="left:5%;top:17%" onclick="visit(\'jade\')">Vale de Jade</button><button style="left:65%;top:17%" onclick="visit(\'rosalia\')">Rosália</button><button style="left:15%;top:66%" onclick="go(\'map\')">Lúmen</button></div>'+
+  '<nav>'+btn("Provador","freeDress()")+btn("Loja","go(\'shop\')")+btn("Oficina","go(\'workshop\')")+btn("Inventário","go(\'inventory\')")+btn("Conjuntos","go(\'sets\')")+btn("Recompensa","daily()")+'</nav>';
+ }else if(view==="map"){
+  h='<h2>Mapa de Lúmen</h2><small>'+game.s.cleared.filter(i=>i<10).length+'/10 provas concluídas</small><div class="map" style="background-image:url('+ASSETS["map"]+')">'+
+  '<button style="left:55%;top:20%" onclick="visit(\'palace\')">Palácio</button><button style="left:8%;top:44%" onclick="visit(\'market\')">Mercado</button><button style="left:57%;top:71%" onclick="visit(\'garden\')">Jardim</button></div>'+
+  '<nav>'+btn("Provador","freeDress()")+btn("Loja","go(\'shop\')")+btn("Oficina","go(\'workshop\')")+btn("Inventário","go(\'inventory\')")+btn("Conjuntos","go(\'sets\')")+btn("Recompensa","daily()")+'</nav>';
+ }else if(view==="location"&&["rosalia","jade"].includes(place)){
+  const rose=place==="rosalia",unlocked=game.available(rose?10:13);
+  h='<h2>'+(rose?'Rosália':'Vale de Jade')+'</h2><p>'+(rose?'Amélia e Celeste · Estufa e baile floral':'Mei e Tao · Tecelagem e festival')+'</p><div class="stage" style="background-image:url('+ASSETS[place]+')"></div>';
+  if(!unlocked)h+='<p>Conclua as provas anteriores de Lúmen para liberar a região.</p>';
+  h+='<div class="list">';
+  DATA.missions.forEach((m,i)=>{if(m.place===place)h+='<button '+(!game.available(i)?'disabled':'')+' onclick="selectMission('+i+')">'+(game.s.cleared.includes(i)?'✓ ':'')+esc(m.name)+'</button>'});
+  h+='</div>'+(unlocked?'<div class="bar">'+btn("Flores · 2 energia","gather('flowers')")+btn("Tecido · 2 energia","gather('fabric')")+'</div>'+btn("Coleção regional","go('regionalShop')"):'')+btn("Mapa do mundo","go('world')");
+ }else if(view==="regionalShop"){
+  h='<h2>Coleção regional</h2><div class="list">';
+  (place==="rosalia"?["rose_bloom","rose_mist"]:["jade_silk","jade_dusk"]).forEach(id=>{let i=game.catalog[id];h+=row(i.name,game.s.owned.includes(id)?"Adquirido":i.price+" moedas",game.s.owned.includes(id)?"":"buy('"+id+"')","Comprar",i.file)});
+  h+='</div>'+btn("Voltar à região","go('location')");
+ }else if(view==="location"){
+  h='<h2>'+({palace:"Palácio",market:"Mercado",garden:"Jardim Lunar"}[place])+'</h2>';
+  if(place==="market")h+=btn("Abrir loja","go('shop')")+btn("Oficina","go('workshop')");
+  else{
+   h+='<div class="stage" style="background-image:url('+ASSETS[place==="palace"?"palace.png":"garden.png"]+')"></div><div class="list">';
+   DATA.missions.forEach((m,i)=>{if(m.place===place)h+='<button '+(!game.available(i)?"disabled":"")+' onclick="selectMission('+i+')">'+(game.s.cleared.includes(i)?"✓ ":"")+esc(m.name)+'</button>'});
+   h+='</div>';
+   if(place==="garden")h+='<div class="bar">'+btn("Flores · 2 energia","gather('flowers')")+btn("Tecido · 2 energia","gather('fabric')")+'</div>';
+  }
+  h+=back();
+ }else if(view==="mission"){
+  let m=DATA.missions[mission];h='<h2>'+esc(m.name)+'</h2><p>'+esc(m.text)+'</p><p>Peça exigida: '+esc(game.catalog[DATA.required[mission]].name)+'</p><p>Entrada: 3 energia · Vitória: '+m.reward+' moedas</p>'+btn("Montar visual","go('dress')")+back();
+ }else if(view==="dress"){
+  let eq=game.s.equipped.map(id=>game.catalog[id]),bg=ASSETS[eq[4].file];
+  h='<h2>Provador</h2><div class="stage" style="background-image:url('+bg+')"><div class="figure">'+image("base.png","",0,true)+image(eq[1].file,"",game.hue(eq[1].id),true)+image(eq[0].file,"",game.hue(eq[0].id),true)+image(eq[2].file,"",game.hue(eq[2].id),true)+image(eq[3].file,"jewel",0,true)+image(eq[5].file,"prop",0,true)+'</div></div>';
+  h+='<div class="tabs">'+catNames.map((n,i)=>btn(n,"category("+i+")",i===cat?"selected":"")).join("")+'</div>';
+  h+= '<div class="bar">'+btn(favOnly?"Todos os itens":"Só favoritos","filterFav()")+btn("Salvar visual","saveLook()")+'</div>';
+  let list=DATA.catalog.filter(i=>i.cat===cat&&game.s.owned.includes(i.id)&&(!favOnly||game.s.favorites.includes(i.id))),pages=Math.ceil(list.length/3);
+  h+='<div class="cards">'+list.slice(page*3,page*3+3).map(i=>'<button class="card '+(game.s.equipped[cat]===i.id?"selected":"")+'" onclick="equip(\''+i.id+'\')">'+image(i.file,"",game.hue(i.id))+esc((game.s.favorites.includes(i.id)?"★ ":"")+i.name)+'</button>').join("")+'</div>';
+  h+='<div class="bar">'+btn("‹","turn(-1)")+'<small>'+(page+1)+' / '+Math.max(1,pages)+'</small>'+btn("›","turn(1)")+'</div>';
+  h+='<div class="bar">'+btn("Mapa","go('map')")+btn("Loja","go('shop')")+btn("Oficina","go('workshop')")+'</div>';
+  h+='<div class="bar">'+btn("Alternar favorito","favoriteEquipped()")+btn("Visuais salvos","go('looks')")+'</div>';
+  if(mission>=0)h+=btn("Avaliar visual","evaluate()");
+ }else if(view==="looks"){
+  h='<h2>Visuais salvos</h2>'+btn("Salvar visual atual","saveLook()")+'<div class="list">';
+  game.s.looks.forEach((a,i)=>{h+=row("Visual "+(i+1),game.catalog[a[0]].name,"loadLook("+i+")","Equipar",game.catalog[a[0]].file)+btn("Excluir visual "+(i+1),"deleteLook("+i+")")});
+  h+='</div>'+btn("Provador","go('dress')")+back();
+ }else if(view==="dye"){
+  h='<h2>Tinturaria</h2><p>15 moedas por cor permanente. Escolha cabelo ou calçado.</p><div class="cards">';
+  DATA.catalog.filter(i=>[1,2].includes(i.cat)&&game.s.owned.includes(i.id)).forEach(i=>{h+='<button class="card '+(dyeId===i.id?"selected":"")+'" onclick="chooseDye(\''+i.id+'\')">'+image(i.file,"",game.hue(i.id))+esc(i.name)+'</button>'});
+  h+='</div><div class="list">'+btn("Cor original","activateDye(-1)");
+  ["Original","Quente","Verde","Ciano","Azul","Violeta"].forEach((name,n)=>{let owned=(game.s.dyes[dyeId]||[]).includes(n);h+=btn(name+(owned?" · Equipar":" · 15 moedas"),"applyDye("+n+")")});
+  h+='</div>'+btn("Oficina","go('workshop')")+back();
+ }else if(view==="shop"||view==="workshop"||view==="inventory"||view==="sets"){
+  h='<h2>'+({shop:"Mercado",workshop:"Oficina",inventory:"Inventário",sets:"Conjuntos de referência"}[view])+'</h2>';
+  if(view==="workshop")h+=btn("Tinturaria","go('dye')")+'<p>'+game.s.fabric+' tecidos · '+game.s.flowers+' flores</p>';
+  h+='<div class="list">';
+  if(view==="sets")DATA.sets.forEach((s,i)=>{let missing=s.items.filter(id=>!game.s.owned.includes(id));h+=row(s.name,missing.length?("Faltam "+missing.length+" peças"):"Completo","setLook("+i+")","Ver",game.catalog[s.items[0]].file)});
+  else DATA.catalog.forEach(i=>{
+   let owned=game.s.owned.includes(i.id);
+   if(view==="shop"&&i.source==="shop")h+=row(i.name,owned?"Adquirido":i.price+" moedas",owned?"":'buy(\''+i.id+'\')',owned?"":"Comprar",i.file);
+   if(view==="workshop"&&DATA.recipes[i.id]){let r=DATA.recipes[i.id];h+=row(i.name,owned?"Criado":r.coins+" moedas · "+r.fabric+" tecidos · "+r.flowers+" flores",owned?"":'craft(\''+i.id+'\')',owned?"":"Criar",i.file)}
+   if(view==="inventory"&&owned)h+=row(i.name,catNames[i.cat],'wear(\''+i.id+'\')',"Vestir",i.file);
+  });
+  h+='</div>';
+  if(mission>=0)h+='<div class="bar">'+btn("Voltar ao visual","go('dress')")+btn("Mapa","go('map')")+'</div>';else h+=back();
+ }
+ app.innerHTML=h;game.tick();document.getElementById("wallet").textContent=game.s.coins+" moedas · "+game.s.energy+" energia";
+}
+function render(){draw()}
+function back(){return '<div class="bar">'+btn("Voltar ao mapa","go('world')")+'</div>'}
+function row(name,desc,action,label,file){return '<div class="row">'+image(file)+'<div><strong>'+esc(name)+'</strong><br><small>'+esc(desc)+'</small></div>'+(action?btn(label,action):'')+'</div>'}
+function visit(p){place=p;go("location")}
+function selectMission(i){if(game.available(i)){mission=i;go("mission")}}
+function freeDress(){mission=-1;cat=0;go("dress")}
+function filterFav(){favOnly=!favOnly;page=0;render()}
+function favoriteEquipped(){game.favorite(game.s.equipped[cat]);save();render()}
+function saveLook(){let ok=game.saveLook();save();render();msg(ok?"Visual salvo.":"Limite de 10 visuais.")}
+function loadLook(i){if(game.loadLook(i)){save();go("dress")}}
+function deleteLook(i){if(confirm("Excluir este visual salvo?")){game.deleteLook(i);save();render()}}
+function chooseDye(id){dyeId=id;render()}
+function activateDye(n){game.activateDye(dyeId,n);save();render()}
+function applyDye(n){if((game.s.dyes[dyeId]||[]).includes(n)){activateDye(n);return}if(confirm("Usar 15 moedas para liberar esta cor?")){let ok=game.dye(dyeId,n);save();render();msg(ok?"Cor liberada.":"Moedas insuficientes.")}}
+function category(i){cat=i;page=0;render()}
+function turn(n){let count=DATA.catalog.filter(i=>i.cat===cat&&game.s.owned.includes(i.id)&&(!favOnly||game.s.favorites.includes(i.id))).length;page=Math.max(0,Math.min(Math.ceil(count/3)-1,page+n));render()}
+function equip(id){game.equip(id);save();render()}
+function wear(id){game.equip(id);cat=game.catalog[id].cat;mission=-1;go("dress");save()}
+function buy(id){let ok=game.buy(id);save();render();msg(ok?"Peça adquirida.":"Moedas insuficientes.")}
+function craft(id){let ok=game.craft(id);save();render();msg(ok?"Peça criada.":"Faltam recursos.")}
+function gather(k){let ok=game.gather(k);save();render();msg(ok?"Material coletado.":"Energia insuficiente.")}
+function daily(){let ok=game.daily();save();render();msg(ok?"Você recebeu 20 moedas.":"Já resgatado hoje.")}
+function evaluate(){let result=game.play(mission);save();render();msg(result)}
+function setLook(i){let s=DATA.sets[i];let missing=s.items.filter(id=>!game.s.owned.includes(id));if(missing.length){msg("Faltam: "+missing.map(id=>game.catalog[id].name).join(", "));return}s.items.forEach(id=>game.equip(id));save();mission=-1;go("dress")}
+render();setInterval(()=>{game.tick();document.getElementById("wallet").textContent=game.s.coins+" moedas · "+game.s.energy+" energia"},15000);
+</script></body></html>

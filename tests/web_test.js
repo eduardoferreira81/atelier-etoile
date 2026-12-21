@@ -1,0 +1,28 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const html=fs.readFileSync(process.argv[2] || 'Atelier-Etoile-Jogar.html','utf8');
+const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
+const elements={app:{innerHTML:''},wallet:{textContent:''},message:{textContent:''},modal:{showModal(){},close(){}}};
+const mem={};const context=vm.createContext({document:{getElementById:k=>elements[k]},localStorage:{getItem:k=>mem[k],setItem:(k,v)=>mem[k]=v},setInterval:()=>0,console,Date});
+for(let s of scripts)vm.runInContext(s,context);
+function run(s){return vm.runInContext(s,context)}
+for(let s of ["visit('palace')","selectMission(0)","go('dress')","category(5)","go('shop')","go('workshop')","go('inventory')","go('sets')","go('looks')","go('dye')","go('map')","visit('garden')"]){
+ run(s);assert(elements.app.innerHTML.length>0);assert(!elements.app.innerHTML.includes('undefined'));
+}
+assert(run("game.play(0).includes('Vitória')"));
+assert(run("game.buy('sapphire')"));
+assert(run("game.equip('sapphire')"));
+assert(run("game.play(1).includes('Vitória')"));
+assert(run("DATA.sets.length===10 && DATA.missions.length===16"));
+console.log('Web logic and rendering tests passed');
+
+assert(run("game.favorite('rose') && game.s.favorites.includes('rose')"));
+assert(run("game.saveLook() && game.loadLook(0)"));
+assert(run("game.dye('lilac',2) && !game.dye('lilac',2) && game.hue('lilac')===0.33"));
+assert(run("game.activateDye('lilac',-1) && game.deleteLook(0)"));
+console.log('Favorites, saved looks and dyes passed');
+
+assert(run("!new Atelier(DATA).available(10) && !new Atelier(DATA).available(13)"));
+assert(run("game.s.cleared.push(0,1,2,3); game.available(10) && game.available(13)"));
+assert(run("game.buy('rose_bloom') && game.equip('rose_bloom')"));
+assert(run("DATA.catalog.length===59"));
+for(let s of ["visit('rosalia')","go('regionalShop')","visit('jade')","go('world')"]) {run(s);assert(!elements.app.innerHTML.includes('undefined'));}

@@ -1,0 +1,74 @@
+const DYE_COLORS=[0,0.17,0.33,0.50,0.67,0.83];
+class Atelier {
+ constructor(data, saved=null) {
+  this.data=data; this.catalog=Object.fromEntries(data.catalog.map(x=>[x.id,x]));
+  this.s={coins:100,energy:30,fabric:0,flowers:0,owned:["rose","lilac","classic","none","palace","empty"],equipped:["rose","lilac","classic","none","palace","empty"],cleared:[],time:Date.now(),daily:-1,favorites:[],looks:[],dyes:{},activeDyes:{}};
+  if(saved && Array.isArray(saved.owned) && Array.isArray(saved.equipped) && saved.equipped.length===6) this.s={...this.s,...saved};
+  this.tick();
+ }
+ favorite(id){
+  if(!this.s.owned.includes(id))return false;
+  let f=this.s.favorites;if(f.includes(id))f.splice(f.indexOf(id),1);else f.push(id);return true;
+ }
+ saveLook(){if(this.s.looks.length>=10)return false;this.s.looks.push([...this.s.equipped]);return true}
+ validLook(a){return Array.isArray(a)&&a.length===6&&a.every((id,c)=>this.s.owned.includes(id)&&this.catalog[id]?.cat===c)}
+ loadLook(i){let a=this.s.looks[i];if(!this.validLook(a))return false;this.s.equipped=[...a];return true}
+ deleteLook(i){if(!Number.isInteger(i)||i<0||i>=this.s.looks.length)return false;this.s.looks.splice(i,1);return true}
+ dye(id,n){let s=this.s,i=this.catalog[id],a=s.dyes[id]||[];
+  if(!i||!s.owned.includes(id)||![1,2].includes(i.cat)||!Number.isInteger(n)||n<0||n>=6||a.includes(n)||s.coins<15)return false;
+  s.coins-=15;s.dyes[id]=[...a,n];s.activeDyes[id]=n;return true;
+ }
+ activateDye(id,n){if(n===-1&&this.s.owned.includes(id)){delete this.s.activeDyes[id];return true}
+  if(!(this.s.dyes[id]||[]).includes(n))return false;this.s.activeDyes[id]=n;return true}
+ hue(id){return (this.catalog[id]?.hue||0)+(DYE_COLORS[this.s.activeDyes[id]]||0)}
+ tick(now=Date.now()){
+  let s=this.s;
+  if(now<s.time || s.energy>=30){s.time=now;return}
+  let n=Math.floor((now-s.time)/300000);
+  if(n>0){s.energy=Math.min(30,s.energy+n);s.time=s.energy===30?now:s.time+n*300000}
+ }
+ buy(id){
+  let i=this.catalog[id],s=this.s;
+  if(!i || i.source!=="shop" || s.owned.includes(id) || s.coins<i.price)return false;
+  s.coins-=i.price;s.owned.push(id);return true;
+ }
+ craft(id){
+  let r=this.data.recipes[id],s=this.s;
+  if(!r || s.owned.includes(id) || s.coins<r.coins || s.fabric<r.fabric || s.flowers<r.flowers)return false;
+  s.coins-=r.coins;s.fabric-=r.fabric;s.flowers-=r.flowers;s.owned.push(id);return true;
+ }
+ equip(id){
+  let i=this.catalog[id];if(!i || !this.s.owned.includes(id))return false;
+  this.s.equipped[i.cat]=id;return true;
+ }
+ available(i){return Number.isInteger(i)&&i>=0&&i<this.data.missions.length&&(i===0||(i===10?this.s.cleared.includes(1):i===13?this.s.cleared.includes(3):this.s.cleared.includes(i-1)))}
+ score(i){
+  let m=this.data.missions[i],w=[25,15,15,15,15,15],v=0;
+  this.s.equipped.forEach((id,c)=>{
+   if(id===m.target[c])v+=w[c];
+   else if(this.catalog[id].tags.some(t=>this.catalog[m.target[c]].tags.includes(t)))v+=Math.floor(w[c]*.65);
+  });return v;
+ }
+ play(i){
+  this.tick();let s=this.s,m=this.data.missions[i];
+  if(!this.available(i)||s.energy<3)return "Prova bloqueada ou energia insuficiente.";
+  if(!s.equipped.includes(this.data.required[i]))return "Equipe "+this.catalog[this.data.required[i]].name+".";
+  s.energy-=3;let n=this.score(i);
+  if(n<60)return n+"/100. Ajuste o visual.";
+  let first=!s.cleared.includes(i),reward=first?m.reward:12;
+  if(first)s.cleared.push(i);
+  s.coins+=reward;s.fabric+=first?m.fabric:1;s.flowers+=first?m.flowers:0;
+  if(i===1&&!s.owned.includes("garden"))s.owned.push("garden");
+  return n+"/100. Vitória! +"+reward+" moedas.";
+ }
+ gather(kind){
+  this.tick();if(!["fabric","flowers"].includes(kind)||this.s.energy<2)return false;
+  this.s.energy-=2;this.s[kind]++;return true;
+ }
+ daily(){
+  let day=Math.floor(Date.now()/86400000);
+  if(day<=this.s.daily)return false;
+  this.s.daily=day;this.s.coins+=20;return true;
+ }
+}
+if(typeof module!=="undefined")module.exports=Atelier;
