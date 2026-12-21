@@ -11,7 +11,7 @@ func run_checks():
   if entry.file != "":
    assert(ResourceLoader.exists("res://art/layers/"+entry.file))
   counts[entry.cat] += 1
- assert(counts[0] == 14 and counts[1] == 10 and counts[3] == 11 and counts[5] == 11)
+ assert(counts[0] == 20 and counts[1] == 10 and counts[3] == 12 and counts[5] == 11)
  assert(State.SETS.size() == 10 and State.MISSIONS.size() == 16 and State.REQUIRED.size() == 16)
  assert(not s.buy("emerald") and not s.craft("crown") and not s.equip("sapphire"))
  assert(not s.available_mission(1))
@@ -58,6 +58,19 @@ func run_checks():
  assert(not s.dye("lilac",2) and not s.dye("rose",1))
  assert(s.activate_dye("lilac",-1) and s.activate_dye("lilac",2))
  assert(is_equal_approx(s.item_hue("lilac"),0.33))
+ var e = State.new()
+ assert(e.arena(0,86400).ok and e.seals == 3 and e.ribbons == 2)
+ for n in range(4): assert(e.arena(0,86400).ok)
+ assert(not e.arena(0,86400).ok and e.arena(0,172800).ok)
+ e.seals = 0
+ assert(not e.unlock_blueprint("recipe_moon"))
+ e.seals = 12
+ assert(e.unlock_blueprint("recipe_moon"))
+ e.coins = 100; e.fabric = 3; e.flowers = 2
+ assert(e.craft("recipe_moon"))
+ e.gems = 100
+ assert(e.special_buy("aurora_gem","gems") and e.gems == 0)
+ assert(not e.special_buy("aurora_gem","gems"))
  var path = "user://region_test.cfg"
  assert(s.save(path) == OK)
  var restored = State.new()
@@ -68,7 +81,7 @@ func run_checks():
  var scene = load("res://Main.tscn").instantiate()
  root.add_child(scene)
  await process_frame
- for view in ["shop_view","workshop_view","inventory_view","daily_view","sets_view","looks_view","dye_view","map_view"]:
+ for view in ["economy_view","arena_view","special_view","online_view","connect_online","shop_view","workshop_view","inventory_view","daily_view","sets_view","looks_view","dye_view","map_view"]:
   scene.call(view)
   await process_frame
  for place in ["palace","garden","market"]:

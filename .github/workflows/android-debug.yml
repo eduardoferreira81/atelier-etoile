@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/android-debug.yml', 'project.godot']
+    paths: ['.github/workflows/android-debug.yml', 'project.godot', '*.gd', 'export_presets.cfg', 'addons/**', 'server/**', 'web/**', 'tests/**', 'art/**']
 permissions:
   contents: read
 jobs:
@@ -15,6 +15,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test purchase ledger
+        run: node --test server/store.test.mjs
       - name: Install Android SDK
         run: |
           set -euo pipefail
@@ -47,7 +52,7 @@ jobs:
           GODOT="$RUNNER_TEMP/godot/Godot_v4.8-stable_linux.x86_64"
           "$GODOT" --headless --editor --import --quit
           "$GODOT" --headless --script res://tests/region_test.gd
-          "$GODOT" --headless --export-debug Android "$PWD/build/Atelier-Etoile-debug.apk"
+          "$GODOT" --headless --install-android-build-template --export-debug Android "$PWD/build/Atelier-Etoile-debug.apk"
           test -s build/Atelier-Etoile-debug.apk
       - uses: actions/upload-artifact@v4
         with:

@@ -3,6 +3,7 @@ extends Control
 const State = preload("res://game_state.gd")
 const ROOT = "res://art/layers/"
 var state = State.new()
+var play_store = preload("res://play_store.gd").new()
 var page: Control
 var dialog: AcceptDialog
 var screen = "map"
@@ -15,6 +16,9 @@ var matte: ShaderMaterial
 
 func _ready():
  state.restore()
+ add_child(play_store)
+ play_store.changed.connect(sync_online)
+ play_store.notice.connect(func(t): notify(t))
  matte = ShaderMaterial.new()
  matte.shader = preload("res://matte.gdshader")
  dialog = AcceptDialog.new()
@@ -93,7 +97,7 @@ func begin_view(name: String, title: String, subtitle: String):
  state.update_energy(int(Time.get_unix_time_from_system()))
  label_at(title,Vector2(28,8),Vector2(360,48),26 if title.length() > 15 else 32)
  label_at(subtitle,Vector2(30,53),Vector2(660,32),18,Color("#d9b8d5"))
- label_at("%d moedas   ·   %d energia" % [state.coins,state.energy],Vector2(390,12),Vector2(320,40),18,Color("#ffe1a0"))
+ label_at("%d M · %d E · %d D" % [state.coins,state.energy,state.gems],Vector2(390,12),Vector2(320,40),18,Color("#ffe1a0"))
  # Keep the modal above every page.
  move_child(dialog,get_child_count()-1)
 
@@ -120,7 +124,7 @@ func map_view():
  button("Inventário",Vector2(480,990),Vector2(218,70),inventory_view)
  button("Loja",Vector2(20,1072),Vector2(218,70),shop_view)
  button("Conjuntos",Vector2(250,1072),Vector2(218,70),sets_view)
- button("Recompensas",Vector2(480,1072),Vector2(218,70),daily_view)
+ button("Economia",Vector2(480,1072),Vector2(218,70),economy_view)
 
 func region_background(place_name: String) -> String:
  if place_name == "rosalia": return "res://art/world/region-0.webp"
@@ -376,7 +380,13 @@ func workshop_view():
   var recipe = State.RECIPES[id]
   var entry = state.item(id)
   var desc = "%s\n%d moedas · %d tecido · %d flores" % [entry.name,recipe.coins,recipe.fabric,recipe.flowers]
-  if state.owned.has(id):
+  if State.ECONOMY.blueprints.has(id) and not state.blueprints.has(id):
+   row(list,entry.name+"\nProjeto · %d selos" % State.ECONOMY.blueprints[id],"Liberar",func():
+    var ok = state.unlock_blueprint(id)
+    if ok: persist()
+    workshop_view()
+    notify("Projeto liberado." if ok else "Selos insuficientes."))
+  elif state.owned.has(id):
    row(list,desc+"\nCriado")
   else:
    row(list,desc,"Criar",func():
@@ -474,6 +484,99 @@ func gather(kind: String):
  location_view("garden")
  notify(("Flor coletada." if kind == "flowers" else "Tecido coletado.") if ok else "Energia insuficiente.")
 
+func sync_online():
+ for id in play_store.wallet.get("items",[]):
+  if State.CATALOG.any(func(e): return e.id == id and e.source == "online") and not state.owned.has(id):
+   state.owned.append(id)
+ persist()
+ if screen == "online": online_view()
+
+func connect_online():
+ begin_view("connect","CONTA ONLINE","Conexão com o servidor de compras")
+ var url = LineEdit.new()
+ url.placeholder_text = "https://servidor.exemplo"
+ put(url,Vector2(30,160),Vector2(660,70))
+ var credential = LineEdit.new()
+ credential.placeholder_text = "Credencial da conta"
+ credential.secret = true
+ put(credential,Vector2(30,250),Vector2(660,70))
+ button("Conectar",Vector2(30,350),Vector2(660,70),func():
+  var address = url.text.strip_edges()
+  var key = credential.text.strip_edges()
+  await play_store.configure(address,key)
+  if not play_store.wallet.is_empty(): online_view())
+ button("Voltar",Vector2(30,1170),Vector2(660,66),economy_view)
+
+func online_view():
+ begin_view("online","LOJA ONLINE","Compras verificadas pelo servidor")
+ var list = scroll_list()
+ if play_store.wallet.is_empty():
+  row(list,"Conecte sua conta para acessar compras.","Conectar",connect_online)
+ else:
+  row(list,"Saldo online · %d diamantes" % int(play_store.wallet.get("balance",0)),"Atualizar",func():
+   await play_store.refresh()
+   online_view())
+  for sku in play_store.prices:
+   var offer = play_store.prices[sku]
+   row(list,str(sku)+" · "+str(offer.get("formatted_price","")),"Comprar",func(): play_store.purchase(sku))
+  if play_store.prices.is_empty(): row(list,"Google Play indisponível neste dispositivo ou build.")
+  for entry in State.CATALOG:
+   if entry.source != "online": continue
+   var id = entry.id
+   var cost = 180 if id == "store_solstice" else 240
+   if state.owned.has(id): row(list,entry.name+" · adquirido","",Callable(),entry.file,float(entry.hue))
+   else: row(list,entry.name+" · %d diamantes online" % cost,"Comprar",func(): await play_store.buy_item(id),entry.file,float(entry.hue))
+ button("Economia",Vector2(30,1170),Vector2(660,66),economy_view)
+
+func economy_view():
+ begin_view("economy","ECONOMIA","Carteira e atividades")
+ var list = scroll_list()
+ row(list,"%d diamantes · %d selos\n%d fitas · %d pétalas" % [state.gems,state.seals,state.ribbons,state.petals])
+ row(list,"Arena de estilo\n5 tentativas por dia","Abrir",arena_view)
+ row(list,"Mercados especiais","Abrir",special_view)
+ row(list,"Loja online · Google Play","Abrir",online_view)
+ row(list,"Recompensas e missão diária","Abrir",daily_view)
+ row(list,"Oficina de criação","Abrir",workshop_view)
+ footer()
+
+func arena_view():
+ begin_view("arena","ARENA","Escolha um tema e avalie seu visual atual.")
+ var list = scroll_list()
+ row(list,"2 energia por tentativa · 60 pontos para prêmio\n3 selos e 2 fitas por vitória")
+ for i in range(State.MISSIONS.size()):
+  var n = i
+  row(list,State.MISSIONS[i].name,"Disputar",func():
+   state.update_energy(int(Time.get_unix_time_from_system()))
+   var result = state.arena(n,int(Time.get_unix_time_from_system()))
+   if result.ok: persist()
+   arena_view()
+   notify(result.text))
+ button("Provador",Vector2(20,1170),Vector2(330,66),func(): open_wardrobe(-1))
+ button("Economia",Vector2(370,1170),Vector2(330,66),economy_view)
+
+func special_view():
+ begin_view("special","MERCADOS","Diamantes, pétalas e fitas")
+ var list = scroll_list()
+ for entry in State.CATALOG:
+  if entry.source not in ["premium","event"] and not State.ECONOMY.ribbon_shop.has(entry.id): continue
+  var id = entry.id
+  var currencies = []
+  if entry.source == "premium": currencies.append("gems")
+  if entry.source == "event": currencies.append("petals")
+  if State.ECONOMY.ribbon_shop.has(id): currencies.append("ribbons")
+  for currency in currencies:
+   var cost = State.ECONOMY.ribbon_shop[id] if currency == "ribbons" else entry.price
+   var unit = {"gems":"diamantes","petals":"pétalas","ribbons":"fitas"}[currency]
+   if state.owned.has(id):
+    row(list,entry.name+" · adquirido","",Callable(),entry.file,float(entry.get("hue",0)))
+   else:
+    row(list,entry.name+"\n%d %s" % [cost,unit],"Comprar",func():
+     var ok = state.special_buy(id,currency)
+     if ok: persist()
+     special_view()
+     notify("Peça adquirida." if ok else "Recursos insuficientes."),entry.file,float(entry.get("hue",0)))
+ footer()
+
 func daily_view():
  begin_view("daily","RECOMPENSAS","Tarefas e progresso de Lúmen")
  var list = scroll_list()
@@ -482,9 +585,14 @@ func daily_view():
   if ok: persist()
   daily_view()
   notify("Você recebeu 20 moedas." if ok else "Presente já resgatado hoje (UTC)."))
+ row(list,"Missão diária · vencer 2 provas\n5 diamantes","Resgatar",func():
+  var ok = state.claim_quest(int(Time.get_unix_time_from_system()))
+  if ok: persist()
+  daily_view()
+  notify("Diamantes recebidos." if ok else "Missão incompleta ou já resgatada."))
  row(list,"Provas concluídas\n%d / 10" % state.cleared.size())
  row(list,"Energia recupera 1 ponto a cada 5 minutos, até 30.")
- footer()
+ button("Economia",Vector2(30,1170),Vector2(660,70),economy_view)
 
 func _draw():
  draw_rect(Rect2(0,0,720,1280),Color("#21162e"))

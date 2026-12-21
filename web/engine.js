@@ -2,7 +2,7 @@ const DYE_COLORS=[0,0.17,0.33,0.50,0.67,0.83];
 class Atelier {
  constructor(data, saved=null) {
   this.data=data; this.catalog=Object.fromEntries(data.catalog.map(x=>[x.id,x]));
-  this.s={coins:100,energy:30,fabric:0,flowers:0,owned:["rose","lilac","classic","none","palace","empty"],equipped:["rose","lilac","classic","none","palace","empty"],cleared:[],time:Date.now(),daily:-1,favorites:[],looks:[],dyes:{},activeDyes:{}};
+  this.s={gems:0,seals:0,ribbons:0,petals:0,blueprints:[],arenaDay:-1,arenaPlays:0,questDay:-1,questWins:0,questClaimed:false,coins:100,energy:30,fabric:0,flowers:0,owned:["rose","lilac","classic","none","palace","empty"],equipped:["rose","lilac","classic","none","palace","empty"],cleared:[],time:Date.now(),daily:-1,favorites:[],looks:[],dyes:{},activeDyes:{}};
   if(saved && Array.isArray(saved.owned) && Array.isArray(saved.equipped) && saved.equipped.length===6) this.s={...this.s,...saved};
   this.tick();
  }
@@ -34,6 +34,7 @@ class Atelier {
  }
  craft(id){
   let r=this.data.recipes[id],s=this.s;
+  if(this.data.economy.blueprints[id] && !s.blueprints.includes(id))return false;
   if(!r || s.owned.includes(id) || s.coins<r.coins || s.fabric<r.fabric || s.flowers<r.flowers)return false;
   s.coins-=r.coins;s.fabric-=r.fabric;s.flowers-=r.flowers;s.owned.push(id);return true;
  }
@@ -56,10 +57,26 @@ class Atelier {
   s.energy-=3;let n=this.score(i);
   if(n<60)return n+"/100. Ajuste o visual.";
   let first=!s.cleared.includes(i),reward=first?m.reward:12;
-  if(first)s.cleared.push(i);
+  if(first){s.cleared.push(i);s.petals+=5;if(s.cleared.length%3===0)s.gems+=10}
+  this.rollQuest(Date.now());s.questWins++;
   s.coins+=reward;s.fabric+=first?m.fabric:1;s.flowers+=first?m.flowers:0;
   if(i===1&&!s.owned.includes("garden"))s.owned.push("garden");
   return n+"/100. Vitória! +"+reward+" moedas.";
+ }
+ rollQuest(now){let day=Math.floor(now/86400000);if(day>this.s.questDay){this.s.questDay=day;this.s.questWins=0;this.s.questClaimed=false}}
+ claimQuest(now=Date.now()){this.rollQuest(now);let s=this.s;if(s.questWins<2||s.questClaimed)return false;s.questClaimed=true;s.gems+=this.data.economy.daily_gems;return true}
+ arena(i,now=Date.now()){this.tick(now);let s=this.s,e=this.data.economy,day=Math.floor(now/86400000);
+  if(day>s.arenaDay){s.arenaDay=day;s.arenaPlays=0}
+  if(!Number.isInteger(i)||i<0||i>=this.data.missions.length||s.arenaPlays>=e.arena_limit||s.energy<e.arena_cost)return "Sem tentativas ou energia.";
+  s.energy-=e.arena_cost;s.arenaPlays++;let n=this.score(i);
+  if(n>=60){s.seals+=e.arena_seals;s.ribbons+=e.arena_ribbons;return n+"/100 · selos e fitas recebidos."}
+  return n+"/100 · Sem prêmio.";
+ }
+ unlockBlueprint(id){let s=this.s,c=this.data.economy.blueprints[id];if(!c||s.blueprints.includes(id)||s.owned.includes(id)||s.seals<c)return false;s.seals-=c;s.blueprints.push(id);return true}
+ specialBuy(id,currency){let i=this.catalog[id],s=this.s,e=this.data.economy;if(!i||s.owned.includes(id))return false;
+  let cost=currency==="ribbons"?e.ribbon_shop[id]:i.price;
+  if(!((currency==="gems"&&i.source==="premium")||(currency==="petals"&&i.source==="event")||(currency==="ribbons"&&e.ribbon_shop[id])))return false;
+  if(s[currency]<cost)return false;s[currency]-=cost;s.owned.push(id);return true
  }
  gather(kind){
   this.tick();if(!["fabric","flowers"].includes(kind)||this.s.energy<2)return false;

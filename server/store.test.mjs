@@ -1,0 +1,26 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {Store} from './store.mjs';
+test('verified purchases, replay protection, spending and retry',async()=>{
+ let consumed=0,record;
+ const google={verify:async()=>record,consume:async()=>{consumed++}};
+ const s=new Store(':memory:','x'.repeat(32),google);
+ const a=s.provision('alice'),b=s.provision('bob');
+ assert.equal(s.account(a),'alice');assert.equal(s.account(b),'bob');assert.equal(s.account('bad'),null);
+ record={purchaseState:2,obfuscatedExternalAccountId:s.obfuscated('alice')};
+ await assert.rejects(s.verify('alice','gems_100','test-token-1'));
+ record.purchaseState=0;
+ await assert.rejects(s.verify('bob','gems_100','test-token-1'));
+ await assert.rejects(s.verify('alice','unknown','test-token-1'));
+ const results=await Promise.all([s.verify('alice','gems_300','test-token-1'),s.verify('alice','gems_300','test-token-1')]);
+ assert.equal(results[1].balance,300);
+ await assert.rejects(s.verify('bob','gems_300','test-token-1'));
+ await assert.rejects(s.verify('alice','gems_100','test-token-1'));
+ assert.equal(s.buy('alice','store_solstice').balance,120);
+ assert.equal(s.buy('alice','store_solstice').balance,120);
+ assert.throws(()=>s.buy('alice','store_velvet'));
+ assert.equal(s.wallet('bob').balance,0);
+ await s.drain();await s.drain();assert.equal(consumed,1);
+ assert.equal((await s.verify('alice','gems_300','test-token-1')).balance,120);
+ s.db.close();
+});

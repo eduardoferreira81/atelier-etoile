@@ -1,0 +1,32 @@
+import {createServer} from 'node:http';
+import {Store} from './store.mjs';
+import {googlePublisher} from './google.mjs';
+import {chmodSync} from 'node:fs';
+process.umask(0o077);
+const path=process.env.ATELIER_DB||'atelier.sqlite';
+const command=process.argv[2];
+const google=command==='provision'?null:googlePublisher({email:process.env.GOOGLE_SERVICE_EMAIL,privateKey:process.env.GOOGLE_PRIVATE_KEY?.replace(/\\n/g,'\n'),packageName:process.env.GOOGLE_PACKAGE_NAME||'org.atelieretoile.dressup'});
+const store=new Store(path,process.env.ACCOUNT_SECRET,google);
+try{chmodSync(path,0o600)}catch{}
+if(command==='provision'){console.log(store.provision(process.argv[3]));process.exit(0)}
+if(!process.env.GOOGLE_SERVICE_EMAIL||!process.env.GOOGLE_PRIVATE_KEY)throw Error('Google credentials required');
+const attempts=new Map();
+const server=createServer(async(req,res)=>{
+ const send=(code,obj)=>{res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(obj))};
+ try{
+  const id=store.account((req.headers.authorization||'').replace(/^Bearer /,''));
+  if(!id)return send(401,{error:'Unauthorized'});
+  const now=Date.now(),a=attempts.get(id)||{start:now,n:0};
+  if(now-a.start>60000){a.start=now;a.n=0}a.n++;attempts.set(id,a);
+  if(a.n>60)return send(429,{error:'Rate limited'});
+  if(req.method==='GET'&&req.url==='/api/wallet')return send(200,store.wallet(id));
+  if(req.method!=='POST'||!['/api/purchases/verify','/api/store/buy'].includes(req.url))return send(404,{error:'Not found'});
+  let body='';for await(const chunk of req){body+=chunk;if(Buffer.byteLength(body)>8192)return send(413,{error:'Too large'})}
+  const j=JSON.parse(body);
+  const result=req.url==='/api/purchases/verify'?await store.verify(id,j.sku,j.token):store.buy(id,j.item);
+  send(200,result);
+  if(req.url==='/api/purchases/verify')void store.drain();
+ }catch{send(400,{error:'Request could not be completed'})}
+});
+setInterval(()=>{void store.drain();if(attempts.size>10000)attempts.clear()},60000).unref();
+server.listen(Number(process.env.PORT||8080),'127.0.0.1');

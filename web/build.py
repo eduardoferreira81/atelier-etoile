@@ -4,7 +4,7 @@ import json,subprocess,base64,tempfile
 s=Path('game_state.gd').read_text()
 def extract(name,end):
  return json.loads(s.split('const '+name+' = ',1)[1].split('\n'+end,1)[0])
-data=dict(catalog=extract('CATALOG','const RECIPES'),recipes=extract('RECIPES','const MISSIONS'),missions=extract('MISSIONS','const REQUIRED'),required=extract('REQUIRED','const SETS'),sets=extract('SETS','var coins'))
+data=dict(economy=extract('ECONOMY','const CATALOG'),catalog=extract('CATALOG','const RECIPES'),recipes=extract('RECIPES','const MISSIONS'),missions=extract('MISSIONS','const REQUIRED'),required=extract('REQUIRED','const SETS'),sets=extract('SETS','var gems'))
 def encode(path, size=None, mask=False):
  cmd=['convert',str(path)]
  if mask:cmd+=['-channel','A','-level','58%,88%','+channel']

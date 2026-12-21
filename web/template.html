@@ -16,16 +16,16 @@ function btn(t,action,cls=""){return '<button class="'+cls+'" onclick="'+action+
 function go(v){view=v;page=0;if(v==="map")mission=-1;render()}
 function draw(){
  game.tick();
- document.getElementById("wallet").textContent=game.s.coins+" moedas · "+game.s.energy+" energia";
+ document.getElementById("wallet").textContent=game.s.coins+" M · "+game.s.energy+" E · "+game.s.gems+" D";
  let h="";
  if(view==="world"){
   h='<h2>Mapa do mundo</h2><div class="map" style="background-image:url('+ASSETS.world+')">'+
   '<button style="left:5%;top:17%" onclick="visit(\'jade\')">Vale de Jade</button><button style="left:65%;top:17%" onclick="visit(\'rosalia\')">Rosália</button><button style="left:15%;top:66%" onclick="go(\'map\')">Lúmen</button></div>'+
-  '<nav>'+btn("Provador","freeDress()")+btn("Loja","go(\'shop\')")+btn("Oficina","go(\'workshop\')")+btn("Inventário","go(\'inventory\')")+btn("Conjuntos","go(\'sets\')")+btn("Recompensa","daily()")+'</nav>';
+  '<nav>'+btn("Provador","freeDress()")+btn("Loja","go(\'shop\')")+btn("Oficina","go(\'workshop\')")+btn("Inventário","go(\'inventory\')")+btn("Conjuntos","go(\'sets\')")+btn("Economia","go(\'economy\')")+'</nav>';
  }else if(view==="map"){
   h='<h2>Mapa de Lúmen</h2><small>'+game.s.cleared.filter(i=>i<10).length+'/10 provas concluídas</small><div class="map" style="background-image:url('+ASSETS["map"]+')">'+
   '<button style="left:55%;top:20%" onclick="visit(\'palace\')">Palácio</button><button style="left:8%;top:44%" onclick="visit(\'market\')">Mercado</button><button style="left:57%;top:71%" onclick="visit(\'garden\')">Jardim</button></div>'+
-  '<nav>'+btn("Provador","freeDress()")+btn("Loja","go(\'shop\')")+btn("Oficina","go(\'workshop\')")+btn("Inventário","go(\'inventory\')")+btn("Conjuntos","go(\'sets\')")+btn("Recompensa","daily()")+'</nav>';
+  '<nav>'+btn("Provador","freeDress()")+btn("Loja","go(\'shop\')")+btn("Oficina","go(\'workshop\')")+btn("Inventário","go(\'inventory\')")+btn("Conjuntos","go(\'sets\')")+btn("Economia","go(\'economy\')")+'</nav>';
  }else if(view==="location"&&["rosalia","jade"].includes(place)){
   const rose=place==="rosalia",unlocked=game.available(rose?10:13);
   h='<h2>'+(rose?'Rosália':'Vale de Jade')+'</h2><p>'+(rose?'Amélia e Celeste · Estufa e baile floral':'Mei e Tao · Tecelagem e festival')+'</p><div class="stage" style="background-image:url('+ASSETS[place]+')"></div>';
@@ -70,6 +70,24 @@ function draw(){
   h+='</div><div class="list">'+btn("Cor original","activateDye(-1)");
   ["Original","Quente","Verde","Ciano","Azul","Violeta"].forEach((name,n)=>{let owned=(game.s.dyes[dyeId]||[]).includes(n);h+=btn(name+(owned?" · Equipar":" · 15 moedas"),"applyDye("+n+")")});
   h+='</div>'+btn("Oficina","go('workshop')")+back();
+ }else if(view==="economy"){
+  let s=game.s;h='<h2>Economia</h2><p>'+s.gems+' diamantes · '+s.seals+' selos · '+s.ribbons+' fitas · '+s.petals+' pétalas</p>'+
+  btn("Arena","go('arena')")+btn("Mercados especiais","go('special')")+btn("Missões diárias","go('quests')")+btn("Oficina","go('workshop')")+back();
+ }else if(view==="arena"){
+  h='<h2>Arena de estilo</h2><p>2 de energia por tentativa · 5 por dia · prêmio a partir de 60 pontos.</p>';
+  DATA.missions.forEach((m,i)=>{h+=row(m.name,"3 selos · 2 fitas",'arena('+i+')',"Disputar","")});
+  h+=btn("Provador","freeDress()")+btn("Economia","go('economy')");
+ }else if(view==="special"){
+  h='<h2>Mercados especiais</h2>';
+  DATA.catalog.forEach(i=>{let options=[];
+   if(i.source==="premium")options.push(["gems",i.price,"diamantes"]);
+   if(i.source==="event")options.push(["petals",i.price,"pétalas"]);
+   if(DATA.economy.ribbon_shop[i.id])options.push(["ribbons",DATA.economy.ribbon_shop[i.id],"fitas"]);
+   options.forEach(([cur,c,unit])=>{let owned=game.s.owned.includes(i.id);h+=row(i.name,owned?"Adquirido":c+" "+unit,owned?"":'specialBuy(\''+i.id+'\',\''+cur+'\')',owned?"":"Comprar",i.file)});
+  });h+=btn("Economia","go('economy')");
+ }else if(view==="quests"){
+  h='<h2>Recompensas diárias</h2>'+row("Presente diário","20 moedas","daily()","Resgatar","")+
+  row("Vença 2 provas","5 diamantes","quest()","Resgatar","")+btn("Economia","go('economy')");
  }else if(view==="shop"||view==="workshop"||view==="inventory"||view==="sets"){
   h='<h2>'+({shop:"Mercado",workshop:"Oficina",inventory:"Inventário",sets:"Conjuntos de referência"}[view])+'</h2>';
   if(view==="workshop")h+=btn("Tinturaria","go('dye')")+'<p>'+game.s.fabric+' tecidos · '+game.s.flowers+' flores</p>';
@@ -78,13 +96,13 @@ function draw(){
   else DATA.catalog.forEach(i=>{
    let owned=game.s.owned.includes(i.id);
    if(view==="shop"&&i.source==="shop")h+=row(i.name,owned?"Adquirido":i.price+" moedas",owned?"":'buy(\''+i.id+'\')',owned?"":"Comprar",i.file);
-   if(view==="workshop"&&DATA.recipes[i.id]){let r=DATA.recipes[i.id];h+=row(i.name,owned?"Criado":r.coins+" moedas · "+r.fabric+" tecidos · "+r.flowers+" flores",owned?"":'craft(\''+i.id+'\')',owned?"":"Criar",i.file)}
+   if(view==="workshop"&&DATA.recipes[i.id]){let r=DATA.recipes[i.id];h+=row(i.name,owned?"Criado":DATA.economy.blueprints[i.id]&&!game.s.blueprints.includes(i.id)?"Projeto: "+DATA.economy.blueprints[i.id]+" selos":r.coins+" moedas · "+r.fabric+" tecidos · "+r.flowers+" flores",owned?"":DATA.economy.blueprints[i.id]&&!game.s.blueprints.includes(i.id)?'blueprint(\''+i.id+'\')':'craft(\''+i.id+'\')',owned?"":DATA.economy.blueprints[i.id]&&!game.s.blueprints.includes(i.id)?"Liberar":"Criar",i.file)}
    if(view==="inventory"&&owned)h+=row(i.name,catNames[i.cat],'wear(\''+i.id+'\')',"Vestir",i.file);
   });
   h+='</div>';
   if(mission>=0)h+='<div class="bar">'+btn("Voltar ao visual","go('dress')")+btn("Mapa","go('map')")+'</div>';else h+=back();
  }
- app.innerHTML=h;game.tick();document.getElementById("wallet").textContent=game.s.coins+" moedas · "+game.s.energy+" energia";
+ app.innerHTML=h;game.tick();document.getElementById("wallet").textContent=game.s.coins+" M · "+game.s.energy+" E · "+game.s.gems+" D";
 }
 function render(){draw()}
 function back(){return '<div class="bar">'+btn("Voltar ao mapa","go('world')")+'</div>'}
@@ -108,7 +126,11 @@ function buy(id){let ok=game.buy(id);save();render();msg(ok?"Peça adquirida.":"
 function craft(id){let ok=game.craft(id);save();render();msg(ok?"Peça criada.":"Faltam recursos.")}
 function gather(k){let ok=game.gather(k);save();render();msg(ok?"Material coletado.":"Energia insuficiente.")}
 function daily(){let ok=game.daily();save();render();msg(ok?"Você recebeu 20 moedas.":"Já resgatado hoje.")}
+function arena(i){let t=game.arena(i);save();render();msg(t)}
+function quest(){let ok=game.claimQuest();save();render();msg(ok?"Diamantes recebidos.":"Missão incompleta ou já resgatada.")}
+function blueprint(id){let ok=game.unlockBlueprint(id);save();render();msg(ok?"Projeto liberado.":"Selos insuficientes.")}
+function specialBuy(id,c){let ok=game.specialBuy(id,c);save();render();msg(ok?"Peça adquirida.":"Recursos insuficientes.")}
 function evaluate(){let result=game.play(mission);save();render();msg(result)}
 function setLook(i){let s=DATA.sets[i];let missing=s.items.filter(id=>!game.s.owned.includes(id));if(missing.length){msg("Faltam: "+missing.map(id=>game.catalog[id].name).join(", "));return}s.items.forEach(id=>game.equip(id));save();mission=-1;go("dress")}
-render();setInterval(()=>{game.tick();document.getElementById("wallet").textContent=game.s.coins+" moedas · "+game.s.energy+" energia"},15000);
+render();setInterval(()=>{game.tick();document.getElementById("wallet").textContent=game.s.coins+" M · "+game.s.energy+" E · "+game.s.gems+" D"},15000);
 </script></body></html>

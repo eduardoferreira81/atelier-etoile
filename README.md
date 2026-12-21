@@ -70,3 +70,15 @@ O save Godot versão 2 aceita arquivos da versão 1. A demonstração web preser
 Após importar o projeto no Godot, execute os testes indicados acima. Para regenerar a demonstração web, instale Python 3 e ImageMagick (comando convert) e execute `python3 web/build.py caminho/Atelier-Etoile-Jogar-v2.html`. Depois rode `node tests/web_test.js caminho/Atelier-Etoile-Jogar-v2.html`.
 
 O projeto é Godot/GDScript com preset Android. Ainda não inclui aplicativo Kotlin nativo nem APK validado em aparelho. A interface e os encaixes visuais precisam de revisão em dispositivos reais.
+
+## Economia 0.4
+
+O mapa oferece Economia, com arena, mercados especiais, recompensas diárias e loja online. A oficina inclui projetos liberados com selos. Consulte [economia e configuração de compras](docs/economia.md) para a pesquisa, preços propostos, instruções e limitações.
+
+Testes do servidor com Node 24
+
+```bash
+node --test server/store.test.mjs
+```
+
+O navegador executa a economia local. As compras Google Play estão disponíveis apenas no Android configurado e exigem servidor e produtos cadastrados.
