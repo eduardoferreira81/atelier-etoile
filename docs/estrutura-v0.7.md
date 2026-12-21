@@ -75,3 +75,7 @@ A tela de nuvem compara moedas, peças e provas locais e online antes da escolha
 Os cartões usam miniaturas quando disponíveis. Em 30 reconstruções headless do provador, o tempo de montagem observado caiu de aproximadamente 17,1 para 4,9 ms na mediana e de 137,8 para 11,1 ms no percentil 95. Não houve aumento de nós órfãos. Os valores dependem da máquina e medem CPU, sem GPU. O teste `tests/performance_test.gd` registra os resultados e verifica nós órfãos. A medição Android permanece pendente.
 
 As 16 provas incluem diálogos próprios de Lina com Celeste, Amélia, Mei e Tao. Godot e web exibem a história em páginas. A validação de conteúdo verifica falantes, texto e âncoras de acessórios.
+
+## Validação integrada
+
+`node --test server/*.test.mjs` inclui um servidor HTTP temporário com SQLite isolado, cadastro, campanha, conflito de revisão, recuperação de conta e isolamento entre contas. A gravação na nuvem verifica o checksum interno do ConfigFile Godot e rejeita versões inferiores à cópia atual. A verificação de integridade não torna o progresso local autoritativo.

@@ -88,4 +88,6 @@ if(process.env.GOOGLE_SERVICE_EMAIL&&process.env.GOOGLE_PRIVATE_KEY){
  setInterval(()=>void reconcile(),3600000).unref();
 }
 setInterval(()=>{void drain();if(attempts.size>10000)attempts.clear();if(publicAttempts.size>10000)publicAttempts.clear()},60000).unref();
-server.listen(Number(process.env.PORT||8080),'127.0.0.1');
+server.listen(Number(process.env.PORT||8080),'127.0.0.1',()=>{
+ if(process.env.ATELIER_TEST_LISTEN==='1')console.log('LISTENING '+server.address().port);
+});
