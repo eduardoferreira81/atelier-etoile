@@ -52,6 +52,8 @@ jobs:
           GODOT="$RUNNER_TEMP/godot/Godot_v4.8-stable_linux.x86_64"
           "$GODOT" --headless --editor --import --quit
           "$GODOT" --headless --script res://tests/region_test.gd
+          "$GODOT" --headless --script res://tests/save_store_test.gd
+          node tests/save_store_test.js
           "$GODOT" --headless --install-android-build-template --export-debug Android "$PWD/build/Atelier-Etoile-debug.apk"
           test -s build/Atelier-Etoile-debug.apk
       - uses: actions/upload-artifact@v4

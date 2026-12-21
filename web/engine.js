@@ -4,8 +4,16 @@ class Atelier {
   this.data=data; this.catalog=Object.fromEntries(data.catalog.map(x=>[x.id,x]));
   this.s={gems:0,seals:0,ribbons:0,petals:0,blueprints:[],arenaDay:-1,arenaPlays:0,questDay:-1,questWins:0,questClaimed:false,coins:100,energy:30,fabric:0,flowers:0,owned:["rose","lilac","classic","none","palace","empty"],equipped:["rose","lilac","classic","none","palace","empty"],cleared:[],time:Date.now(),daily:-1,favorites:[],looks:[],dyes:{},activeDyes:{}};
   if(saved && Array.isArray(saved.owned) && Array.isArray(saved.equipped) && saved.equipped.length===6) this.s={...this.s,...saved};
+  this.s.extraClearedIds=Array.isArray(this.s.extraClearedIds)?this.s.extraClearedIds:[];
+  if(saved){
+   let ids=Array.isArray(saved.clearedIds)?saved.clearedIds:(Array.isArray(saved.cleared)?saved.cleared:[]).map(i=>data.legacyMissionIds[i]).filter(Boolean);
+   this.s.cleared=ids.map(id=>data.missionIds.indexOf(id)).filter(i=>i>=0);
+   this.s.extraClearedIds=ids.filter(id=>!data.missionIds.includes(id));
+  }
   this.tick();
  }
+ exportState(){let s=this.s;return {...s,clearedIds:[...new Set([...s.extraClearedIds,...s.cleared.map(i=>this.data.missionIds[i]).filter(Boolean)])]}}
+
  favorite(id){
   if(!this.s.owned.includes(id))return false;
   let f=this.s.favorites;if(f.includes(id))f.splice(f.indexOf(id),1);else f.push(id);return true;

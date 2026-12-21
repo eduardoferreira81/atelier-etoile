@@ -1,0 +1,68 @@
+name: Signed Android release bundle
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  release:
+    environment: production
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test purchase ledger
+        run: node --test server/store.test.mjs
+      - name: Install Android SDK
+        run: |
+          set -euo pipefail
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-36" "build-tools;36.1.0"
+      - name: Install Godot and export templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=4.8
+          base="https://github.com/godotengine/godot-builds/releases/download/${version}-stable"
+          curl -fL "$base/Godot_v${version}-stable_linux.x86_64.zip" -o godot.zip
+          unzip -q godot.zip -d "$RUNNER_TEMP/godot"
+          chmod +x "$RUNNER_TEMP/godot/Godot_v${version}-stable_linux.x86_64"
+          echo "$RUNNER_TEMP/godot" >> "$GITHUB_PATH"
+          curl -fL "$base/Godot_v${version}-stable_export_templates.tpz" -o templates.tpz
+          mkdir -p "$HOME/.local/share/godot/export_templates/${version}.stable"
+          unzip -q templates.tpz -d "$RUNNER_TEMP/templates"
+          cp -a "$RUNNER_TEMP/templates/templates/." "$HOME/.local/share/godot/export_templates/${version}.stable/"
+          rm godot.zip templates.tpz
+      - name: Configure release signing and export
+        env:
+          RELEASE_KEYSTORE_B64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_B64 }}
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: ${{ secrets.ANDROID_RELEASE_ALIAS }}
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: ${{ secrets.ANDROID_RELEASE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${RELEASE_KEYSTORE_B64:?Missing signing key}"
+          : "${GODOT_ANDROID_KEYSTORE_RELEASE_USER:?Missing alias}"
+          : "${GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD:?Missing password}"
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$RUNNER_TEMP/release.keystore"
+          trap 'rm -f "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH"' EXIT
+          printf '%s' "$RELEASE_KEYSTORE_B64" | base64 --decode > "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH"
+          chmod 600 "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH"
+          mkdir -p "$HOME/.config/godot" build
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\n' "$ANDROID_HOME" "$JAVA_HOME" > "$HOME/.config/godot/editor_settings-4.8.tres"
+          GODOT="$RUNNER_TEMP/godot/Godot_v4.8-stable_linux.x86_64"
+          "$GODOT" --headless --editor --import --quit
+          "$GODOT" --headless --script res://tests/save_store_test.gd
+          node tests/save_store_test.js
+          "$GODOT" --headless --install-android-build-template --export-release Android "$PWD/build/Atelier-Etoile-release.aab"
+          test -s build/Atelier-Etoile-release.aab
+      - uses: actions/upload-artifact@v4
+        with:
+          name: atelier-etoile-signed-release
+          path: build/Atelier-Etoile-release.aab
+          if-no-files-found: error

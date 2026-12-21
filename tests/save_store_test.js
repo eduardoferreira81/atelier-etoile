@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict'),S=require('../web/save_store.js');
+const mem=new Map(),storage={getItem:k=>mem.get(k)??null,setItem:(k,v)=>mem.set(k,v)};
+const a={coins:123,energy:12,owned:["a"],equipped:Array(6).fill("a"),gems:88,seals:5,ribbons:7,petals:2};
+storage.setItem("atelier-lumen-web",JSON.stringify(a));assert.equal(S.read(storage).status,"legacy");assert.equal(S.read(storage).data.gems,88);
+assert(S.write(storage,{...a,coins:456}));assert(S.write(storage,{...a,coins:789}));
+assert.equal(S.read(storage).data.coins,789);
+storage.setItem(S.KEY,"broken");assert.equal(S.read(storage).status,"recovered");assert.equal(S.read(storage).data.coins,456);
+assert(S.write(storage,a));storage.setItem(S.KEY,JSON.stringify({format:99,schema:99}));
+assert.equal(S.read(storage).status,"future");assert.equal(S.write(storage,a),false);
+storage.setItem(S.KEY,"broken");storage.setItem(S.KEY+".bak","broken");assert.equal(S.write(storage,a),false);
+mem.clear();assert(S.write(storage,a));
+const failing={getItem:storage.getItem,setItem:()=>{throw Error("quota")}};
+assert.equal(S.write(failing,{...a,coins:0}),false);assert.equal(S.read(storage).data.coins,123);
+console.log("Web save safety tests passed");

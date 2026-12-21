@@ -1,6 +1,8 @@
 extends RefCounted
 
-const SAVE_PATH = "user://atelier_region_v1.cfg"
+const SaveStore = preload("res://save_store.gd")
+var load_status: String = "missing"
+const SAVE_PATH = "user://atelier_progress_v4.cfg"
 const CATEGORIES = ["Roupa","Cabelo","Calçado","Joia","Cenário","Objeto"]
 const ECONOMY = {"wallets":["gems","seals","ribbons","petals"],"arena_cost":2,"arena_limit":5,"arena_seals":3,"arena_ribbons":2,"blueprints":{"recipe_moon":12,"recipe_jade":18},"ribbon_shop":{"tiara_gem":12},"daily_gems":5}
 const CATALOG = [{"id":"rose","name":"Aurora de Rosas","cat":0,"file":"dress_rose.png","source":"starter","price":0,"tags":["romântico","gala"]},{"id":"sapphire","name":"Mar de Cristal","cat":0,"file":"dress_sapphire.png","source":"shop","price":70,"tags":["celestial","gala"]},{"id":"emerald","name":"Jardim Esmeralda","cat":0,"file":"dress_emerald.png","source":"craft","price":0,"tags":["botânico","gala"]},{"id":"street","name":"Rua Lavanda","cat":0,"file":"outfit_street.png","source":"shop","price":65,"tags":["urbano","moderno"]},{"id":"tailored","name":"Alfaiataria Rubi","cat":0,"file":"outfit_tailored.png","source":"shop","price":75,"tags":["formal","clássico"]},{"id":"lilac","name":"Lavanda","cat":1,"file":"hair_lilac.png","source":"starter","price":0,"tags":["romântico","botânico"]},{"id":"midnight","name":"Meia-noite","cat":1,"file":"hair_blue.png","source":"shop","price":35,"tags":["celestial","gala"]},{"id":"classic","name":"Clássico","cat":2,"file":"","source":"starter","price":0,"tags":["clássico"]},{"id":"goldshoes","name":"Rosa de Ouro","cat":2,"file":"shoes_rose.png","source":"shop","price":25,"tags":["romântico"]},{"id":"blueshoes","name":"Safira","cat":2,"file":"shoes_sapphire.png","source":"shop","price":30,"tags":["celestial"]},{"id":"none","name":"Sem joia","cat":3,"file":"","source":"starter","price":0,"tags":["simples"]},{"id":"crown","name":"Coroa de Rosas","cat":3,"file":"tiara.png","source":"craft","price":0,"tags":["romântico","gala"]},{"id":"palace","name":"Palácio","cat":4,"file":"palace.png","source":"starter","price":0,"tags":["gala"]},{"id":"garden","name":"Jardim Lunar","cat":4,"file":"garden.png","source":"reward","price":0,"tags":["botânico","celestial"]},{"id":"gothic","name":"Noite de Ônix","cat":0,"file":"outfit_gothic.png","source":"shop","price":85,"tags":["gótico","gala"]},{"id":"tech","name":"Órbita Solar","cat":0,"file":"outfit_tech.png","source":"shop","price":90,"tags":["futurista","moderno"]},{"id":"winter","name":"Neve de Marfim","cat":0,"file":"outfit_winter.png","source":"shop","price":80,"tags":["inverno","clássico"]},{"id":"sport","name":"Verde Atlético","cat":0,"file":"outfit_sport.png","source":"shop","price":65,"tags":["esportivo","urbano"]},{"id":"crimson","name":"Pétalas Carmesim","cat":0,"file":"outfit_crimson.png","source":"shop","price":95,"tags":["histórico","romântico"]},{"id":"hair_0","name":"Pêssego","cat":1,"file":"hair_lilac.png","source":"shop","price":25,"tags":["romântico","botânico"],"hue":0.1},{"id":"hair_1","name":"Jade","cat":1,"file":"hair_lilac.png","source":"shop","price":27,"tags":["moderno","celestial"],"hue":0.32},{"id":"hair_2","name":"Safira Clara","cat":1,"file":"hair_lilac.png","source":"shop","price":29,"tags":["romântico","gala"],"hue":0.53},{"id":"hair_3","name":"Rosa Fria","cat":1,"file":"hair_lilac.png","source":"shop","price":31,"tags":["moderno","urbano"],"hue":0.78},{"id":"hair_4","name":"Violeta","cat":1,"file":"hair_blue.png","source":"shop","price":33,"tags":["romântico","botânico"],"hue":0.1},{"id":"hair_5","name":"Turquesa","cat":1,"file":"hair_blue.png","source":"shop","price":35,"tags":["moderno","celestial"],"hue":0.32},{"id":"hair_6","name":"Índigo","cat":1,"file":"hair_blue.png","source":"shop","price":37,"tags":["romântico","gala"],"hue":0.53},{"id":"hair_7","name":"Prata Lunar","cat":1,"file":"hair_blue.png","source":"shop","price":39,"tags":["moderno","urbano"],"hue":0.78},{"id":"shoe_0","name":"Pérola","cat":2,"file":"shoes_rose.png","source":"shop","price":20,"tags":["romântico"],"hue":0.1},{"id":"shoe_1","name":"Jade Dourado","cat":2,"file":"shoes_rose.png","source":"shop","price":22,"tags":["romântico"],"hue":0.32},{"id":"shoe_2","name":"Lavanda","cat":2,"file":"shoes_rose.png","source":"shop","price":24,"tags":["romântico"],"hue":0.53},{"id":"shoe_3","name":"Rubi","cat":2,"file":"shoes_rose.png","source":"shop","price":26,"tags":["romântico"],"hue":0.78},{"id":"shoe_4","name":"Azul Glacial","cat":2,"file":"shoes_sapphire.png","source":"shop","price":28,"tags":["celestial"],"hue":0.1},{"id":"shoe_5","name":"Turquesa","cat":2,"file":"shoes_sapphire.png","source":"shop","price":30,"tags":["celestial"],"hue":0.32},{"id":"shoe_6","name":"Ametista","cat":2,"file":"shoes_sapphire.png","source":"shop","price":32,"tags":["celestial"],"hue":0.53},{"id":"shoe_7","name":"Ouro Antigo","cat":2,"file":"shoes_sapphire.png","source":"shop","price":34,"tags":["celestial"],"hue":0.78},{"id":"jewel_0","name":"Lua de Prata","cat":3,"file":"jewels/jewel_00.png","source":"shop","price":25,"tags":["celestial"]},{"id":"jewel_1","name":"Folhas de Jade","cat":3,"file":"jewels/jewel_01.png","source":"shop","price":28,"tags":["botânico"]},{"id":"jewel_2","name":"Coroa Ônix","cat":3,"file":"jewels/jewel_02.png","source":"shop","price":31,"tags":["gótico"]},{"id":"jewel_3","name":"Faixa Órbita","cat":3,"file":"jewels/jewel_03.png","source":"shop","price":34,"tags":["futurista"]},{"id":"jewel_4","name":"Cristal de Neve","cat":3,"file":"jewels/jewel_04.png","source":"shop","price":37,"tags":["inverno"]},{"id":"jewel_5","name":"Pente Carmesim","cat":3,"file":"jewels/jewel_05.png","source":"shop","price":40,"tags":["histórico"]},{"id":"jewel_6","name":"Borboleta Lilás","cat":3,"file":"jewels/jewel_06.png","source":"shop","price":43,"tags":["romântico"]},{"id":"jewel_7","name":"Louro Antigo","cat":3,"file":"jewels/jewel_07.png","source":"shop","price":46,"tags":["clássico"]},{"id":"jewel_8","name":"Estrela Safira","cat":3,"file":"jewels/jewel_08.png","source":"shop","price":49,"tags":["celestial"]},{"id":"empty","name":"Sem objeto","cat":5,"file":"","source":"starter","price":0,"tags":["simples"]},{"id":"prop_0","name":"Sombrinha Rosa","cat":5,"file":"props/prop_00.png","source":"shop","price":20,"tags":["romântico"]},{"id":"prop_1","name":"Cetro Lunar","cat":5,"file":"props/prop_01.png","source":"shop","price":23,"tags":["celestial"]},{"id":"prop_2","name":"Bolsa Esmeralda","cat":5,"file":"props/prop_02.png","source":"shop","price":26,"tags":["botânico"]},{"id":"prop_3","name":"Leque Ônix","cat":5,"file":"props/prop_03.png","source":"shop","price":29,"tags":["gótico"]},{"id":"prop_4","name":"Tablet Holográfico","cat":5,"file":"props/prop_04.png","source":"shop","price":32,"tags":["futurista"]},{"id":"prop_5","name":"Mufla de Neve","cat":5,"file":"props/prop_05.png","source":"shop","price":35,"tags":["inverno"]},{"id":"prop_6","name":"Leque Carmesim","cat":5,"file":"props/prop_06.png","source":"shop","price":38,"tags":["histórico"]},{"id":"prop_7","name":"Relógio Antigo","cat":5,"file":"props/prop_07.png","source":"shop","price":41,"tags":["clássico"]},{"id":"prop_8","name":"Buquê Violeta","cat":5,"file":"props/prop_08.png","source":"shop","price":44,"tags":["romântico"]},{"id":"prop_9","name":"Clutch Safira","cat":5,"file":"props/prop_09.png","source":"shop","price":47,"tags":["gala"]},{"id":"rose_bloom","name":"Pétalas de Rosália","cat":0,"file":"outfit_crimson.png","source":"shop","price":60,"tags":["romântico","botânico"],"hue":0.88},{"id":"rose_mist","name":"Bruma do Jardim","cat":0,"file":"dress_emerald.png","source":"shop","price":70,"tags":["botânico","gala"],"hue":0.66},{"id":"jade_silk","name":"Seda de Jade","cat":0,"file":"outfit_crimson.png","source":"shop","price":75,"tags":["histórico","botânico"],"hue":0.36},{"id":"jade_dusk","name":"Crepúsculo de Jade","cat":0,"file":"outfit_tech.png","source":"shop","price":85,"tags":["histórico","celestial"],"hue":0.15},{"id":"aurora_gem","name":"Aurora Boreal","cat":0,"file":"dress_sapphire.png","source":"premium","price":100,"tags":["celestial","gala"],"hue":0.18},{"id":"tiara_gem","name":"Diadema Astral","cat":3,"file":"tiara.png","source":"premium","price":45,"tags":["celestial","gala"],"hue":0.32},{"id":"event_rose","name":"Rosário da Primavera","cat":0,"file":"dress_rose.png","source":"event","price":60,"tags":["romântico","botânico"],"hue":0.86},{"id":"event_shoes","name":"Sapatilhas de Pétalas","cat":2,"file":"shoes_rose.png","source":"event","price":25,"tags":["romântico"],"hue":0.12},{"id":"recipe_moon","name":"Manto Lunar","cat":0,"file":"outfit_gothic.png","source":"blueprint","price":0,"tags":["gótico","celestial"],"hue":0.65},{"id":"recipe_jade","name":"Seda da Aurora","cat":0,"file":"dress_emerald.png","source":"blueprint","price":0,"tags":["botânico","formal"],"hue":0.13},{"id":"store_solstice","name":"Traje Solstício","cat":0,"file":"outfit_tech.png","source":"online","price":0,"tags":["gala","celestial"],"hue":0.22},{"id":"store_velvet","name":"Veludo Eclipse","cat":0,"file":"outfit_gothic.png","source":"online","price":0,"tags":["gala","celestial"],"hue":0.12}]
@@ -23,6 +25,11 @@ const SETS = [
 {"name":"Verde Atlético","items":["sport","hair_7","shoe_6","jewel_0","garden","prop_8"]},
 {"name":"Pétalas Carmesim","items":["crimson","hair_3","shoe_7","jewel_5","garden","prop_9"]}
 ]
+const LEGACY_MISSION_IDS = ["invitation","sapphire_night","secret_garden","rose_crown","grand_runway","onyx_night","solar_orbit","snow_festival","street_circuit","jade_petals","rose_invitation","dawn_petals","greenhouse_ball","jade_bridge","silk_wind","lantern_festival"]
+const MISSION_IDS = ["invitation","sapphire_night","secret_garden","rose_crown","grand_runway","onyx_night","solar_orbit","snow_festival","street_circuit","jade_petals","rose_invitation","dawn_petals","greenhouse_ball","jade_bridge","silk_wind","lantern_festival"]
+var unknown_mission_ids: Array = []
+var unknown_owned: Array = []
+var extra_game: Dictionary = {}
 var gems: int = 0
 var seals: int = 0
 var ribbons: int = 0
@@ -300,15 +307,23 @@ func activate_dye(id: String, color_index: int) -> bool:
 
 func save(path: String = SAVE_PATH) -> Error:
  var cfg = ConfigFile.new()
- cfg.set_value("game","version",3)
+ cfg.set_value("game","version",4)
  for key in ["gems","seals","ribbons","petals","blueprints","arena_day","arena_plays","quest_day","quest_wins","quest_claimed","coins","energy","fabric","flowers","owned","equipped","cleared","energy_time","last_claim","favorites","looks","dyes"]:
   cfg.set_value("game",key,get(key))
- return cfg.save(path)
+ var ids = unknown_mission_ids.duplicate()
+ for i in cleared:
+  if i >= 0 and i < MISSION_IDS.size() and not ids.has(MISSION_IDS[i]): ids.append(MISSION_IDS[i])
+ cfg.set_value("game","cleared_ids",ids)
+ cfg.set_value("game","owned",owned + unknown_owned)
+ for key in extra_game:
+  if not cfg.has_section_key("game",key): cfg.set_value("game",key,extra_game[key])
+ return SaveStore.write(path,cfg)
 
 func restore(path: String = SAVE_PATH) -> bool:
- var cfg = ConfigFile.new()
- if cfg.load(path) != OK or cfg.get_value("game","version",0) not in [1,2,3]:
-  return false
+ var result = SaveStore.read(path)
+ load_status = result.status
+ if load_status not in ["ok","recovered","legacy"]: return false
+ var cfg: ConfigFile = result.config
  for key in ["gems","seals","ribbons","petals","arena_plays","quest_wins"]:
   set(key,maxi(0,int(cfg.get_value("game",key,0))))
  arena_plays = mini(arena_plays,ECONOMY.arena_limit)
@@ -326,12 +341,20 @@ func restore(path: String = SAVE_PATH) -> bool:
  flowers = maxi(0,int(cfg.get_value("game","flowers",0)))
  energy_time = int(cfg.get_value("game","energy_time",Time.get_unix_time_from_system()))
  last_claim = int(cfg.get_value("game","last_claim",-1))
+ extra_game = {}
+ var known = ["version","gems","seals","ribbons","petals","blueprints","arena_day","arena_plays","quest_day","quest_wins","quest_claimed","coins","energy","fabric","flowers","owned","equipped","cleared","cleared_ids","energy_time","last_claim","favorites","looks","dyes"]
+ for key in cfg.get_section_keys("game"):
+  if not known.has(key): extra_game[key] = cfg.get_value("game",key)
+ unknown_owned = []
  owned = ["rose","lilac","classic","none","palace","empty"]
  var saved_owned = cfg.get_value("game","owned",[])
  if saved_owned is Array:
   for id in saved_owned:
-   if not item(str(id)).is_empty() and not owned.has(id):
+   if not id is String: continue
+   if not item(id).is_empty() and not owned.has(id):
     owned.append(id)
+   elif item(id).is_empty() and not unknown_owned.has(id):
+    unknown_owned.append(id)
  equipped = ["rose","lilac","classic","none","palace","empty"]
  var saved_equipped = cfg.get_value("game","equipped",[])
  if saved_equipped is Array and saved_equipped.size() in [5,6]:
@@ -340,11 +363,19 @@ func restore(path: String = SAVE_PATH) -> bool:
    if not entry.is_empty() and entry.cat == c and owned.has(entry.id):
     equipped[c] = entry.id
  cleared = []
- var saved_cleared = cfg.get_value("game","cleared",[])
- if saved_cleared is Array:
-  for i in range(MISSIONS.size()):
-   if saved_cleared.has(i) and available_mission(i):
-    cleared.append(i)
+ unknown_mission_ids = []
+ var saved_ids = cfg.get_value("game","cleared_ids") if cfg.has_section_key("game","cleared_ids") else null
+ if saved_ids is not Array:
+  saved_ids = []
+  var old = cfg.get_value("game","cleared",[])
+  if old is Array:
+   for i in old:
+    if i is int and i >= 0 and i < LEGACY_MISSION_IDS.size(): saved_ids.append(LEGACY_MISSION_IDS[i])
+ for id in saved_ids:
+  if not id is String: continue
+  var index = MISSION_IDS.find(id)
+  if index >= 0 and not cleared.has(index): cleared.append(index)
+  elif index < 0 and not unknown_mission_ids.has(id): unknown_mission_ids.append(id)
  favorites = []
  var sf = cfg.get_value("game","favorites",[])
  if sf is Array:

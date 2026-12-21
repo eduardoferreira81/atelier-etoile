@@ -82,3 +82,7 @@ node --test server/store.test.mjs
 ```
 
 O navegador executa a economia local. As compras Google Play estão disponíveis apenas no Android configurado e exigem servidor e produtos cadastrados.
+
+## Progresso e atualizações
+
+A versão 0.5 inclui migração de saves, cópia de segurança e proteção contra sobrescrita de versões desconhecidas. Consulte [preservação de progresso](docs/progresso.md) para limites, assinatura Android e testes de atualização.

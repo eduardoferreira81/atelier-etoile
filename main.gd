@@ -25,6 +25,14 @@ func _ready():
  add_child(dialog)
  dialog.title = "Atelier Étoile"
  map_view()
+ if state.load_status == "recovered":
+  notify("O progresso foi recuperado da cópia de segurança.","Progresso recuperado")
+ elif state.load_status in ["corrupt","future"]:
+  notify("O save foi preservado. Atualize o jogo ou restaure uma cópia antes de salvar.","Progresso indisponível")
+
+func _notification(what: int):
+ if what == NOTIFICATION_APPLICATION_PAUSED and is_node_ready() and is_instance_valid(dialog):
+  persist()
 
 func style(bg: Color, edge: Color, radius: int = 16) -> StyleBoxFlat:
  var s = StyleBoxFlat.new()
@@ -109,7 +117,7 @@ func notify(message: String, title: String = "Atelier Étoile"):
 
 func persist():
  if state.save() != OK:
-  notify("Não foi possível salvar o progresso neste dispositivo.","Falha ao salvar")
+  notify("O save existente foi preservado ou o armazenamento está indisponível. Não desinstale o jogo.","Falha ao salvar")
 
 func map_view():
  active_mission = -1

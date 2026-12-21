@@ -3,13 +3,15 @@
 *{box-sizing:border-box}body{margin:0;background:#21162e;color:#ffe6f2;font:16px system-ui,sans-serif}main{max-width:720px;margin:auto;padding:12px 12px 32px}header{position:sticky;top:0;z-index:5;background:#21162e;padding:8px 0;border-bottom:1px solid #785c85;display:flex;justify-content:space-between;align-items:center;gap:8px}h1{font: bold 23px Georgia,serif;margin:0;color:#ffe2ee}h2{font: bold 24px Georgia,serif}small,.muted{color:#d3b9d8}.wallet{font-size:13px;color:#ffe0a1;text-align:right}button{font:inherit;color:#ffe6f2;background:#493357;border:1px solid #b58cad;border-radius:13px;padding:11px 9px;cursor:pointer;touch-action:manipulation}button:active,.selected{background:#805575;border-color:#ffd6e9}button:disabled{opacity:.45}nav,.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.map{position:relative;aspect-ratio:2/3;background-size:cover;border-radius:18px;overflow:hidden}.map button{position:absolute;padding:8px 13px;box-shadow:0 3px 12px #24162c99}.stage{position:relative;aspect-ratio:1.03;background-size:cover;background-position:center;border-radius:16px;overflow:hidden}.figure{position:absolute;left:18%;top:1%;width:64%;height:98%}.figure img{position:absolute;object-fit:fill;width:100%;height:100%;pointer-events:none}.figure img.jewel{left:42.6%;top:.6%;width:16%;height:7%;object-fit:contain}.figure img.prop{left:79%;top:31%;width:20%;height:17%;object-fit:contain}.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.card{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;font-size:13px;padding:7px;gap:5px}.card img{height:105px;width:100%;object-fit:contain}.list{display:grid;gap:9px}.row{background:#352440;border:1px solid #795a83;border-radius:13px;padding:12px;display:flex;align-items:center;gap:10px}.row img{width:60px;height:80px;object-fit:contain}.row div{flex:1}.notice{padding:12px;background:#4a3155;border:1px solid #d6a6c8;border-radius:12px;margin:9px 0;white-space:pre-line}.bar{display:flex;gap:8px;margin:10px 0}.bar button{flex:1}p{line-height:1.45}dialog{background:#352440;color:#ffe6f2;border:1px solid #c795bb;border-radius:16px;max-width:90%}
 </style></head><body><main><header><div><h1>Atelier Étoile</h1><small>Lúmen</small></div><div class="wallet" id="wallet"></div></header><section id="app"></section></main><dialog id="modal"><p id="message"></p><button onclick="document.getElementById('modal').close()">OK</button></dialog>
 <script>const DATA=__DATA__;const ASSETS=__ASSETS__;const THUMBS=__THUMBS__;</script>
+<script>__SAVE_STORE__</script>
 <script>__ENGINE__</script>
 <script>
-let game;try{game=new Atelier(DATA,JSON.parse(localStorage.getItem("atelier-lumen-web")||"null"))}catch(e){game=new Atelier(DATA)}
+let loaded=AtelierSave.read(localStorage);
+let game=new Atelier(DATA,loaded.data||null);
 let view="world",cat=0,mission=-1,page=0,place="palace",favOnly=false,dyeId="lilac";
 const app=document.getElementById("app"), catNames=["Roupa","Cabelo","Calçado","Joia","Cenário","Objeto"];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function save(){try{localStorage.setItem("atelier-lumen-web",JSON.stringify(game.s))}catch(e){msg("Não foi possível salvar neste navegador.")}}
+function save(){if(!AtelierSave.write(localStorage,game.exportState()))msg("Não foi possível salvar. O progresso existente foi preservado.")}
 function msg(t){document.getElementById("message").textContent=t;document.getElementById("modal").showModal()}
 function image(file,cls="",hue=0,full=false){let src=full?ASSETS[file]:(THUMBS[file]||ASSETS[file]);return file&&src?'<img alt="" class="'+cls+'" style="filter:hue-rotate('+Math.round(hue*360)+'deg)" src="'+src+'">':""}
 function btn(t,action,cls=""){return '<button class="'+cls+'" onclick="'+action+'">'+esc(t)+'</button>'}
@@ -132,5 +134,8 @@ function blueprint(id){let ok=game.unlockBlueprint(id);save();render();msg(ok?"P
 function specialBuy(id,c){let ok=game.specialBuy(id,c);save();render();msg(ok?"Peça adquirida.":"Recursos insuficientes.")}
 function evaluate(){let result=game.play(mission);save();render();msg(result)}
 function setLook(i){let s=DATA.sets[i];let missing=s.items.filter(id=>!game.s.owned.includes(id));if(missing.length){msg("Faltam: "+missing.map(id=>game.catalog[id].name).join(", "));return}s.items.forEach(id=>game.equip(id));save();mission=-1;go("dress")}
-render();setInterval(()=>{game.tick();document.getElementById("wallet").textContent=game.s.coins+" M · "+game.s.energy+" E · "+game.s.gems+" D"},15000);
+render();
+if(loaded.status==="recovered")msg("Progresso recuperado da cópia de segurança.");
+if(["corrupt","future","unavailable"].includes(loaded.status))msg("O save existente foi preservado. Verifique a versão do jogo e o armazenamento antes de continuar.");
+setInterval(()=>{game.tick();document.getElementById("wallet").textContent=game.s.coins+" M · "+game.s.energy+" E · "+game.s.gems+" D"},15000);
 </script></body></html>
