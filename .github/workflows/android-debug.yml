@@ -1,6 +1,9 @@
 name: Android debug APK
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/android-debug.yml']
 permissions:
   contents: read
 jobs:
@@ -14,7 +17,7 @@ jobs:
           java-version: '17'
       - uses: android-actions/setup-android@v3
       - name: Install Android SDK
-        run: sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+        run: sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.1.0"
       - name: Install Godot and export templates
         shell: bash
         run: |
