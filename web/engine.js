@@ -2,8 +2,16 @@ const DYE_COLORS=[0,0.17,0.33,0.50,0.67,0.83];
 class Atelier {
  constructor(data, saved=null) {
   this.data=data; this.catalog=Object.fromEntries(data.catalog.map(x=>[x.id,x]));
-  this.s={gems:0,seals:0,ribbons:0,petals:0,blueprints:[],arenaDay:-1,arenaPlays:0,questDay:-1,questWins:0,questClaimed:false,coins:100,energy:30,fabric:0,flowers:0,owned:["rose","lilac","classic","none","palace","empty"],equipped:["rose","lilac","classic","none","palace","empty"],cleared:[],time:Date.now(),daily:-1,favorites:[],looks:[],dyes:{},activeDyes:{}};
-  if(saved && Array.isArray(saved.owned) && Array.isArray(saved.equipped) && saved.equipped.length===6) this.s={...this.s,...saved};
+  this.s={gems:0,seals:0,ribbons:0,petals:0,blueprints:[],arenaDay:-1,arenaPlays:0,questDay:-1,questWins:0,questClaimed:false,coins:100,energy:30,fabric:0,flowers:0,owned:["rose","lilac","classic","none","palace","empty"],equipped:["rose","lilac","classic","none","palace","empty","none_top","none_bottom","none_outer","none_makeup","none_head","none_hosiery","none_hand"],cleared:[],time:Date.now(),daily:-1,favorites:[],looks:[],dyes:{},activeDyes:{}};
+  if(saved && Array.isArray(saved.owned) && Array.isArray(saved.equipped) && [5,6,13].includes(saved.equipped.length)) this.s={...this.s,...saved};
+  const defaults=["none_top","none_bottom","none_outer","none_makeup","none_head","none_hosiery","none_hand"];
+  const starters=["separates",...defaults,"top_rose","bottom_rose"];
+  this.s.owned=[...new Set([...this.s.owned,...starters])];
+  if(saved && Array.isArray(saved.equipped) && [5,6,13].includes(saved.equipped.length)){
+   this.s.equipped=[...saved.equipped];if(this.s.equipped.length===5)this.s.equipped.push("empty");
+   if(this.s.equipped.length===6)this.s.equipped.push(...defaults);
+  }
+  this.s.looks=this.s.looks.map(a=>Array.isArray(a)&&[5,6].includes(a.length)?[...a,...(a.length===5?["empty"]:[]),...defaults]:a);
   this.s.extraClearedIds=Array.isArray(this.s.extraClearedIds)?this.s.extraClearedIds:[];
   if(saved){
    let ids=Array.isArray(saved.clearedIds)?saved.clearedIds:(Array.isArray(saved.cleared)?saved.cleared:[]).map(i=>data.legacyMissionIds[i]).filter(Boolean);
@@ -19,7 +27,7 @@ class Atelier {
   let f=this.s.favorites;if(f.includes(id))f.splice(f.indexOf(id),1);else f.push(id);return true;
  }
  saveLook(){if(this.s.looks.length>=10)return false;this.s.looks.push([...this.s.equipped]);return true}
- validLook(a){return Array.isArray(a)&&a.length===6&&a.every((id,c)=>this.s.owned.includes(id)&&this.catalog[id]?.cat===c)}
+ validLook(a){return Array.isArray(a)&&a.length===this.data.slots.length&&a.every((id,c)=>this.s.owned.includes(id)&&this.catalog[id]?.cat===c)}
  loadLook(i){let a=this.s.looks[i];if(!this.validLook(a))return false;this.s.equipped=[...a];return true}
  deleteLook(i){if(!Number.isInteger(i)||i<0||i>=this.s.looks.length)return false;this.s.looks.splice(i,1);return true}
  dye(id,n){let s=this.s,i=this.catalog[id],a=s.dyes[id]||[];
@@ -46,14 +54,36 @@ class Atelier {
   if(!r || s.owned.includes(id) || s.coins<r.coins || s.fabric<r.fabric || s.flowers<r.flowers)return false;
   s.coins-=r.coins;s.fabric-=r.fabric;s.flowers-=r.flowers;s.owned.push(id);return true;
  }
- equip(id){
-  let i=this.catalog[id];if(!i || !this.s.owned.includes(id))return false;
-  this.s.equipped[i.cat]=id;return true;
+ outfitWith(id,original=this.s.equipped){
+  let next=[...original],i=this.catalog[id];if(!i||next.length!==this.data.slots.length)return next;
+  let c=i.cat;
+  if(c===0&&id!=="separates"){next[6]="none_top";next[7]="none_bottom"}
+  else if([6,7].includes(c)&&!["none_top","none_bottom"].includes(id)){
+   if(next[0]!=="separates"){next[0]="separates";next[6]="top_rose";next[7]="bottom_rose"}
+  }else if(c===0&&id==="separates"&&next[0]!=="separates"){next[6]="top_rose";next[7]="bottom_rose"}
+  else if(["none_top","none_bottom"].includes(id)&&next[0]==="separates"){next[0]="rose";next[6]="none_top";next[7]="none_bottom"}
+  next[c]=id;return next;
  }
- available(i){return Number.isInteger(i)&&i>=0&&i<this.data.missions.length&&(i===0||(i===10?this.s.cleared.includes(1):i===13?this.s.cleared.includes(3):this.s.cleared.includes(i-1)))}
+ equip(id){
+  if(!this.catalog[id]||!this.s.owned.includes(id))return false;
+  this.s.equipped=this.outfitWith(id);return true;
+ }
+ scoreStyle(look,rules){
+  let total=0,points=0;
+  for(let r of rules){if(r.slot<0||r.slot>=look.length||r.weight<=0)continue;total+=r.weight;if(this.catalog[look[r.slot]]?.tags.includes(r.tag))points+=r.weight}
+  return total?Math.round(100*points/total):0;
+ }
+ available(i){
+  if(!Number.isInteger(i)||i<0||i>=this.data.missions.length)return false;
+  let m=this.data.missions[i],gates=m.requires||this.data.gates[this.data.missionIds[i]]||[];
+  return gates.every(id=>this.s.cleared.includes(this.data.missionIds.indexOf(id))&&this.data.missionIds.includes(id));
+ }
+ regionAvailable(id){let r=this.data.regions.find(r=>r.id===id);return !!r&&r.requires.every(g=>this.s.cleared.includes(this.data.missionIds.indexOf(g)))}
+ required(i){return this.data.missions[i].required??this.data.required[i]??""}
  score(i){
   let m=this.data.missions[i],w=[25,15,15,15,15,15],v=0;
-  this.s.equipped.forEach((id,c)=>{
+  if(m.style_targets?.length)return this.scoreStyle(this.s.equipped,m.style_targets);
+  this.s.equipped.slice(0,6).forEach((id,c)=>{
    if(id===m.target[c])v+=w[c];
    else if(this.catalog[id].tags.some(t=>this.catalog[m.target[c]].tags.includes(t)))v+=Math.floor(w[c]*.65);
   });return v;
@@ -61,7 +91,8 @@ class Atelier {
  play(i){
   this.tick();let s=this.s,m=this.data.missions[i];
   if(!this.available(i)||s.energy<3)return "Prova bloqueada ou energia insuficiente.";
-  if(!s.equipped.includes(this.data.required[i]))return "Equipe "+this.catalog[this.data.required[i]].name+".";
+  let required=this.required(i);
+  if(required&&!s.equipped.includes(required))return "Equipe "+this.catalog[required].name+".";
   s.energy-=3;let n=this.score(i);
   if(n<60)return n+"/100. Ajuste o visual.";
   let first=!s.cleared.includes(i),reward=first?m.reward:12;

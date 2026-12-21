@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {Store} from './store.mjs';
+import {Competition,roundAt} from './competition.mjs';
+const look=['rose','lilac','classic','none','palace','empty','none_top','none_bottom','none_outer','none_makeup','none_head','none_hosiery','none_hand'];
+test('round phases, ownership, visibility and voting',()=>{
+ const s=new Store(':memory:','x'.repeat(32),null);
+ for(const id of ['a','b','c'])s.provision(id);
+ const c=new Competition(s),start=Date.UTC(2026,0,5),vote=start+4*86400000;
+ assert.equal(roundAt(start).phase,'submit');assert.equal(roundAt(vote).phase,'vote');
+ assert.throws(()=>c.submit('a',[...look.slice(0,12),'bogus'],start));
+ assert.throws(()=>c.submit('a',look.map((x,i)=>i===0?'sapphire':x),start));
+ c.submit('a',look,start);c.submit('b',look,start);
+ assert.equal(c.view('a',start).entries.length,0);
+ const entries=c.view('c',vote).entries;assert.equal(entries.length,2);
+ assert.throws(()=>c.vote('a',entries[0].id,vote));
+ c.vote('c',entries[0].id,vote);assert.throws(()=>c.vote('c',entries[1].id,vote));
+ assert.throws(()=>c.submit('a',look,vote));
+ assert.equal(c.view('c',start+7*86400000).entries.length,0);s.db.close();
+});

@@ -1,0 +1,45 @@
+extends SceneTree
+const State = preload("res://game_state.gd")
+const PATH = "user://style_test.cfg"
+func _initialize():
+ call_deferred("run")
+func run():
+ var s = State.new()
+ assert(s.equipped.size()==13)
+ var before = s.equipped.duplicate()
+ var preview = s.outfit_with("top_rose")
+ assert(preview[0]=="separates" and preview[6]=="top_rose" and s.equipped==before)
+ assert(s.equip("top_rose") and s.equipped[0]=="separates")
+ assert(s.equip("rose") and s.equipped[6]=="none_top" and s.equipped[7]=="none_bottom")
+ assert(s.score_style(s.equipped,[{"slot":0,"tag":s.item("rose").tags[0],"weight":3},{"slot":0,"tag":"nonexistent","weight":1}])==75)
+ var old = ConfigFile.new()
+ old.set_value("game","version",4)
+ old.set_value("game","coins",321)
+ old.set_value("game","gems",45)
+ old.set_value("game","owned",["rose","lilac","classic","none","palace","empty"])
+ old.set_value("game","equipped",["rose","lilac","classic","none","palace","empty"])
+ old.set_value("game","looks",[["rose","lilac","classic","none","palace","empty"]])
+ assert(old.save(PATH)==OK)
+ var r = State.new()
+ assert(r.restore(PATH) and r.coins==321 and r.gems==45 and r.looks[0].size()==13)
+ assert(r.equip("top_rose") and r.save(PATH)==OK)
+ var t=State.new()
+ assert(t.restore(PATH) and t.equipped==r.equipped and t.coins==321)
+ var scene=load("res://Main.tscn").instantiate()
+ root.add_child(scene)
+ await process_frame
+ scene.mission_info(0)
+ scene.story_page=1
+ scene.story_view(0)
+ scene.item_detail("top_rose","shop")
+ scene.looks_view()
+ scene.set_detail(0)
+ scene.competition_preview({"id":1,"look":before,"mine":true})
+ scene.arena_preview(0)
+ await process_frame
+ scene.queue_free()
+ for suffix in ["",".bak",".tmp",".bak.tmp"]:
+  var path=ProjectSettings.globalize_path(PATH+suffix)
+  if FileAccess.file_exists(path): DirAccess.remove_absolute(path)
+ print("Style, migration and preview tests passed")
+ quit()

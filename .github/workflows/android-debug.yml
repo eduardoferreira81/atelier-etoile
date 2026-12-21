@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/android-debug.yml', 'project.godot', '*.gd', 'export_presets.cfg', 'addons/**', 'server/**', 'web/**', 'tests/**', 'art/**']
+    paths: ['.github/workflows/android-debug.yml', 'project.godot', '*.gd', '*.gdshader', 'content/**', 'tools/**', 'export_presets.cfg', 'addons/**', 'server/**', 'web/**', 'tests/**', 'art/**']
 permissions:
   contents: read
 jobs:
@@ -19,7 +19,7 @@ jobs:
         with:
           node-version: '24'
       - name: Test purchase ledger
-        run: node --test server/store.test.mjs
+        run: node --test server/*.test.mjs
       - name: Install Android SDK
         run: |
           set -euo pipefail
@@ -53,7 +53,9 @@ jobs:
           "$GODOT" --headless --editor --import --quit
           "$GODOT" --headless --script res://tests/region_test.gd
           "$GODOT" --headless --script res://tests/save_store_test.gd
+          "$GODOT" --headless --script res://tests/style_test.gd
           node tests/save_store_test.js
+          python3 tools/build_content.py --check
           "$GODOT" --headless --install-android-build-template --export-debug Android "$PWD/build/Atelier-Etoile-debug.apk"
           test -s build/Atelier-Etoile-debug.apk
       - uses: actions/upload-artifact@v4

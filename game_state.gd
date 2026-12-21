@@ -1,32 +1,21 @@
 extends RefCounted
 
+const Content = preload("res://game_content.gd")
 const SaveStore = preload("res://save_store.gd")
 var load_status: String = "missing"
 const SAVE_PATH = "user://atelier_progress_v4.cfg"
-const CATEGORIES = ["Roupa","Cabelo","Calçado","Joia","Cenário","Objeto"]
-const ECONOMY = {"wallets":["gems","seals","ribbons","petals"],"arena_cost":2,"arena_limit":5,"arena_seals":3,"arena_ribbons":2,"blueprints":{"recipe_moon":12,"recipe_jade":18},"ribbon_shop":{"tiara_gem":12},"daily_gems":5}
-const CATALOG = [{"id":"rose","name":"Aurora de Rosas","cat":0,"file":"dress_rose.png","source":"starter","price":0,"tags":["romântico","gala"]},{"id":"sapphire","name":"Mar de Cristal","cat":0,"file":"dress_sapphire.png","source":"shop","price":70,"tags":["celestial","gala"]},{"id":"emerald","name":"Jardim Esmeralda","cat":0,"file":"dress_emerald.png","source":"craft","price":0,"tags":["botânico","gala"]},{"id":"street","name":"Rua Lavanda","cat":0,"file":"outfit_street.png","source":"shop","price":65,"tags":["urbano","moderno"]},{"id":"tailored","name":"Alfaiataria Rubi","cat":0,"file":"outfit_tailored.png","source":"shop","price":75,"tags":["formal","clássico"]},{"id":"lilac","name":"Lavanda","cat":1,"file":"hair_lilac.png","source":"starter","price":0,"tags":["romântico","botânico"]},{"id":"midnight","name":"Meia-noite","cat":1,"file":"hair_blue.png","source":"shop","price":35,"tags":["celestial","gala"]},{"id":"classic","name":"Clássico","cat":2,"file":"","source":"starter","price":0,"tags":["clássico"]},{"id":"goldshoes","name":"Rosa de Ouro","cat":2,"file":"shoes_rose.png","source":"shop","price":25,"tags":["romântico"]},{"id":"blueshoes","name":"Safira","cat":2,"file":"shoes_sapphire.png","source":"shop","price":30,"tags":["celestial"]},{"id":"none","name":"Sem joia","cat":3,"file":"","source":"starter","price":0,"tags":["simples"]},{"id":"crown","name":"Coroa de Rosas","cat":3,"file":"tiara.png","source":"craft","price":0,"tags":["romântico","gala"]},{"id":"palace","name":"Palácio","cat":4,"file":"palace.png","source":"starter","price":0,"tags":["gala"]},{"id":"garden","name":"Jardim Lunar","cat":4,"file":"garden.png","source":"reward","price":0,"tags":["botânico","celestial"]},{"id":"gothic","name":"Noite de Ônix","cat":0,"file":"outfit_gothic.png","source":"shop","price":85,"tags":["gótico","gala"]},{"id":"tech","name":"Órbita Solar","cat":0,"file":"outfit_tech.png","source":"shop","price":90,"tags":["futurista","moderno"]},{"id":"winter","name":"Neve de Marfim","cat":0,"file":"outfit_winter.png","source":"shop","price":80,"tags":["inverno","clássico"]},{"id":"sport","name":"Verde Atlético","cat":0,"file":"outfit_sport.png","source":"shop","price":65,"tags":["esportivo","urbano"]},{"id":"crimson","name":"Pétalas Carmesim","cat":0,"file":"outfit_crimson.png","source":"shop","price":95,"tags":["histórico","romântico"]},{"id":"hair_0","name":"Pêssego","cat":1,"file":"hair_lilac.png","source":"shop","price":25,"tags":["romântico","botânico"],"hue":0.1},{"id":"hair_1","name":"Jade","cat":1,"file":"hair_lilac.png","source":"shop","price":27,"tags":["moderno","celestial"],"hue":0.32},{"id":"hair_2","name":"Safira Clara","cat":1,"file":"hair_lilac.png","source":"shop","price":29,"tags":["romântico","gala"],"hue":0.53},{"id":"hair_3","name":"Rosa Fria","cat":1,"file":"hair_lilac.png","source":"shop","price":31,"tags":["moderno","urbano"],"hue":0.78},{"id":"hair_4","name":"Violeta","cat":1,"file":"hair_blue.png","source":"shop","price":33,"tags":["romântico","botânico"],"hue":0.1},{"id":"hair_5","name":"Turquesa","cat":1,"file":"hair_blue.png","source":"shop","price":35,"tags":["moderno","celestial"],"hue":0.32},{"id":"hair_6","name":"Índigo","cat":1,"file":"hair_blue.png","source":"shop","price":37,"tags":["romântico","gala"],"hue":0.53},{"id":"hair_7","name":"Prata Lunar","cat":1,"file":"hair_blue.png","source":"shop","price":39,"tags":["moderno","urbano"],"hue":0.78},{"id":"shoe_0","name":"Pérola","cat":2,"file":"shoes_rose.png","source":"shop","price":20,"tags":["romântico"],"hue":0.1},{"id":"shoe_1","name":"Jade Dourado","cat":2,"file":"shoes_rose.png","source":"shop","price":22,"tags":["romântico"],"hue":0.32},{"id":"shoe_2","name":"Lavanda","cat":2,"file":"shoes_rose.png","source":"shop","price":24,"tags":["romântico"],"hue":0.53},{"id":"shoe_3","name":"Rubi","cat":2,"file":"shoes_rose.png","source":"shop","price":26,"tags":["romântico"],"hue":0.78},{"id":"shoe_4","name":"Azul Glacial","cat":2,"file":"shoes_sapphire.png","source":"shop","price":28,"tags":["celestial"],"hue":0.1},{"id":"shoe_5","name":"Turquesa","cat":2,"file":"shoes_sapphire.png","source":"shop","price":30,"tags":["celestial"],"hue":0.32},{"id":"shoe_6","name":"Ametista","cat":2,"file":"shoes_sapphire.png","source":"shop","price":32,"tags":["celestial"],"hue":0.53},{"id":"shoe_7","name":"Ouro Antigo","cat":2,"file":"shoes_sapphire.png","source":"shop","price":34,"tags":["celestial"],"hue":0.78},{"id":"jewel_0","name":"Lua de Prata","cat":3,"file":"jewels/jewel_00.png","source":"shop","price":25,"tags":["celestial"]},{"id":"jewel_1","name":"Folhas de Jade","cat":3,"file":"jewels/jewel_01.png","source":"shop","price":28,"tags":["botânico"]},{"id":"jewel_2","name":"Coroa Ônix","cat":3,"file":"jewels/jewel_02.png","source":"shop","price":31,"tags":["gótico"]},{"id":"jewel_3","name":"Faixa Órbita","cat":3,"file":"jewels/jewel_03.png","source":"shop","price":34,"tags":["futurista"]},{"id":"jewel_4","name":"Cristal de Neve","cat":3,"file":"jewels/jewel_04.png","source":"shop","price":37,"tags":["inverno"]},{"id":"jewel_5","name":"Pente Carmesim","cat":3,"file":"jewels/jewel_05.png","source":"shop","price":40,"tags":["histórico"]},{"id":"jewel_6","name":"Borboleta Lilás","cat":3,"file":"jewels/jewel_06.png","source":"shop","price":43,"tags":["romântico"]},{"id":"jewel_7","name":"Louro Antigo","cat":3,"file":"jewels/jewel_07.png","source":"shop","price":46,"tags":["clássico"]},{"id":"jewel_8","name":"Estrela Safira","cat":3,"file":"jewels/jewel_08.png","source":"shop","price":49,"tags":["celestial"]},{"id":"empty","name":"Sem objeto","cat":5,"file":"","source":"starter","price":0,"tags":["simples"]},{"id":"prop_0","name":"Sombrinha Rosa","cat":5,"file":"props/prop_00.png","source":"shop","price":20,"tags":["romântico"]},{"id":"prop_1","name":"Cetro Lunar","cat":5,"file":"props/prop_01.png","source":"shop","price":23,"tags":["celestial"]},{"id":"prop_2","name":"Bolsa Esmeralda","cat":5,"file":"props/prop_02.png","source":"shop","price":26,"tags":["botânico"]},{"id":"prop_3","name":"Leque Ônix","cat":5,"file":"props/prop_03.png","source":"shop","price":29,"tags":["gótico"]},{"id":"prop_4","name":"Tablet Holográfico","cat":5,"file":"props/prop_04.png","source":"shop","price":32,"tags":["futurista"]},{"id":"prop_5","name":"Mufla de Neve","cat":5,"file":"props/prop_05.png","source":"shop","price":35,"tags":["inverno"]},{"id":"prop_6","name":"Leque Carmesim","cat":5,"file":"props/prop_06.png","source":"shop","price":38,"tags":["histórico"]},{"id":"prop_7","name":"Relógio Antigo","cat":5,"file":"props/prop_07.png","source":"shop","price":41,"tags":["clássico"]},{"id":"prop_8","name":"Buquê Violeta","cat":5,"file":"props/prop_08.png","source":"shop","price":44,"tags":["romântico"]},{"id":"prop_9","name":"Clutch Safira","cat":5,"file":"props/prop_09.png","source":"shop","price":47,"tags":["gala"]},{"id":"rose_bloom","name":"Pétalas de Rosália","cat":0,"file":"outfit_crimson.png","source":"shop","price":60,"tags":["romântico","botânico"],"hue":0.88},{"id":"rose_mist","name":"Bruma do Jardim","cat":0,"file":"dress_emerald.png","source":"shop","price":70,"tags":["botânico","gala"],"hue":0.66},{"id":"jade_silk","name":"Seda de Jade","cat":0,"file":"outfit_crimson.png","source":"shop","price":75,"tags":["histórico","botânico"],"hue":0.36},{"id":"jade_dusk","name":"Crepúsculo de Jade","cat":0,"file":"outfit_tech.png","source":"shop","price":85,"tags":["histórico","celestial"],"hue":0.15},{"id":"aurora_gem","name":"Aurora Boreal","cat":0,"file":"dress_sapphire.png","source":"premium","price":100,"tags":["celestial","gala"],"hue":0.18},{"id":"tiara_gem","name":"Diadema Astral","cat":3,"file":"tiara.png","source":"premium","price":45,"tags":["celestial","gala"],"hue":0.32},{"id":"event_rose","name":"Rosário da Primavera","cat":0,"file":"dress_rose.png","source":"event","price":60,"tags":["romântico","botânico"],"hue":0.86},{"id":"event_shoes","name":"Sapatilhas de Pétalas","cat":2,"file":"shoes_rose.png","source":"event","price":25,"tags":["romântico"],"hue":0.12},{"id":"recipe_moon","name":"Manto Lunar","cat":0,"file":"outfit_gothic.png","source":"blueprint","price":0,"tags":["gótico","celestial"],"hue":0.65},{"id":"recipe_jade","name":"Seda da Aurora","cat":0,"file":"dress_emerald.png","source":"blueprint","price":0,"tags":["botânico","formal"],"hue":0.13},{"id":"store_solstice","name":"Traje Solstício","cat":0,"file":"outfit_tech.png","source":"online","price":0,"tags":["gala","celestial"],"hue":0.22},{"id":"store_velvet","name":"Veludo Eclipse","cat":0,"file":"outfit_gothic.png","source":"online","price":0,"tags":["gala","celestial"],"hue":0.12}]
-const RECIPES = {
- "recipe_moon":{"coins":90,"fabric":3,"flowers":2,"seals":0},
- "recipe_jade":{"coins":110,"fabric":4,"flowers":3,"seals":0},
- "crown":{"coins":30,"fabric":1,"flowers":2},
- "emerald":{"coins":50,"fabric":3,"flowers":2}}
-const MISSIONS = [{"name":"O convite","place":"palace","text":"A curadora recebe Lina no baile de abertura. Prepare um visual romântico para a recepção.","target":["rose","lilac","classic","none","palace","empty"],"reward":35,"fabric":1,"flowers":0},{"name":"A noite de safira","place":"palace","text":"A corte celebra as estrelas. A curadora pede um visual celestial; a loja vende o vestido safira.","target":["sapphire","midnight","blueshoes","none","palace","empty"],"reward":45,"fabric":1,"flowers":1},{"name":"O jardim secreto","place":"palace","text":"O desfile homenageia as flores. Crie o vestido esmeralda na oficina e escolha um cenário botânico.","target":["emerald","lilac","classic","none","garden","empty"],"reward":55,"fabric":2,"flowers":1},{"name":"A coroa de rosas","place":"garden","text":"Prepare a coroa na oficina para a apresentação da primavera.","target":["rose","lilac","goldshoes","crown","garden","empty"],"reward":50,"fabric":1,"flowers":2},{"name":"A grande passarela","place":"garden","text":"A última apresentação mistura a moda das ruas com o Jardim Lunar. A curadora pede um visual urbano com cabelos escuros.","target":["street","midnight","classic","none","garden","empty"],"reward":70,"fabric":2,"flowers":2},{"name":"A noite de ônix","place":"palace","text":"Uma apresentação gótica pede veludo escuro e detalhes de ônix.","target":["gothic","midnight","classic","jewel_2","garden","prop_3"],"reward":80,"fabric":2,"flowers":2},{"name":"Órbita em desfile","place":"palace","text":"A passarela tecnológica recebe a coleção futurista de Lúmen.","target":["tech","midnight","classic","jewel_3","garden","prop_4"],"reward":90,"fabric":2,"flowers":2},{"name":"Festival da neve","place":"garden","text":"A curadora prepara um festival de inverno com tecidos claros.","target":["winter","midnight","classic","jewel_4","garden","prop_5"],"reward":100,"fabric":2,"flowers":2},{"name":"Circuito esportivo","place":"garden","text":"Uma apresentação esportiva celebra a energia das ruas.","target":["sport","midnight","classic","none","garden","empty"],"reward":110,"fabric":2,"flowers":2},{"name":"Pétalas de Jade","place":"garden","text":"A corte encerra a jornada com seda carmesim e bordados históricos.","target":["crimson","midnight","classic","jewel_5","garden","prop_6"],"reward":120,"fabric":2,"flowers":2},{"name":"O convite das rosas","place":"rosalia","text":"A botânica Amélia convida você para a abertura da estufa. Escolha um visual delicado.","target":["rose","lilac","classic","none","garden","empty"],"reward":110,"fabric":2,"flowers":2},{"name":"Pétalas ao amanhecer","place":"rosalia","text":"Amélia pede um visual botânico para o desfile entre roseiras.","target":["rose_bloom","lilac","goldshoes","crown","garden","prop_0"],"reward":115,"fabric":2,"flowers":2},{"name":"Baile da estufa","place":"rosalia","text":"A curadora Celeste prepara uma apresentação floral com detalhes luminosos.","target":["rose_mist","hair_1","shoe_1","jewel_1","garden","prop_2"],"reward":120,"fabric":2,"flowers":2},{"name":"A ponte de jade","place":"jade","text":"A artesã Mei recebe você na ponte e pede uma composição de inspiração histórica.","target":["crimson","lilac","classic","none","palace","empty"],"reward":125,"fabric":2,"flowers":2},{"name":"Seda ao vento","place":"jade","text":"Mei apresenta os teares do vale. Escolha uma peça de seda para a oficina.","target":["jade_silk","midnight","classic","jewel_1","palace","prop_1"],"reward":130,"fabric":2,"flowers":2},{"name":"Festival das lanternas","place":"jade","text":"O mestre Tao reúne os estilistas para uma apresentação noturna.","target":["jade_dusk","hair_6","shoe_4","jewel_5","garden","prop_6"],"reward":135,"fabric":2,"flowers":2}]
-const REQUIRED = ["rose","sapphire","emerald","crown","street","gothic","tech","winter","sport","crimson","rose","rose_bloom","rose_mist","crimson","jade_silk","jade_dusk"]
-const SETS = [
-{"name":"Aurora de Rosas","items":["rose","lilac","goldshoes","crown","palace","prop_0"]},
-{"name":"Mar de Cristal","items":["sapphire","midnight","blueshoes","jewel_8","palace","prop_1"]},
-{"name":"Jardim Esmeralda","items":["emerald","hair_1","shoe_1","jewel_1","garden","prop_2"]},
-{"name":"Rua Lavanda","items":["street","hair_0","shoe_0","jewel_6","garden","prop_3"]},
-{"name":"Alfaiataria Rubi","items":["tailored","hair_2","shoe_2","jewel_7","garden","prop_4"]},
-{"name":"Noite de Ônix","items":["gothic","hair_4","shoe_3","jewel_2","garden","prop_5"]},
-{"name":"Órbita Solar","items":["tech","hair_5","shoe_4","jewel_3","garden","prop_6"]},
-{"name":"Neve de Marfim","items":["winter","hair_6","shoe_5","jewel_4","garden","prop_7"]},
-{"name":"Verde Atlético","items":["sport","hair_7","shoe_6","jewel_0","garden","prop_8"]},
-{"name":"Pétalas Carmesim","items":["crimson","hair_3","shoe_7","jewel_5","garden","prop_9"]}
-]
-const LEGACY_MISSION_IDS = ["invitation","sapphire_night","secret_garden","rose_crown","grand_runway","onyx_night","solar_orbit","snow_festival","street_circuit","jade_petals","rose_invitation","dawn_petals","greenhouse_ball","jade_bridge","silk_wind","lantern_festival"]
-const MISSION_IDS = ["invitation","sapphire_night","secret_garden","rose_crown","grand_runway","onyx_night","solar_orbit","snow_festival","street_circuit","jade_petals","rose_invitation","dawn_petals","greenhouse_ball","jade_bridge","silk_wind","lantern_festival"]
+const STYLE_SLOTS = Content.STYLE_SLOTS
+const CATEGORIES = Content.CATEGORIES
+const ECONOMY = Content.ECONOMY
+const CATALOG = Content.CATALOG
+const RECIPES = Content.RECIPES
+const MISSIONS = Content.MISSIONS
+const REQUIRED = Content.REQUIRED
+const SETS = Content.SETS
+const LEGACY_MISSION_IDS = Content.LEGACY_MISSION_IDS
+const MISSION_IDS = Content.MISSION_IDS
+const MISSION_GATES = Content.MISSION_GATES
+const REGIONS = Content.REGIONS
 var unknown_mission_ids: Array = []
 var unknown_owned: Array = []
 var extra_game: Dictionary = {}
@@ -44,8 +33,8 @@ var coins = 100
 var energy = 30
 var fabric = 0
 var flowers = 0
-var owned = ["rose","lilac","classic","none","palace","empty"]
-var equipped = ["rose","lilac","classic","none","palace","empty"]
+var owned = ["rose","lilac","classic","none","palace","empty","separates","none_top","none_bottom","none_outer","none_makeup","none_head","none_hosiery","none_hand","top_rose","bottom_rose"]
+var equipped = ["rose","lilac","classic","none","palace","empty","none_top","none_bottom","none_outer","none_makeup","none_head","none_hosiery","none_hand"]
 var cleared: Array = []
 var favorites: Array = []
 var looks: Array = []
@@ -75,10 +64,27 @@ func update_energy(now: int):
 
 func available_mission(i: int) -> bool:
  if i < 0 or i >= MISSIONS.size(): return false
- if i == 0: return true
- if i == 10: return cleared.has(1)
- if i == 13: return cleared.has(3)
- return cleared.has(i-1)
+ var gates = MISSIONS[i].get("requires",MISSION_GATES.get(MISSION_IDS[i],[]))
+ for id in gates:
+  var index = MISSION_IDS.find(id)
+  if index < 0 or not cleared.has(index): return false
+ return true
+
+func region(id: String) -> Dictionary:
+ for r in REGIONS:
+  if r.id == id: return r
+ return {}
+
+func region_available(id: String) -> bool:
+ var r = region(id)
+ if r.is_empty(): return false
+ for gate in r.requires:
+  var i = MISSION_IDS.find(gate)
+  if i < 0 or not cleared.has(i): return false
+ return true
+
+func required_item(i: int) -> String:
+ return str(MISSIONS[i].get("required",REQUIRED[i] if i < REQUIRED.size() else ""))
 
 func buy(id: String) -> bool:
  var entry = item(id)
@@ -101,14 +107,51 @@ func craft(id: String) -> bool:
  owned.append(id)
  return true
 
-func equip(id: String) -> bool:
+# Build a preview without changing ownership or the current outfit.
+func outfit_with(id: String, original: Array = []) -> Array:
  var entry = item(id)
- if entry.is_empty() or not owned.has(id):
-  return false
- equipped[entry.cat] = id
+ var next = equipped.duplicate() if original.is_empty() else original.duplicate()
+ if entry.is_empty() or next.size() != STYLE_SLOTS.size(): return next
+ var c: int = entry.cat
+ if c == 0 and id != "separates":
+  next[6] = "none_top"
+  next[7] = "none_bottom"
+ elif c in [6,7] and id not in ["none_top","none_bottom"]:
+  if next[0] != "separates":
+   next[0] = "separates"
+   next[6] = "top_rose"
+   next[7] = "bottom_rose"
+ elif c == 0 and id == "separates" and next[0] != "separates":
+  next[6] = "top_rose"
+  next[7] = "bottom_rose"
+ elif id in ["none_top","none_bottom"] and next[0] == "separates":
+  next[0] = "rose"
+  next[6] = "none_top"
+  next[7] = "none_bottom"
+ next[c] = id
+ return next
+
+func equip(id: String) -> bool:
+ if item(id).is_empty() or not owned.has(id): return false
+ equipped = outfit_with(id)
  return true
 
+# Optional weighted criteria for new challenges. Each criterion has a slot, tag and weight.
+func score_style(look: Array, criteria: Array) -> int:
+ var points = 0.0
+ var total = 0.0
+ for rule in criteria:
+  var c = int(rule.get("slot",-1))
+  var weight = float(rule.get("weight",0))
+  if c < 0 or c >= look.size() or weight <= 0: continue
+  var entry = item(str(look[c]))
+  total += weight
+  if not entry.is_empty() and entry.tags.has(rule.get("tag","")): points += weight
+ return roundi(100.0 * points / total) if total > 0 else 0
+
 func score(i: int) -> int:
+ if not MISSIONS[i].get("style_targets",[]).is_empty():
+  return score_style(equipped,MISSIONS[i].style_targets)
  var points = 0
  var weights = [25,15,15,15,15,15]
  for c in range(6):
@@ -127,6 +170,11 @@ func score(i: int) -> int:
  return points
 
 func score_details(i: int) -> String:
+ if not MISSIONS[i].get("style_targets",[]).is_empty():
+  var rules = PackedStringArray()
+  for rule in MISSIONS[i].style_targets:
+   rules.append(CATEGORIES[int(rule.slot)] + " · " + str(rule.tag))
+  return "\n".join(rules)
  var parts = PackedStringArray()
  for c in range(6):
   var actual = item(equipped[c])
@@ -142,8 +190,9 @@ func score_details(i: int) -> String:
 func play(i: int) -> Dictionary:
  if not available_mission(i) or energy < 3:
   return {"ok":false,"text":"Missão bloqueada ou energia insuficiente."}
- if not equipped.has(REQUIRED[i]):
-  return {"ok":false,"text":"Equipe %s para esta prova." % item(REQUIRED[i]).name}
+ var required = required_item(i)
+ if required != "" and not equipped.has(required):
+  return {"ok":false,"text":"Equipe %s para esta prova." % item(required).name}
  energy -= 3
  var points = score(i)
  if points < 60:
@@ -266,9 +315,9 @@ func load_look(index: int) -> bool:
  return true
 
 func valid_look(pieces) -> bool:
- if not pieces is Array or pieces.size() != 6:
+ if not pieces is Array or pieces.size() != STYLE_SLOTS.size():
   return false
- for c in range(6):
+ for c in range(STYLE_SLOTS.size()):
   var entry = item(str(pieces[c]))
   if entry.is_empty() or entry.cat != c or not owned.has(pieces[c]):
    return false
@@ -307,7 +356,7 @@ func activate_dye(id: String, color_index: int) -> bool:
 
 func save(path: String = SAVE_PATH) -> Error:
  var cfg = ConfigFile.new()
- cfg.set_value("game","version",4)
+ cfg.set_value("game","version",5)
  for key in ["gems","seals","ribbons","petals","blueprints","arena_day","arena_plays","quest_day","quest_wins","quest_claimed","coins","energy","fabric","flowers","owned","equipped","cleared","energy_time","last_claim","favorites","looks","dyes"]:
   cfg.set_value("game",key,get(key))
  var ids = unknown_mission_ids.duplicate()
@@ -346,7 +395,7 @@ func restore(path: String = SAVE_PATH) -> bool:
  for key in cfg.get_section_keys("game"):
   if not known.has(key): extra_game[key] = cfg.get_value("game",key)
  unknown_owned = []
- owned = ["rose","lilac","classic","none","palace","empty"]
+ owned = ["rose","lilac","classic","none","palace","empty","separates","none_top","none_bottom","none_outer","none_makeup","none_head","none_hosiery","none_hand","top_rose","bottom_rose"]
  var saved_owned = cfg.get_value("game","owned",[])
  if saved_owned is Array:
   for id in saved_owned:
@@ -355,9 +404,9 @@ func restore(path: String = SAVE_PATH) -> bool:
     owned.append(id)
    elif item(id).is_empty() and not unknown_owned.has(id):
     unknown_owned.append(id)
- equipped = ["rose","lilac","classic","none","palace","empty"]
+ equipped = ["rose","lilac","classic","none","palace","empty","none_top","none_bottom","none_outer","none_makeup","none_head","none_hosiery","none_hand"]
  var saved_equipped = cfg.get_value("game","equipped",[])
- if saved_equipped is Array and saved_equipped.size() in [5,6]:
+ if saved_equipped is Array and saved_equipped.size() in [5,6,STYLE_SLOTS.size()]:
   for c in range(saved_equipped.size()):
    var entry = item(str(saved_equipped[c]))
    if not entry.is_empty() and entry.cat == c and owned.has(entry.id):
@@ -385,7 +434,12 @@ func restore(path: String = SAVE_PATH) -> bool:
  var sl = cfg.get_value("game","looks",[])
  if sl is Array:
   for pieces in sl:
-   if looks.size() < 10 and valid_look(pieces): looks.append(pieces)
+   if not pieces is Array: continue
+   var migrated = pieces.duplicate()
+   if migrated.size() in [5,6]:
+    if migrated.size() == 5: migrated.append("empty")
+    for c in range(6,STYLE_SLOTS.size()): migrated.append(STYLE_SLOTS[c].empty)
+   if looks.size() < 10 and valid_look(migrated): looks.append(migrated)
  dyes = {}
  var sd = cfg.get_value("game","dyes",{})
  if sd is Dictionary:

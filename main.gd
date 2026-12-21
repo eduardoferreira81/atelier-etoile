@@ -1,6 +1,9 @@
 extends Control
 
 const State = preload("res://game_state.gd")
+const LookRenderer = preload("res://look_renderer.gd")
+const SlotIcon = preload("res://slot_icon.gd")
+const SpriteShader = preload("res://style_sprite.gdshader")
 const ROOT = "res://art/layers/"
 var state = State.new()
 var play_store = preload("res://play_store.gd").new()
@@ -9,9 +12,16 @@ var dialog: AcceptDialog
 var screen = "map"
 var category = 0
 var wardrobe_page = 0
+var detail_origin = "shop"
+var detail_id = ""
+var last_result: Dictionary = {}
 var favorites_only = false
 var dye_selected = "lilac"
+var dye_color = -1
 var active_mission = -1
+var competition_data: Dictionary = {}
+var competition_entry: Dictionary = {}
+var story_page = 0
 var matte: ShaderMaterial
 
 func _ready():
@@ -124,9 +134,12 @@ func map_view():
  begin_view("world","MUNDO","Regiões de Atelier Étoile")
  var map = picture("res://art/world/world.webp",Vector2(20,90),Vector2(680,890))
  map.stretch_mode = TextureRect.STRETCH_SCALE
- button("Vale de Jade",Vector2(35,260),Vector2(190,54),func(): region_view("jade"))
- button("Rosália",Vector2(480,260),Vector2(170,54),func(): region_view("rosalia"))
- button("Lúmen",Vector2(100,690),Vector2(170,54),lumen_view)
+ for region in State.REGIONS:
+  var id = region.id
+  var box = region.world_button
+  button(region.name,Vector2(box[0],box[1]),Vector2(box[2],box[3]),func():
+   if id == "lumen": lumen_view()
+   else: region_view(id))
  button("Provador",Vector2(20,990),Vector2(218,70),func(): open_wardrobe(-1))
  button("Oficina",Vector2(250,990),Vector2(218,70),workshop_view)
  button("Inventário",Vector2(480,990),Vector2(218,70),inventory_view)
@@ -135,32 +148,37 @@ func map_view():
  button("Economia",Vector2(480,1072),Vector2(218,70),economy_view)
 
 func region_background(place_name: String) -> String:
- if place_name == "rosalia": return "res://art/world/region-0.webp"
- if place_name == "jade": return "res://art/world/region-1.webp"
+ var region = state.region(place_name)
+ if not region.is_empty(): return "res://"+region.art
  return ROOT+("palace.png" if place_name == "palace" else "garden.png")
 
 func region_view(place_name: String):
- var unlocked = state.available_mission(10 if place_name == "rosalia" else 13)
- var title = "Rosália" if place_name == "rosalia" else "Vale de Jade"
- var npc = "Amélia e Celeste · Estufa e baile floral" if place_name == "rosalia" else "Mei e Tao · Tecelagem e festival"
- begin_view("region",title,npc)
- var art = picture(region_background(place_name),Vector2(30,95),Vector2(660,475))
+ var region = state.region(place_name)
+ if region.is_empty(): return
+ var unlocked = state.region_available(place_name)
+ begin_view("region",region.name,region.subtitle)
+ var art = picture(region_background(place_name),Vector2(30,95),Vector2(660,410))
  art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
- var y = 580
- for i in range(10,State.MISSIONS.size()):
+ var scroll = ScrollContainer.new()
+ put(scroll,Vector2(30,520),Vector2(660,300))
+ var list = VBoxContainer.new()
+ list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+ scroll.add_child(list)
+ for i in range(State.MISSIONS.size()):
   if State.MISSIONS[i].place != place_name: continue
   var index = i
-  var b = button(("✓ " if state.cleared.has(i) else "")+State.MISSIONS[i].name,Vector2(40,y),Vector2(640,60),func(): mission_info(index))
-  b.disabled = not state.available_mission(i)
-  y += 65
+  var title = ("✓ " if state.cleared.has(i) else "")+State.MISSIONS[i].name
+  var b = Button.new()
+  b.text = title
+  b.custom_minimum_size = Vector2(630,64)
+  b.disabled = not unlocked or not state.available_mission(i)
+  list.add_child(b)
+  b.pressed.connect(func(): mission_info(index))
  if not unlocked:
-  label_at("Conclua a prova de Lúmen indicada para liberar a região.",Vector2(40,790),Vector2(640,60),18)
- var flowers_button = button("Coletar flores",Vector2(40,850),Vector2(310,60),func(): gather_region("flowers",place_name))
- flowers_button.disabled = not unlocked
- var fabric_button = button("Coletar tecido",Vector2(365,850),Vector2(315,60),func(): gather_region("fabric",place_name))
- fabric_button.disabled = not unlocked
- var collection_button = button("Coleção regional",Vector2(40,925),Vector2(640,65),func(): region_collection(place_name))
- collection_button.disabled = not unlocked
+  label_at("Requisitos da região: "+", ".join(region.requires),Vector2(40,824),Vector2(640,45),18,Color("#ffe1a0"))
+ button("Coletar flores",Vector2(40,875),Vector2(310,62),func(): gather_region("flowers",place_name)).disabled = not unlocked
+ button("Coletar tecido",Vector2(365,875),Vector2(315,62),func(): gather_region("fabric",place_name)).disabled = not unlocked
+ button("Coleção regional",Vector2(40,955),Vector2(640,65),func(): region_collection(place_name)).disabled = not unlocked
  button("Mapa do mundo",Vector2(30,1170),Vector2(660,66),map_view)
 
 func gather_region(kind: String, place_name: String):
@@ -171,23 +189,7 @@ func gather_region(kind: String, place_name: String):
  notify("Material coletado." if ok else "Energia insuficiente.")
 
 func region_collection(place_name: String):
- begin_view("region_collection","COLEÇÃO","Rosália" if place_name == "rosalia" else "Vale de Jade")
- var list = scroll_list()
- var ids = ["rose_bloom","rose_mist"] if place_name == "rosalia" else ["jade_silk","jade_dusk"]
- for id in ids:
-  var entry = state.item(id)
-  if state.owned.has(id):
-   row(list,entry.name+" · Adquirido","Vestir",func():
-    state.equip(id)
-    persist()
-    open_wardrobe(-1),entry.file,state.item_hue(id))
-  else:
-   row(list,entry.name+" · %d moedas" % entry.price,"Comprar",func():
-    var ok = state.buy(id)
-    if ok: persist()
-    region_collection(place_name)
-    if not ok: notify("Moedas insuficientes."),entry.file,state.item_hue(id))
- button("Voltar à região",Vector2(30,1170),Vector2(660,66),func(): region_view(place_name))
+ gallery_view("region:"+place_name)
 
 func lumen_view():
  active_mission = -1
@@ -205,7 +207,7 @@ func lumen_view():
  button("Mapa do mundo",Vector2(20,1154),Vector2(680,70),map_view)
 
 func location_view(place_name: String):
- if place_name in ["rosalia","jade"]:
+ if not state.region(place_name).is_empty():
   region_view(place_name)
   return
  var location_title = "Palácio de Lúmen" if place_name == "palace" else ("Jardim Lunar" if place_name == "garden" else "Mercado de Tecidos")
@@ -243,11 +245,34 @@ func mission_info(i: int):
  picture(region_background(m.place),Vector2(30,100),Vector2(660,560))
  var story = label_at(m.text,Vector2(40,680),Vector2(640,160),24)
  story.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
- var required = state.item(State.REQUIRED[i])
- label_at("Peça exigida: %s" % required.name,Vector2(40,830),Vector2(640,45),20,Color("#ffe1a0"))
+ var required_id = state.required_item(i)
+ var required_name = state.item(required_id).get("name","Livre")
+ label_at("Peça exigida: %s" % required_name,Vector2(40,830),Vector2(640,45),20,Color("#ffe1a0"))
  label_at("Entrada: 3 energia · Primeira vitória: %d moedas" % m.reward,Vector2(40,875),Vector2(640,45),19,Color("#d9b8d5"))
- button("Montar visual",Vector2(40,960),Vector2(640,75),func(): open_wardrobe(i))
+ button("Ler história",Vector2(40,950),Vector2(310,75),func(): story_page = 0; story_view(i))
+ button("Montar visual",Vector2(365,950),Vector2(315,75),func(): open_wardrobe(i))
  button("Voltar ao local",Vector2(30,1170),Vector2(660,66),func(): location_view(m.place))
+
+func story_view(i: int):
+ var m = State.MISSIONS[i]
+ var lines = m.get("dialogue",[{"speaker":"Curadora","text":m.text}])
+ if lines.is_empty(): lines = [{"speaker":"Curadora","text":m.text}]
+ story_page = clampi(story_page,0,lines.size()-1)
+ begin_view("story",m.name,"História · %d / %d" % [story_page+1,lines.size()])
+ picture(region_background(m.place),Vector2(30,100),Vector2(660,650))
+ var panel = Panel.new()
+ panel.add_theme_stylebox_override("panel",style(Color("#342443"),Color("#a27e9f")))
+ put(panel,Vector2(30,755),Vector2(660,310))
+ label_at(str(lines[story_page].speaker),Vector2(20,12),Vector2(610,45),24,Color("#ffe1a0"),panel)
+ var text = label_at(str(lines[story_page].text),Vector2(20,65),Vector2(610,225),23,Color("#ffe3ed"),panel)
+ text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+ button("Anterior",Vector2(30,1100),Vector2(210,65),func(): story_page -= 1; story_view(i)).disabled = story_page == 0
+ button("Próxima" if story_page < lines.size()-1 else "Montar visual",Vector2(250,1100),Vector2(440,65),func():
+  if story_page < lines.size()-1:
+   story_page += 1
+   story_view(i)
+  else: open_wardrobe(i))
+ button("Voltar à prova",Vector2(30,1180),Vector2(660,60),func(): mission_info(i))
 
 func open_wardrobe(mission: int):
  active_mission = mission
@@ -255,71 +280,83 @@ func open_wardrobe(mission: int):
  wardrobe_page = 0
  wardrobe_view()
 
+func look_stage(pos: Vector2, extent: Vector2, look: Array, parent: Control = null, hues: Dictionary = {}):
+ var stage = LookRenderer.new()
+ stage.hue_override = hues
+ put(stage,pos,extent,parent)
+ stage.setup(state,look)
+
+func slot_icon(slot: int, pos: Vector2, extent: Vector2, parent: Control = null):
+ var icon = SlotIcon.new()
+ icon.slot = slot
+ put(icon,pos,extent,parent)
+
 func wardrobe_view():
  begin_view("wardrobe","PROVADOR","Visual livre" if active_mission < 0 else State.MISSIONS[active_mission].name)
- var origin = Vector2(143,95)
- var stage = Vector2(434,651)
- var bg = picture(ROOT+state.item(state.equipped[4]).file,Vector2(20,90),Vector2(680,660))
- bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
- picture(ROOT+"base.png",origin,stage)
- var hair = state.item(state.equipped[1])
- var hair_tex = picture(ROOT+hair.file,origin,stage,page,true)
- tint(hair_tex,state.item_hue(hair.id))
- var outfit = state.item(state.equipped[0])
- var outfit_tex = picture(ROOT+outfit.file,origin,stage,page,true)
- tint(outfit_tex,state.item_hue(outfit.id))
- var shoe = state.item(state.equipped[2])
- if shoe.file != "":
-  var shoe_tex = picture(ROOT+shoe.file,origin,stage,page,true)
-  tint(shoe_tex,state.item_hue(shoe.id))
- var jewel = state.item(state.equipped[3])
- if jewel.file != "":
-  picture(ROOT+jewel.file,origin+Vector2(185,4),Vector2(70,45),page,true)
- var prop = state.item(state.equipped[5])
- if prop.file != "":
-  picture(ROOT+prop.file,origin+Vector2(345,205),Vector2(85,110),page,true)
- for i in range(State.CATEGORIES.size()):
-  var index = i
-  button(State.CATEGORIES[i],Vector2(20+i*114,762),Vector2(110,50),func(): category = index; wardrobe_page = 0; wardrobe_view())
- var x = 28
+ look_stage(Vector2(20,90),Vector2(680,550),state.equipped)
+ var group = int(category / 4)
+ button("‹",Vector2(20,653),Vector2(60,72),func():
+  category = maxi(0,(group-1)*4)
+  wardrobe_page = 0
+  wardrobe_view()).disabled = group == 0
+ for j in range(4):
+  var c = group*4+j
+  if c >= State.CATEGORIES.size(): break
+  var tab = button("",Vector2(88+j*136,653),Vector2(130,72),func():
+   category = c
+   wardrobe_page = 0
+   wardrobe_view())
+  if c == category: tab.add_theme_stylebox_override("normal",style(Color("#75506f"),Color("#ffe1a0")))
+  slot_icon(c,Vector2(49,3),Vector2(32,32),tab)
+  var caption = label_at(State.CATEGORIES[c],Vector2(0,37),Vector2(130,32),16,Color("#ffe3ed"),tab)
+  caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+  caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ button("›",Vector2(638,653),Vector2(62,72),func():
+  category = mini(State.CATEGORIES.size()-1,(group+1)*4)
+  wardrobe_page = 0
+  wardrobe_view()).disabled = (group+1)*4 >= State.CATEGORIES.size()
  var visible_items = []
  for entry in State.CATALOG:
   if entry.cat == category and state.owned.has(entry.id) and (not favorites_only or state.favorites.has(entry.id)):
    visible_items.append(entry)
- for entry in visible_items.slice(wardrobe_page*3,wardrobe_page*3+3):
-  if entry.cat != category or not state.owned.has(entry.id):
-   continue
+ label_at("%s · %d itens" % [State.CATEGORIES[category],visible_items.size()],Vector2(28,729),Vector2(420,40),18)
+ for j in range(3):
+  var index = wardrobe_page*3+j
+  if index >= visible_items.size(): break
+  var entry = visible_items[index]
   var id = entry.id
-  var b = button("",Vector2(x,825),Vector2(212,170),func():
+  var card = button("",Vector2(28+j*224,775),Vector2(212,220),func():
    state.equip(id)
    persist()
    wardrobe_view())
-  var file = entry.file
-  if file != "":
-   var icon = picture(thumbnail(file),Vector2(40,4),Vector2(132,126),b,true)
+  if state.equipped[category] == id: card.add_theme_stylebox_override("normal",style(Color("#75506f"),Color("#ffe1a0")))
+  if entry.file != "":
+   var icon = picture(ROOT+entry.file,Vector2(35,8),Vector2(142,155),card,true)
    tint(icon,state.item_hue(id))
-  var l = label_at(("✓ " if state.equipped[category] == id else "")+("★ " if state.favorites.has(id) else "")+entry.name,Vector2(0,130),Vector2(212,35),17,Color("#ffe3ed"),b)
-  l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-  l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-  x += 224
- label_at("%s · Página %d" % [State.CATEGORIES[category],wardrobe_page+1],Vector2(30,1000),Vector2(360,60),19)
+  else: slot_icon(category,Vector2(65,16),Vector2(82,120),card)
+  var caption = label_at(("★ " if state.favorites.has(id) else "")+entry.name,Vector2(3,163),Vector2(206,50),16,Color("#ffe3ed"),card)
+  caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+  caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+  caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ if visible_items.is_empty():
+  label_at("Nenhum item nesta categoria. Consulte a loja ou remova o filtro.",Vector2(28,800),Vector2(640,100),20)
  if wardrobe_page > 0:
-  button("‹",Vector2(450,1000),Vector2(100,58),func(): wardrobe_page -= 1; wardrobe_view())
+  button("‹",Vector2(465,728),Vector2(100,42),func(): wardrobe_page -= 1; wardrobe_view())
  if (wardrobe_page+1)*3 < visible_items.size():
-  button("›",Vector2(570,1000),Vector2(100,58),func(): wardrobe_page += 1; wardrobe_view())
- button("Favorito",Vector2(28,1065),Vector2(155,55),func():
+  button("›",Vector2(585,728),Vector2(100,42),func(): wardrobe_page += 1; wardrobe_view())
+ button("Favorito",Vector2(28,1010),Vector2(155,55),func():
   state.toggle_favorite(state.equipped[category])
   persist()
   wardrobe_view())
- button("Todos ★" if favorites_only else "Só ★",Vector2(192,1065),Vector2(145,55),func():
+ button("Todos" if favorites_only else "Só favoritos",Vector2(192,1010),Vector2(155,55),func():
   favorites_only = not favorites_only
   wardrobe_page = 0
   wardrobe_view())
- button("Salvar",Vector2(345,1065),Vector2(155,55),func():
+ button("Salvar",Vector2(355,1010),Vector2(145,55),func():
   var ok = state.save_look()
   if ok: persist()
   notify("Visual salvo." if ok else "Limite de 10 visuais."))
- button("Visuais",Vector2(510,1065),Vector2(180,55),looks_view)
+ button("Visuais",Vector2(510,1010),Vector2(180,55),looks_view)
  button("Mapa",Vector2(28,1130),Vector2(180,70),map_view)
  if active_mission >= 0:
   button("Avaliar visual",Vector2(220,1130),Vector2(470,70),evaluate)
@@ -329,13 +366,28 @@ func wardrobe_view():
 
 func evaluate():
  state.update_energy(int(Time.get_unix_time_from_system()))
- var result = state.play(active_mission)
+ var mission = active_mission
+ var result = state.play(mission)
+ if not result.ok:
+  notify(result.text,"Prova indisponível")
+  return
  persist()
- wardrobe_view()
- var detail = ""
- if result.ok:
-  detail = "\n" + state.score_details(active_mission)
- notify(result.text + detail,"Resultado")
+ last_result = {"text":result.text,"points":state.score(mission),"mission":mission,"detail":state.score_details(mission),"arena":false}
+ result_view()
+
+func result_view():
+ begin_view("result","RESULTADO","Arena" if last_result.get("arena",false) else "Prova de estilo")
+ look_stage(Vector2(20,90),Vector2(680,540),state.equipped)
+ var points = int(last_result.get("points",0))
+ var grade = "S" if points >= 90 else ("A" if points >= 75 else ("B" if points >= 60 else "C"))
+ label_at("Nota %s · %d/100" % [grade,points],Vector2(35,640),Vector2(650,60),28,Color("#ffe1a0"))
+ var info = label_at(str(last_result.get("text",""))+"\n"+str(last_result.get("detail","")),Vector2(35,705),Vector2(650,350),20)
+ info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+ button("Continuar",Vector2(30,1170),Vector2(660,66),func():
+  if last_result.get("arena",false): arena_view()
+  else:
+   var m = int(last_result.mission)
+   location_view(State.MISSIONS[m].place))
 
 func scroll_list() -> Control:
  var scroll = ScrollContainer.new()
@@ -363,127 +415,229 @@ func row(list: Control, text: String, action_text: String = "", callback: Callab
 func footer():
  button("Voltar ao mapa",Vector2(30,1170),Vector2(660,70),map_view)
 
-func shop_view():
- begin_view("shop","MERCADO","Compre peças com moedas do jogo.")
- var list = scroll_list()
+func gallery_view(mode: String):
+ detail_origin = mode
+ var titles = {"shop":"MERCADO","workshop":"OFICINA","special":"MERCADOS ESPECIAIS","inventory":"INVENTÁRIO"}
+ var region_id = mode.trim_prefix("region:") if mode.begins_with("region:") else ""
+ var region = state.region(region_id) if region_id != "" else {}
+ begin_view(mode,region.get("name",titles.get(mode,"COLEÇÃO")),"Selecione uma peça para ver a prévia")
+ var scroll = ScrollContainer.new()
+ put(scroll,Vector2(20,100),Vector2(680,1035))
+ var grid = GridContainer.new()
+ grid.columns = 2
+ grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+ grid.add_theme_constant_override("h_separation",12)
+ grid.add_theme_constant_override("v_separation",12)
+ scroll.add_child(grid)
  for entry in State.CATALOG:
-  if entry.source != "shop":
-   continue
   var id = entry.id
-  if state.owned.has(id):
-   row(list,entry.name+"\nAdquirido","",Callable(),entry.file,float(entry.get("hue",0)))
+  var include = (mode == "shop" and entry.source == "shop") or (mode == "workshop" and State.RECIPES.has(id)) or (mode == "special" and (entry.source in ["premium","event"] or State.ECONOMY.ribbon_shop.has(id))) or (mode == "inventory" and state.owned.has(id) and not id.begins_with("none_") and id != "separates")
+  if not region.is_empty() and region.collection.has(id): include = true
+  if not include: continue
+  var card = Button.new()
+  card.custom_minimum_size = Vector2(325,295)
+  card.add_theme_stylebox_override("normal",style(Color("#342443"),Color("#725580")))
+  card.add_theme_stylebox_override("hover",style(Color("#67466d"),Color("#f5d5e7")))
+  grid.add_child(card)
+  card.pressed.connect(func(): item_detail(id,mode))
+  if entry.file != "":
+   var art = picture(ROOT+entry.file,Vector2(55,8),Vector2(215,205),card,true)
+   tint(art,state.item_hue(id))
   else:
-   row(list,entry.name+"\n%d moedas" % entry.price,"Comprar",func():
-    var ok = state.buy(id)
-    if ok: persist()
-    shop_view()
-    notify("Peça adquirida." if ok else "Moedas insuficientes."),entry.file,float(entry.get("hue",0)))
- footer()
+   slot_icon(entry.cat,Vector2(118,35),Vector2(90,135),card)
+  var title = label_at(entry.name,Vector2(8,216),Vector2(309,35),19,Color("#ffe3ed"),card)
+  title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+  title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+  var status = "Adquirido" if state.owned.has(id) else item_cost(id)
+  var price = label_at(status,Vector2(8,252),Vector2(309,35),16,Color("#ffe1a0"),card)
+  price.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+  price.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ if not region.is_empty():
+  button("Voltar à região",Vector2(30,1170),Vector2(660,66),func(): region_view(region_id))
+  return
+ button("Voltar ao mapa",Vector2(30,1170),Vector2(320,66),map_view)
+ if mode == "workshop":
+  button("Tinturaria",Vector2(365,1170),Vector2(325,66),dye_view)
+ else:
+  button("Provador",Vector2(365,1170),Vector2(325,66),func(): open_wardrobe(-1))
+
+func item_cost(id: String) -> String:
+ var entry = state.item(id)
+ if State.RECIPES.has(id): return "Receita de criação"
+ if entry.source == "premium": return "%d diamantes" % entry.price
+ if entry.source == "event": return "%d pétalas" % entry.price
+ return "%d moedas" % entry.price
+
+func item_detail(id: String, origin: String):
+ detail_id = id
+ detail_origin = origin
+ var entry = state.item(id)
+ begin_view("detail",entry.name,"Prévia · "+State.CATEGORIES[entry.cat])
+ look_stage(Vector2(20,90),Vector2(680,610),state.outfit_with(id))
+ label_at(item_cost(id),Vector2(30,710),Vector2(650,50),22,Color("#ffe1a0"))
+ if State.RECIPES.has(id):
+  var recipe = State.RECIPES[id]
+  label_at("%d moedas · %d tecidos · %d flores" % [recipe.coins,recipe.fabric,recipe.flowers],Vector2(30,765),Vector2(650,50),20)
+  if State.ECONOMY.blueprints.has(id) and not state.blueprints.has(id):
+   label_at("Projeto · %d selos" % State.ECONOMY.blueprints[id],Vector2(30,815),Vector2(650,50),20)
+ var action = "Vestir" if state.owned.has(id) else ("Criar" if State.RECIPES.has(id) else "Adquirir")
+ if State.ECONOMY.blueprints.has(id) and not state.blueprints.has(id) and not state.owned.has(id): action = "Liberar projeto"
+ button(action,Vector2(30,945),Vector2(660,75),func(): detail_action(id,origin))
+ if State.ECONOMY.ribbon_shop.has(id) and not state.owned.has(id):
+  button("Trocar por fitas",Vector2(30,1030),Vector2(660,65),func():
+   var ok = state.special_buy(id,"ribbons")
+   if ok: persist()
+   item_detail(id,origin)
+   notify("Troca concluída." if ok else "Fitas insuficientes."))
+ button("Voltar à coleção",Vector2(30,1170),Vector2(660,66),func(): gallery_view(origin))
+
+func detail_action(id: String, origin: String):
+ if state.owned.has(id):
+  state.equip(id)
+  persist()
+  open_wardrobe(-1)
+  return
+ var ok = false
+ var entry = state.item(id)
+ if State.RECIPES.has(id):
+  if State.ECONOMY.blueprints.has(id) and not state.blueprints.has(id):
+   ok = state.unlock_blueprint(id)
+  else: ok = state.craft(id)
+ elif entry.source == "shop": ok = state.buy(id)
+ elif entry.source == "premium": ok = state.special_buy(id,"gems")
+ elif entry.source == "event": ok = state.special_buy(id,"petals")
+ elif State.ECONOMY.ribbon_shop.has(id): ok = state.special_buy(id,"ribbons")
+ if ok: persist()
+ item_detail(id,origin)
+ notify("Operação concluída." if ok else "Recursos insuficientes.")
+
+func shop_view():
+ gallery_view("shop")
 
 func workshop_view():
- begin_view("workshop","OFICINA","Crie peças com materiais coletados.")
- var list = scroll_list()
- label_at("Materiais: %d tecidos · %d flores" % [state.fabric,state.flowers],Vector2(10,0),Vector2(620,40),20,Color("#ffe1a0"),list)
- for id in State.RECIPES:
-  var recipe = State.RECIPES[id]
-  var entry = state.item(id)
-  var desc = "%s\n%d moedas · %d tecido · %d flores" % [entry.name,recipe.coins,recipe.fabric,recipe.flowers]
-  if State.ECONOMY.blueprints.has(id) and not state.blueprints.has(id):
-   row(list,entry.name+"\nProjeto · %d selos" % State.ECONOMY.blueprints[id],"Liberar",func():
-    var ok = state.unlock_blueprint(id)
-    if ok: persist()
-    workshop_view()
-    notify("Projeto liberado." if ok else "Selos insuficientes."))
-  elif state.owned.has(id):
-   row(list,desc+"\nCriado")
-  else:
-   row(list,desc,"Criar",func():
-    var ok = state.craft(id)
-    if ok: persist()
-    workshop_view()
-    notify("Peça criada." if ok else "Faltam moedas ou materiais."),entry.file,float(entry.get("hue",0)))
- button("Voltar ao mapa",Vector2(30,1170),Vector2(320,66),map_view)
- button("Tinturaria",Vector2(365,1170),Vector2(325,66),dye_view)
+ gallery_view("workshop")
 
 func looks_view():
  begin_view("looks","VISUAIS SALVOS","Até 10 combinações")
- var list = scroll_list()
+ var scroll = ScrollContainer.new()
+ put(scroll,Vector2(20,100),Vector2(680,1035))
+ var grid = GridContainer.new()
+ grid.columns = 2
+ grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+ scroll.add_child(grid)
  for i in range(state.looks.size()):
   var index = i
-  var pieces = state.looks[i]
-  row(list,"Visual %d · %s" % [i+1,state.item(pieces[0]).name],"Vestir",func():
-   if state.load_look(index): persist()
-   open_wardrobe(active_mission))
-  row(list,"Visual %d" % (i+1),"Excluir",func():
-   var confirm = ConfirmationDialog.new()
-   confirm.dialog_text = "Excluir este visual salvo?"
-   add_child(confirm)
-   confirm.confirmed.connect(func():
-    state.delete_look(index)
-    persist()
-    looks_view()
-    confirm.queue_free())
-   confirm.canceled.connect(confirm.queue_free)
-   confirm.popup_centered())
+  var card = Button.new()
+  card.text = ""
+  card.custom_minimum_size = Vector2(330,390)
+  grid.add_child(card)
+  card.pressed.connect(func(): saved_look_detail(index))
+  look_stage(Vector2(8,8),Vector2(314,320),state.looks[i],card)
+  var title = label_at("Visual %d" % (i+1),Vector2(10,335),Vector2(310,45),20,Color("#ffe1a0"),card)
+  title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+  title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ if state.looks.is_empty(): label_at("Salve um visual no provador para vê-lo aqui.",Vector2(30,150),Vector2(650,80),21)
  button("Provador",Vector2(30,1170),Vector2(660,66),wardrobe_view)
 
-func dye_view():
- begin_view("dye","TINTURARIA","15 moedas por cor permanente")
- var list = scroll_list()
- for entry in State.CATALOG:
-  if entry.cat not in [1,2] or not state.owned.has(entry.id): continue
-  var id = entry.id
-  row(list,entry.name + (" · selecionado" if dye_selected == id else ""),"Escolher",func():
-   dye_selected = id
-   dye_view(),entry.file,state.item_hue(id))
- if state.owned.has(dye_selected):
-  row(list,"Cor original","Equipar",func():
-   state.activate_dye(dye_selected,-1)
+func saved_look_detail(index: int):
+ if index < 0 or index >= state.looks.size(): return
+ begin_view("saved_detail","VISUAL %d" % (index+1),"Combinação salva")
+ look_stage(Vector2(20,100),Vector2(680,760),state.looks[index])
+ button("Vestir",Vector2(30,880),Vector2(320,70),func():
+  if state.load_look(index): persist()
+  open_wardrobe(-1))
+ button("Excluir",Vector2(370,880),Vector2(320,70),func():
+  var confirm = ConfirmationDialog.new()
+  confirm.dialog_text = "Excluir este visual salvo?"
+  add_child(confirm)
+  confirm.confirmed.connect(func():
+   state.delete_look(index)
    persist()
+   looks_view()
+   confirm.queue_free())
+  confirm.canceled.connect(confirm.queue_free)
+  confirm.popup_centered())
+ button("Visuais salvos",Vector2(30,1170),Vector2(660,66),looks_view)
+
+func dye_view():
+ begin_view("dye","TINTURARIA","Prévia de cores · 15 moedas por cor")
+ var choices = []
+ for entry in State.CATALOG:
+  if entry.cat in [1,2] and state.owned.has(entry.id): choices.append(entry.id)
+ if not choices.has(dye_selected): dye_selected = choices[0] if not choices.is_empty() else ""
+ if not choices.is_empty():
+  var look = state.outfit_with(dye_selected)
+  var hue = float(state.item(dye_selected).get("hue",0))
+  if dye_color >= 0: hue += State.DYE_COLORS[dye_color]
+  look_stage(Vector2(20,95),Vector2(680,600),look,null,{dye_selected:hue})
+  var idx = choices.find(dye_selected)
+  button("‹",Vector2(30,710),Vector2(80,65),func():
+   dye_selected = choices[posmod(idx-1,choices.size())]
+   dye_color = -1
    dye_view())
-  for n in range(State.DYE_COLORS.size()):
+  var title = label_at(state.item(dye_selected).name,Vector2(115,710),Vector2(490,65),21)
+  title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+  button("›",Vector2(610,710),Vector2(80,65),func():
+   dye_selected = choices[posmod(idx+1,choices.size())]
+   dye_color = -1
+   dye_view())
+  var colors = [Color("#d78c70"),Color("#d3b753"),Color("#65ac65"),Color("#62a9b9"),Color("#687ec1"),Color("#ad70b8")]
+  button("Base",Vector2(20,800),Vector2(90,65),func(): dye_color = -1; dye_view())
+  for n in range(6):
    var index = n
-   var unlocked = state.dyes.get(dye_selected,[]).has(n)
-   row(list,"Cor %d · %s" % [n+1,"Liberada" if unlocked else "15 moedas"],"Equipar" if unlocked else "Criar",func():
-    var ok = state.activate_dye(dye_selected,index) if state.dyes.get(dye_selected,[]).has(index) else state.dye(dye_selected,index)
-    if ok: persist()
-    dye_view()
-    if not ok: notify("Moedas insuficientes."))
+   var swatch = button("✓" if dye_color == n else "",Vector2(120+n*95,800),Vector2(80,65),func(): dye_color = index; dye_view())
+   swatch.add_theme_stylebox_override("normal",style(colors[n],Color("#f5d5e7")))
+  var unlocked = dye_color < 0 or state.dyes.get(dye_selected,[]).has(dye_color)
+  button("Aplicar cor" if unlocked else "Liberar por 15 moedas",Vector2(30,920),Vector2(660,75),func():
+   var ok = state.activate_dye(dye_selected,dye_color) if unlocked else state.dye(dye_selected,dye_color)
+   if ok: persist()
+   dye_view()
+   if not ok: notify("Moedas insuficientes."))
  button("Oficina",Vector2(30,1170),Vector2(660,66),workshop_view)
 
 func inventory_view():
- begin_view("inventory","INVENTÁRIO","%d itens adquiridos" % state.owned.size())
- var list = scroll_list()
- for id in state.owned:
-  var entry = state.item(id)
-  row(list,entry.name+"\n"+State.CATEGORIES[entry.cat],"Vestir",func():
-   state.equip(id)
-   persist()
-   active_mission = -1
-   category = entry.cat
-   wardrobe_page = 0
-   wardrobe_view(),entry.file,float(entry.get("hue",0)))
- footer()
+ gallery_view("inventory")
+
+func set_preview(i: int) -> Array:
+ var look = state.equipped.duplicate()
+ for id in State.SETS[i].items:
+  look = state.outfit_with(id,look)
+ return look
 
 func sets_view():
  begin_view("sets","CONJUNTOS","Combinações sugeridas de Lúmen")
- var list = scroll_list()
- for set_data in State.SETS:
-  var pieces = set_data.items
-  var missing: Array = []
-  for id in pieces:
-   if not state.owned.has(id):
-    missing.append(state.item(id).name)
-  var desc = set_data.name + ("\nCompleto" if missing.is_empty() else "\nFaltam %d peças" % missing.size())
-  row(list,desc,"Ver conjunto",func():
-   if not missing.is_empty():
-    notify("Adquira: " + ", ".join(missing),"Peças faltantes")
-    return
-   for id in pieces:
-    state.equip(id)
-   persist()
-   open_wardrobe(-1),state.item(pieces[0]).file)
+ var scroll = ScrollContainer.new()
+ put(scroll,Vector2(20,100),Vector2(680,1035))
+ var grid = GridContainer.new()
+ grid.columns = 2
+ grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+ scroll.add_child(grid)
+ for i in range(State.SETS.size()):
+  var index = i
+  var card = Button.new()
+  card.custom_minimum_size = Vector2(330,390)
+  grid.add_child(card)
+  card.pressed.connect(func(): set_detail(index))
+  look_stage(Vector2(8,8),Vector2(314,310),set_preview(i),card)
+  var title = label_at(State.SETS[i].name,Vector2(8,323),Vector2(314,60),18,Color("#ffe1a0"),card)
+  title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+  title.mouse_filter = Control.MOUSE_FILTER_IGNORE
  footer()
+
+func set_detail(i: int):
+ var data = State.SETS[i]
+ var missing = []
+ for id in data.items:
+  if not state.owned.has(id): missing.append(state.item(id).name)
+ begin_view("set_detail",data.name,"Prévia do conjunto")
+ look_stage(Vector2(20,100),Vector2(680,720),set_preview(i))
+ var desc = label_at("Completo" if missing.is_empty() else "Faltam: "+", ".join(missing),Vector2(30,825),Vector2(660,105),20)
+ desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+ button("Vestir conjunto",Vector2(30,950),Vector2(660,70),func():
+  for id in data.items: state.equip(id)
+  persist()
+  open_wardrobe(-1)).disabled = not missing.is_empty()
+ button("Conjuntos",Vector2(30,1170),Vector2(660,66),sets_view)
 
 func gather(kind: String):
  state.update_energy(int(Time.get_unix_time_from_system()))
@@ -541,49 +695,105 @@ func economy_view():
  var list = scroll_list()
  row(list,"%d diamantes · %d selos\n%d fitas · %d pétalas" % [state.gems,state.seals,state.ribbons,state.petals])
  row(list,"Arena de estilo\n5 tentativas por dia","Abrir",arena_view)
+ row(list,"Competição online","Abrir",competition_view)
  row(list,"Mercados especiais","Abrir",special_view)
  row(list,"Loja online · Google Play","Abrir",online_view)
  row(list,"Recompensas e missão diária","Abrir",daily_view)
  row(list,"Oficina de criação","Abrir",workshop_view)
  footer()
 
+func competition_view():
+ begin_view("competition","COMPETIÇÃO ONLINE","Rodada semanal · UTC")
+ if play_store.wallet.is_empty():
+  button("Conectar conta",Vector2(30,180),Vector2(660,75),connect_online)
+  button("Economia",Vector2(30,1170),Vector2(660,66),economy_view)
+  return
+ var result = await play_store.request_api("/api/competition")
+ if screen != "competition": return
+ if result.is_empty():
+  label_at("Servidor indisponível.",Vector2(30,160),Vector2(650,60),22)
+  button("Tentar novamente",Vector2(30,245),Vector2(660,70),competition_view)
+ else:
+  competition_data = result
+  label_at(str(result.theme),Vector2(30,100),Vector2(650,60),26,Color("#ffe1a0"))
+  var phase = "Envio de visuais" if result.phase == "submit" else "Votação"
+  label_at(phase+" · até "+Time.get_datetime_string_from_unix_time(int(result.endsAt/1000))+" UTC",Vector2(30,155),Vector2(650,55),18)
+  if result.phase == "submit":
+   label_at("Nesta rodada, use peças iniciais ou compradas na loja online.",Vector2(30,220),Vector2(650,75),20).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+   look_stage(Vector2(30,305),Vector2(660,500),state.equipped)
+   button("Atualizar envio" if result.submitted else "Enviar visual atual",Vector2(30,825),Vector2(660,70),competition_submit)
+   button("Ajustar visual",Vector2(30,910),Vector2(660,70),func(): open_wardrobe(-1))
+  else:
+   var list = ScrollContainer.new()
+   put(list,Vector2(25,220),Vector2(670,890))
+   var rows = VBoxContainer.new()
+   rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+   list.add_child(rows)
+   for entry in result.entries:
+    var e = entry
+    row(rows,"Visual #%d%s" % [int(e.id)," · seu envio" if e.mine else ""],"Ver",func(): competition_preview(e))
+   if result.entries.is_empty(): row(rows,"Nenhum visual disponível.")
+ button("Economia",Vector2(30,1170),Vector2(660,66),economy_view)
+
+func competition_submit():
+ var result = await play_store.request_api("/api/competition/submit",{"look":state.equipped})
+ if screen != "competition": return
+ competition_view()
+ notify("Visual enviado." if not result.is_empty() else "Envio recusado. Verifique as peças elegíveis e a fase da rodada.")
+
+func competition_preview(entry: Dictionary):
+ competition_entry = entry
+ begin_view("competition_preview","VOTAÇÃO","Visual #"+str(entry.id))
+ look_stage(Vector2(20,100),Vector2(680,790),entry.look)
+ if not entry.mine and not competition_data.get("voted",false):
+  button("Votar neste visual",Vector2(30,920),Vector2(660,70),func(): competition_vote(int(entry.id)))
+ button("Voltar à votação",Vector2(30,1170),Vector2(660,66),competition_view)
+
+func competition_vote(id: int):
+ var result = await play_store.request_api("/api/competition/vote",{"entry":id})
+ if screen != "competition_preview": return
+ competition_view()
+ notify("Voto registrado." if not result.is_empty() else "Voto recusado ou rodada encerrada.")
+
 func arena_view():
- begin_view("arena","ARENA","Escolha um tema e avalie seu visual atual.")
+ begin_view("arena","ARENA","Escolha um tema para a disputa")
  var list = scroll_list()
- row(list,"2 energia por tentativa · 60 pontos para prêmio\n3 selos e 2 fitas por vitória")
+ var day = int(Time.get_unix_time_from_system()/86400)
+ var remaining = State.ECONOMY.arena_limit - (state.arena_plays if state.arena_day == day else 0)
+ row(list,"%d tentativas restantes · 2 energia por disputa" % remaining)
  for i in range(State.MISSIONS.size()):
   var n = i
-  row(list,State.MISSIONS[i].name,"Disputar",func():
-   state.update_energy(int(Time.get_unix_time_from_system()))
-   var result = state.arena(n,int(Time.get_unix_time_from_system()))
-   if result.ok: persist()
-   arena_view()
-   notify(result.text))
+  row(list,State.MISSIONS[i].name,"Ver tema",func(): arena_preview(n))
  button("Provador",Vector2(20,1170),Vector2(330,66),func(): open_wardrobe(-1))
  button("Economia",Vector2(370,1170),Vector2(330,66),economy_view)
 
+func arena_preview(i: int):
+ var mission = State.MISSIONS[i]
+ begin_view("arena_preview","DUELO","Oponente de treino")
+ var opponent = state.equipped.duplicate()
+ for c in range(6):
+  if c < mission.get("target",[]).size(): opponent[c] = mission.target[c]
+ for c in range(6,opponent.size()): opponent[c] = State.STYLE_SLOTS[c].empty
+ look_stage(Vector2(20,140),Vector2(330,470),state.equipped)
+ look_stage(Vector2(370,140),Vector2(330,470),opponent)
+ label_at("Seu visual",Vector2(30,100),Vector2(320,40),20)
+ label_at("Treino · tema",Vector2(380,100),Vector2(320,40),20)
+ label_at(mission.name,Vector2(30,625),Vector2(650,60),26,Color("#ffe1a0"))
+ label_at("2 energia · recompensa a partir de 60 pontos",Vector2(30,690),Vector2(650,55),20)
+ button("Ajustar visual",Vector2(30,850),Vector2(320,70),func(): open_wardrobe(-1))
+ button("Disputar",Vector2(365,850),Vector2(325,70),func():
+  state.update_energy(int(Time.get_unix_time_from_system()))
+  var result = state.arena(i,int(Time.get_unix_time_from_system()))
+  if not result.ok:
+   notify(result.text)
+   return
+  persist()
+  last_result = {"text":result.text,"points":state.score(i),"mission":i,"detail":state.score_details(i),"arena":true}
+  result_view())
+ button("Voltar à arena",Vector2(30,1170),Vector2(660,66),arena_view)
+
 func special_view():
- begin_view("special","MERCADOS","Diamantes, pétalas e fitas")
- var list = scroll_list()
- for entry in State.CATALOG:
-  if entry.source not in ["premium","event"] and not State.ECONOMY.ribbon_shop.has(entry.id): continue
-  var id = entry.id
-  var currencies = []
-  if entry.source == "premium": currencies.append("gems")
-  if entry.source == "event": currencies.append("petals")
-  if State.ECONOMY.ribbon_shop.has(id): currencies.append("ribbons")
-  for currency in currencies:
-   var cost = State.ECONOMY.ribbon_shop[id] if currency == "ribbons" else entry.price
-   var unit = {"gems":"diamantes","petals":"pétalas","ribbons":"fitas"}[currency]
-   if state.owned.has(id):
-    row(list,entry.name+" · adquirido","",Callable(),entry.file,float(entry.get("hue",0)))
-   else:
-    row(list,entry.name+"\n%d %s" % [cost,unit],"Comprar",func():
-     var ok = state.special_buy(id,currency)
-     if ok: persist()
-     special_view()
-     notify("Peça adquirida." if ok else "Recursos insuficientes."),entry.file,float(entry.get("hue",0)))
- footer()
+ gallery_view("special")
 
 func daily_view():
  begin_view("daily","RECOMPENSAS","Tarefas e progresso de Lúmen")

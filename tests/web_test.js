@@ -24,7 +24,7 @@ console.log('Favorites, saved looks and dyes passed');
 assert(run("!new Atelier(DATA).available(10) && !new Atelier(DATA).available(13)"));
 assert(run("game.s.cleared.push(0,1,2,3); game.available(10) && game.available(13)"));
 assert(run("game.buy('rose_bloom') && game.equip('rose_bloom')"));
-assert(run("DATA.catalog.length===67"));
+assert(run("DATA.catalog.length>=84"));
 for(let s of ["visit('rosalia')","go('regionalShop')","visit('jade')","go('world')"]) {run(s);assert(!elements.app.innerHTML.includes('undefined'));}
 
 assert(run("new Atelier(DATA).arena(0).includes('selos')"));

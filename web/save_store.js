@@ -2,7 +2,7 @@
 const AtelierSave = (() => {
  const KEY="atelier-lumen-web.v1", LEGACY="atelier-lumen-web", FORMAT=1, SCHEMA=1;
  function checksum(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(16)}
- function valid(s){return s && Array.isArray(s.owned) && Array.isArray(s.equipped) && s.equipped.length===6 && Number.isFinite(s.coins) && Number.isFinite(s.energy)}
+ function valid(s){return s && Array.isArray(s.owned) && Array.isArray(s.equipped) && [5,6,13].includes(s.equipped.length) && Number.isFinite(s.coins) && Number.isFinite(s.energy)}
  function inspect(raw){
   if(raw===null || raw===undefined)return {status:"missing"};
   try{

@@ -1,7 +1,7 @@
 extends RefCounted
 # The game schema and the storage envelope are versioned independently.
 const FORMAT = 1
-const GAME_VERSION = 4
+const GAME_VERSION = 5
 const DEFAULT_PATH = "user://atelier_progress_v4.cfg"
 const LEGACY_PATH = "user://atelier_region_v1.cfg"
 
