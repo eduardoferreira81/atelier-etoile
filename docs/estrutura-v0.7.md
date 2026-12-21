@@ -26,3 +26,8 @@ O Festival das Pétalas abre por cinco dias a cada semana, conforme a configura�
 ## Testes
 
 Execute os testes Godot de região, save, estilo e `tests/cloud_test.gd`, além de `node --test server/*.test.mjs`. Os testes de nuvem usam SQLite local e arquivos temporários. Uma instalação de depuração assinada com outra chave pode exigir desinstalação para instalar o APK seguinte, o que pode apagar o save local. Faça backup antes de trocar a instalação.
+
+
+## Recuperação de geração online
+
+Se o checksum do servidor falhar, a interface bloqueia o envio e oferece recuperação quando existe uma geração anterior válida. A operação exige confirmação e a revisão atual, preserva a geração danificada em quarentena e cria uma revisão crescente. O save do aparelho permanece intacto até uma restauração local explícita. Sem cópia válida, a recuperação depende de backup externo administrado. O checksum não autentica o conteúdo produzido pelo cliente.

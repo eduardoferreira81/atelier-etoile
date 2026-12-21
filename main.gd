@@ -722,6 +722,13 @@ func cloud_view():
   if record.is_empty():
    label_at("Não foi possível consultar o servidor.",Vector2(30,160),Vector2(660,70),22)
    button("Tentar novamente",Vector2(30,250),Vector2(660,70),cloud_view)
+  elif record.get("damaged",false):
+   var warning = label_at("A cópia online está danificada. A geração anterior pode estar disponível.",Vector2(30,180),Vector2(660,120),22)
+   warning.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+   if record.get("previousAvailable",false):
+    button("Recuperar geração anterior na nuvem",Vector2(30,350),Vector2(660,75),cloud_recover_confirm)
+   else:
+    label_at("Sem geração anterior válida. Preserve o save local e procure suporte.",Vector2(30,350),Vector2(660,100),22)
   else:
    var revision = int(record.get("revision",0))
    label_at("Versão online · %d" % revision,Vector2(30,150),Vector2(660,70),24,Color("#ffe1a0"))
@@ -730,6 +737,26 @@ func cloud_view():
    button("Enviar progresso deste aparelho",Vector2(30,370),Vector2(660,75),func(): cloud_confirm(true))
    button("Restaurar cópia online",Vector2(30,460),Vector2(660,75),func(): cloud_confirm(false)).disabled = revision == 0
  button("Economia",Vector2(30,1170),Vector2(660,66),economy_view)
+
+func cloud_recover_confirm():
+ if cloud_busy: return
+ var confirm = ConfirmationDialog.new()
+ confirm.dialog_text = "Recuperar a geração anterior na nuvem? O save deste aparelho permanecerá intacto."
+ add_child(confirm)
+ confirm.confirmed.connect(func():
+  confirm.queue_free()
+  cloud_recover())
+ confirm.canceled.connect(confirm.queue_free)
+ confirm.popup_centered()
+
+func cloud_recover():
+ if cloud_busy: return
+ cloud_busy = true
+ var result = await play_store.request_api("/api/cloud-save/recover",{"revision":int(cloud_record.get("revision",0))})
+ cloud_busy = false
+ if screen == "cloud":
+  cloud_view()
+  notify("Geração anterior recuperada na nuvem." if not result.is_empty() else "Recuperação recusada. Consulte a versão online novamente.")
 
 func cloud_confirm(upload: bool):
  if cloud_busy: return

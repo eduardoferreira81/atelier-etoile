@@ -10,13 +10,35 @@ export class CloudSave {
    digest TEXT NOT NULL, updated INTEGER NOT NULL);
    CREATE TABLE IF NOT EXISTS cloud_save_previous(
    account TEXT PRIMARY KEY, revision INTEGER NOT NULL, snapshot TEXT NOT NULL,
-   digest TEXT NOT NULL, updated INTEGER NOT NULL);`);
+   digest TEXT NOT NULL, updated INTEGER NOT NULL);
+  CREATE TABLE IF NOT EXISTS cloud_save_quarantine(
+   account TEXT NOT NULL, revision INTEGER NOT NULL, snapshot TEXT NOT NULL,
+   digest TEXT NOT NULL, updated INTEGER NOT NULL, PRIMARY KEY(account,revision));`);
  }
  read(account){
   const row=this.db.prepare('SELECT revision,snapshot,digest,updated FROM cloud_saves WHERE account=?').get(account);
   if(!row)return {revision:0};
-  if(digest(row.snapshot)!==row.digest)throw Error('Damaged cloud save');
+  if(digest(row.snapshot)!==row.digest)return {revision:row.revision,damaged:true,previousAvailable:!!this.previous(account)};
   return row;
+ }
+ previous(account){
+  const row=this.db.prepare('SELECT revision,snapshot,digest,updated FROM cloud_save_previous WHERE account=?').get(account);
+  return row&&digest(row.snapshot)===row.digest?row:null;
+ }
+ recover(account,revision,now=Date.now()){
+  if(!Number.isSafeInteger(revision)||revision<1)throw Error('Invalid revision');
+  return this.store.transaction(()=>{
+   const row=this.db.prepare('SELECT * FROM cloud_saves WHERE account=?').get(account);
+   if(!row||row.revision!==revision)return {conflict:true,revision:row?.revision||0};
+   const prev=this.previous(account);
+   if(!prev)throw Error('No valid previous generation');
+   // Keep the displaced generation even when it fails its checksum.
+   this.db.prepare('INSERT OR REPLACE INTO cloud_save_quarantine VALUES(?,?,?,?,?)')
+    .run(account,row.revision,row.snapshot,row.digest,row.updated);
+   this.db.prepare('UPDATE cloud_saves SET revision=?,snapshot=?,digest=?,updated=? WHERE account=?')
+    .run(revision+1,prev.snapshot,prev.digest,now,account);
+   return {revision:revision+1,digest:prev.digest,updated:now};
+  });
  }
  write(account,revision,snapshot,now=Date.now()){
   if(!Number.isSafeInteger(revision)||revision<0||typeof snapshot!=='string'||
@@ -24,6 +46,7 @@ export class CloudSave {
     !snapshot.startsWith('[storage]')||!snapshot.includes('sha256='))throw Error('Invalid snapshot');
   return this.store.transaction(()=>{
    const old=this.read(account);
+   if(old.damaged)throw Error('Recover damaged cloud save first');
    if(old.revision!==revision)return {conflict:true,revision:old.revision};
    if(old.revision){
     this.db.prepare('INSERT OR REPLACE INTO cloud_save_previous VALUES(?,?,?,?,?)')

@@ -18,3 +18,21 @@ test('private snapshots use revision checks and preserve previous generation',()
  assert.equal(store.wallet('a').balance,0);
  store.db.close();
 });
+test('recovery preserves damaged generation and rejects stale or foreign revisions',()=>{
+ const store=new Store(':memory:','x'.repeat(32),null);
+ store.provision('a');store.provision('b');
+ const cloud=new CloudSave(store),one='[storage]\nsha256="one"\n',two='[storage]\nsha256="two"\n';
+ cloud.write('a',0,one);cloud.write('a',1,two);
+ store.db.prepare('UPDATE cloud_saves SET snapshot=? WHERE account=?').run('broken','a');
+ assert.deepEqual(cloud.read('a'),{revision:2,damaged:true,previousAvailable:true});
+ assert.throws(()=>cloud.write('a',2,one));
+ assert.equal(cloud.recover('a',1).conflict,true);
+ assert.equal(cloud.recover('b',2).conflict,true);
+ assert.equal(cloud.recover('a',2).revision,3);
+ assert.equal(cloud.read('a').snapshot,one);
+ assert.equal(store.db.prepare('SELECT snapshot FROM cloud_save_quarantine WHERE account=?').get('a').snapshot,'broken');
+ store.db.prepare('UPDATE cloud_save_previous SET snapshot=? WHERE account=?').run('broken','a');
+ assert.throws(()=>cloud.recover('a',3));
+ assert.equal(cloud.read('a').revision,3);
+ store.db.close();
+});
