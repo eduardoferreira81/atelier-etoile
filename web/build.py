@@ -20,7 +20,7 @@ thumbs={}
 for f in sorted(Path('art/layers').rglob('*.png')):
  rel=str(f.relative_to('art/layers'))
  isbg=rel in ['palace.png','garden.png']
- assets[rel]=encode(f,'540x810' if not isbg else '640x960',not isbg)
+ assets[rel]=encode(f,'540x810>' if not isbg else '640x960>',not isbg)
  thumb=Path('art/thumbs')/rel.replace('/','_')
  if thumb.exists():thumbs[rel]=encode(thumb,None,True)
 template=Path('web/template.html').read_text()

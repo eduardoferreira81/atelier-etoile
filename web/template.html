@@ -19,7 +19,8 @@ function lookStage(look){
  let eq=look.map(id=>game.catalog[id]),bg=ASSETS[eq[4]?.file]||ASSETS['palace.png'];
  function sprite(i,cls=""){if(!i||!i.file||!ASSETS[i.file])return "";
   let cut=i.slice,clip=cut?'clip-path:inset('+Math.round(cut[0]*100)+'% 0 '+Math.round((1-cut[1])*100)+'% 0);':"";
-  return '<img alt="" class="'+cls+'" style="'+clip+'filter:hue-rotate('+Math.round(game.hue(i.id)*360)+'deg)" src="'+ASSETS[i.file]+'">';
+  let a=i.anchor,position=a?'left:'+a[0]*100+'%;top:'+a[1]*100+'%;width:'+a[2]*100+'%;height:'+a[3]*100+'%;object-fit:fill;':"";
+  return '<img alt="" class="'+(a?"":cls)+'" style="'+position+clip+'filter:hue-rotate('+Math.round(game.hue(i.id)*360)+'deg)" src="'+ASSETS[i.file]+'">';
  }
  let m=eq[9]?.makeup,cos="";
  if(m){let rgba=(c,a)=>"rgba("+c.map(n=>Math.round(n*255)).join(",")+","+a+")";

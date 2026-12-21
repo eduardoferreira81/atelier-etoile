@@ -64,3 +64,5 @@ O comando Voltar do Android e a tecla Escape retornam à tela anterior prevista 
 ## Composição visual
 
 Os corpete e saia de Rosas e Safira usam quatro ilustrações independentes com transparência. Os IDs anteriores foram mantidos. A composição sobre a base foi revisada em prévias rasterizadas a 512 × 768, incluindo os dois conjuntos e a sobreposição na cintura. A revisão local não substitui a inspeção no renderizador Android. Outras categorias ainda exigem revisão de encaixe e arte dedicada.
+
+O Colar de Rosas usa coordenadas normalizadas de encaixe. A prévia rasterizada confirma sua posição sobre o corpete. O renderizador web respeita as mesmas coordenadas.
