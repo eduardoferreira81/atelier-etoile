@@ -9,7 +9,7 @@
 <script>
 let loaded=AtelierSave.read(localStorage);
 let game=new Atelier(DATA,loaded.data||null);
-let view="world",cat=0,mission=-1,page=0,place="palace",favOnly=false,dyeId="lilac";
+let view="world",cat=0,mission=-1,page=0,place="palace",favOnly=false,dyeId="lilac",storyPage=0;
 const app=document.getElementById("app"), catNames=DATA.slots.map(s=>s.name);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function save(){if(!AtelierSave.write(localStorage,game.exportState()))msg("Não foi possível salvar. O progresso existente foi preservado.")}
@@ -78,7 +78,10 @@ function draw(){
   }
   h+=back();
  }else if(view==="mission"){
-  let m=DATA.missions[mission];h='<h2>'+esc(m.name)+'</h2><p>'+esc(m.text)+'</p><p>Peça exigida: '+esc(game.catalog[game.required(mission)]?.name||"Livre")+'</p><p>Entrada: 3 energia · Vitória: '+m.reward+' moedas</p>'+btn("Montar visual","go('dress')")+back();
+  let m=DATA.missions[mission];h='<h2>'+esc(m.name)+'</h2><p>'+esc(m.text)+'</p><p>Peça exigida: '+esc(game.catalog[game.required(mission)]?.name||"Livre")+'</p><p>Entrada: 3 energia · Vitória: '+m.reward+' moedas</p>'+btn("Ler história","openStory()")+btn("Montar visual","go('dress')")+back();
+ }else if(view==="story"){
+  let m=DATA.missions[mission],lines=m.dialogue||[],line=lines[storyPage];
+  h='<h2>'+esc(m.name)+'</h2><div class="notice"><strong>'+esc(line.speaker)+'</strong><p>'+esc(line.text)+'</p></div><div class="bar">'+btn("Anterior","storyStep(-1)")+'<small>'+(storyPage+1)+' / '+lines.length+'</small>'+btn("Próxima","storyStep(1)")+'</div>'+btn("Voltar à prova","go('mission')")+btn("Montar visual","go('dress')");
  }else if(view==="dress"){
   h='<h2>Provador</h2>'+lookStage(game.s.equipped);
   h+='<div class="tabs">'+catNames.map((n,i)=>btn(n,"category("+i+")",i===cat?"selected":"")).join("")+'</div>';
@@ -146,6 +149,8 @@ function deleteLook(i){if(confirm("Excluir este visual salvo?")){game.deleteLook
 function chooseDye(id){dyeId=id;render()}
 function activateDye(n){game.activateDye(dyeId,n);save();render()}
 function applyDye(n){if((game.s.dyes[dyeId]||[]).includes(n)){activateDye(n);return}if(confirm("Usar 15 moedas para liberar esta cor?")){let ok=game.dye(dyeId,n);save();render();msg(ok?"Cor liberada.":"Moedas insuficientes.")}}
+function openStory(){storyPage=0;go("story")}
+function storyStep(n){let count=DATA.missions[mission].dialogue.length;storyPage=Math.max(0,Math.min(count-1,storyPage+n));render()}
 function category(i){cat=i;page=0;render()}
 function turn(n){let count=DATA.catalog.filter(i=>i.cat===cat&&game.s.owned.includes(i.id)&&(!favOnly||game.s.favorites.includes(i.id))).length;page=Math.max(0,Math.min(Math.ceil(count/3)-1,page+n));render()}
 function equip(id){game.equip(id);save();render()}

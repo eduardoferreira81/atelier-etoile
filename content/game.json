@@ -1200,12 +1200,12 @@
       "flowers": 0,
       "dialogue": [
         {
-          "speaker": "Curadora",
-          "text": "Bem-vinda a Lúmen. O salão abre suas portas para novas estilistas."
+          "speaker": "Celeste",
+          "text": "Lina, bem-vinda ao salão. Este convite abriu a porta, mas será sua criação que contará a primeira história."
         },
         {
-          "speaker": "Curadora",
-          "text": "Escolha seu visual no provador e apresente sua primeira criação ao salão."
+          "speaker": "Lina",
+          "text": "Vou começar pelas rosas. Quero que a recepção pareça um abraço."
         }
       ]
     },
@@ -1223,7 +1223,17 @@
       ],
       "reward": 45,
       "fabric": 1,
-      "flowers": 1
+      "flowers": 1,
+      "dialogue": [
+        {
+          "speaker": "Celeste",
+          "text": "As janelas serão abertas quando a primeira estrela aparecer. Precisamos de um brilho que acompanhe o céu."
+        },
+        {
+          "speaker": "Lina",
+          "text": "O azul safira vai ganhar vida sob essas luzes."
+        }
+      ]
     },
     {
       "name": "O jardim secreto",
@@ -1239,7 +1249,17 @@
       ],
       "reward": 55,
       "fabric": 2,
-      "flowers": 1
+      "flowers": 1,
+      "dialogue": [
+        {
+          "speaker": "Amélia",
+          "text": "Trouxe sementes para o salão. Antes de plantá-las, quero ver como nossas flores ficariam em seda."
+        },
+        {
+          "speaker": "Lina",
+          "text": "Vou criar o vestido na oficina e levar o jardim até a passarela."
+        }
+      ]
     },
     {
       "name": "A coroa de rosas",
@@ -1255,7 +1275,17 @@
       ],
       "reward": 50,
       "fabric": 1,
-      "flowers": 2
+      "flowers": 2,
+      "dialogue": [
+        {
+          "speaker": "Amélia",
+          "text": "A primavera chegou cedo. Uma coroa de rosas pode marcar a abertura do jardim."
+        },
+        {
+          "speaker": "Lina",
+          "text": "Prepararei a coroa com cuidado. As flores de hoje merecem ficar na memória."
+        }
+      ]
     },
     {
       "name": "A grande passarela",
@@ -1271,7 +1301,17 @@
       ],
       "reward": 70,
       "fabric": 2,
-      "flowers": 2
+      "flowers": 2,
+      "dialogue": [
+        {
+          "speaker": "Celeste",
+          "text": "Os jovens da cidade desenharam esta passarela. Querem ver as ruas ao lado do Jardim Lunar."
+        },
+        {
+          "speaker": "Lina",
+          "text": "Vou trazer movimento ao visual e deixar os cabelos escuros conduzirem o olhar."
+        }
+      ]
     },
     {
       "name": "A noite de ônix",
@@ -1287,7 +1327,17 @@
       ],
       "reward": 80,
       "fabric": 2,
-      "flowers": 2
+      "flowers": 2,
+      "dialogue": [
+        {
+          "speaker": "Celeste",
+          "text": "Esta noite apagaremos as luzes do salão. A coleção deve revelar seus detalhes aos poucos."
+        },
+        {
+          "speaker": "Lina",
+          "text": "O veludo de ônix vai guardar o brilho até o último passo."
+        }
+      ]
     },
     {
       "name": "Órbita em desfile",
@@ -1303,7 +1353,17 @@
       ],
       "reward": 90,
       "fabric": 2,
-      "flowers": 2
+      "flowers": 2,
+      "dialogue": [
+        {
+          "speaker": "Tao",
+          "text": "Instalamos pequenos pontos de luz na passarela. Cada um responde ao movimento de quem passa."
+        },
+        {
+          "speaker": "Lina",
+          "text": "Então vou escolher uma composição que pareça viajar em órbita."
+        }
+      ]
     },
     {
       "name": "Festival da neve",
@@ -1319,7 +1379,17 @@
       ],
       "reward": 100,
       "fabric": 2,
-      "flowers": 2
+      "flowers": 2,
+      "dialogue": [
+        {
+          "speaker": "Amélia",
+          "text": "A neve cobriu os caminhos do jardim. Ainda podemos abrir o festival sob os arcos."
+        },
+        {
+          "speaker": "Lina",
+          "text": "Tecidos claros vão acompanhar o branco das árvores."
+        }
+      ]
     },
     {
       "name": "Circuito esportivo",
@@ -1335,7 +1405,17 @@
       ],
       "reward": 110,
       "fabric": 2,
-      "flowers": 2
+      "flowers": 2,
+      "dialogue": [
+        {
+          "speaker": "Celeste",
+          "text": "Hoje a praça recebe os atletas da cidade. A roupa precisa celebrar o movimento."
+        },
+        {
+          "speaker": "Lina",
+          "text": "Vou procurar uma silhueta leve, com cor suficiente para destacar cada passo."
+        }
+      ]
     },
     {
       "name": "Pétalas de Jade",
@@ -1351,7 +1431,17 @@
       ],
       "reward": 120,
       "fabric": 2,
-      "flowers": 2
+      "flowers": 2,
+      "dialogue": [
+        {
+          "speaker": "Mei",
+          "text": "Guardei uma amostra da seda histórica de Jade. Seus bordados contam a passagem das estações."
+        },
+        {
+          "speaker": "Lina",
+          "text": "Vou fechar a jornada com uma composição carmesim à altura dessa história."
+        }
+      ]
     },
     {
       "name": "O convite das rosas",
@@ -1367,7 +1457,17 @@
       ],
       "reward": 110,
       "fabric": 2,
-      "flowers": 2
+      "flowers": 2,
+      "dialogue": [
+        {
+          "speaker": "Amélia",
+          "text": "A estufa está pronta para receber visitantes. Deixei uma rosa sobre a mesa para você."
+        },
+        {
+          "speaker": "Lina",
+          "text": "Vou escolher um visual delicado para abrir as portas com você."
+        }
+      ]
     },
     {
       "name": "Pétalas ao amanhecer",
@@ -1383,7 +1483,17 @@
       ],
       "reward": 115,
       "fabric": 2,
-      "flowers": 2
+      "flowers": 2,
+      "dialogue": [
+        {
+          "speaker": "Amélia",
+          "text": "Antes do sol nascer, as pétalas parecem guardar a própria luz. Vamos começar o desfile agora?"
+        },
+        {
+          "speaker": "Lina",
+          "text": "Quero que o verde e as flores conduzam o olhar até o fim da estufa."
+        }
+      ]
     },
     {
       "name": "Baile da estufa",
@@ -1399,7 +1509,17 @@
       ],
       "reward": 120,
       "fabric": 2,
-      "flowers": 2
+      "flowers": 2,
+      "dialogue": [
+        {
+          "speaker": "Celeste",
+          "text": "A festa da estufa terá reflexos em cada vidro. A composição precisa conversar com eles."
+        },
+        {
+          "speaker": "Lina",
+          "text": "Vou acrescentar um detalhe luminoso sem perder a delicadeza das flores."
+        }
+      ]
     },
     {
       "name": "A ponte de jade",
@@ -1415,7 +1535,17 @@
       ],
       "reward": 125,
       "fabric": 2,
-      "flowers": 2
+      "flowers": 2,
+      "dialogue": [
+        {
+          "speaker": "Mei",
+          "text": "Esta ponte liga os teares ao salão de Jade. Cada arco repete um desenho antigo."
+        },
+        {
+          "speaker": "Lina",
+          "text": "Vou procurar uma composição que respeite esses bordados históricos."
+        }
+      ]
     },
     {
       "name": "Seda ao vento",
@@ -1431,7 +1561,17 @@
       ],
       "reward": 130,
       "fabric": 2,
-      "flowers": 2
+      "flowers": 2,
+      "dialogue": [
+        {
+          "speaker": "Mei",
+          "text": "Ouça os teares do vale. O ritmo muda quando o vento atravessa as janelas."
+        },
+        {
+          "speaker": "Lina",
+          "text": "Escolherei a seda e deixarei a peça contar essa passagem."
+        }
+      ]
     },
     {
       "name": "Festival das lanternas",
@@ -1447,7 +1587,17 @@
       ],
       "reward": 135,
       "fabric": 2,
-      "flowers": 2
+      "flowers": 2,
+      "dialogue": [
+        {
+          "speaker": "Tao",
+          "text": "As lanternas estão acesas. Reuni os estilistas para a última apresentação da noite."
+        },
+        {
+          "speaker": "Lina",
+          "text": "Agora cada região trouxe uma lembrança. Vamos reuni-las na passarela."
+        }
+      ]
     }
   ],
   "REQUIRED": [

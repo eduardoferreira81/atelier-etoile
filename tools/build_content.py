@@ -18,6 +18,9 @@ def validate(d):
   if i['file']: check((ROOT/'art/layers'/i['file']).is_file(),f'{id}: missing asset {i["file"]}')
   if 'slice' in i:
    a,b=i['slice'];check(0<=a<b<=1,f'{id}: invalid slice')
+  if 'anchor' in i:
+   a=i['anchor']
+   check(len(a)==4 and all(isinstance(v,(int,float)) for v in a) and 0<=a[0]<1 and 0<=a[1]<1 and 0<a[2]<=1-a[0] and 0<a[3]<=1-a[1],f'{id}: invalid anchor')
   check(i.get('price',0)>=0,f'{id}: negative price')
   if i.get('source')=='event':check(i.get('eventId') in d.get('EVENTS',{}),f'{id}: unknown event')
  for c,s in enumerate(slots):
@@ -28,6 +31,8 @@ def validate(d):
  check(len(mids)==len(missions) and len(mids)==len(set(mids)),'Mission IDs must be unique and aligned')
  for n,m in enumerate(missions):
   id=mids[n]; target=m.get('target',[])
+  dialogue=m.get('dialogue',[])
+  check(len(dialogue)>=2 and all(isinstance(x.get('speaker'),str) and x['speaker'].strip() and isinstance(x.get('text'),str) and x['text'].strip() for x in dialogue),f'{id}: invalid dialogue')
   if 'style_targets' not in m:
    check(len(target)==6 and all(x in items and items[x]['cat']==c for c,x in enumerate(target)),f'{id}: invalid legacy target')
   else:

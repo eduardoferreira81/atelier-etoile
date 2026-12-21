@@ -30,3 +30,9 @@ for(let s of ["visit('rosalia')","go('regionalShop')","visit('jade')","go('world
 assert(run("new Atelier(DATA).arena(0).includes('selos')"));
 assert(run("game.s.gems=100; game.specialBuy('aurora_gem','gems') && !game.specialBuy('aurora_gem','gems')"));
 for(let v of ["economy","arena","special","quests"]){run("go('"+v+"')");assert(!elements.app.innerHTML.includes("undefined"))}
+
+run("selectMission(0); openStory(); storyStep(1)");
+assert(elements.app.innerHTML.includes("Lina"));
+run("storyStep(100)");assert(run("storyPage===DATA.missions[0].dialogue.length-1"));
+assert(run("DATA.missions.every(m=>m.dialogue.length>=2)"));
+console.log('Story navigation passed');
