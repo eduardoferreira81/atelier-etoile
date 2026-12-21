@@ -60,3 +60,7 @@ O proxy HTTPS deve aplicar limites por cliente e proteção contra criação abu
 A restauração online explícita pode recuperar um aparelho com as duas gerações locais corrompidas. Os arquivos danificados são arquivados antes da substituição. Versões futuras continuam bloqueadas. A restauração é recusada se o estado em memória ou os arquivos mudarem durante a consulta.
 
 O comando Voltar do Android e a tecla Escape retornam à tela anterior prevista para cada fluxo. A saída na tela inicial exige confirmação. `tests/navigation_test.gd` cobre os principais caminhos locais.
+
+## Composição visual
+
+Os corpete e saia de Rosas e Safira usam quatro ilustrações independentes com transparência. Os IDs anteriores foram mantidos. A composição sobre a base foi revisada em prévias rasterizadas a 512 × 768, incluindo os dois conjuntos e a sobreposição na cintura. A revisão local não substitui a inspeção no renderizador Android. Outras categorias ainda exigem revisão de encaixe e arte dedicada.

@@ -1007,62 +1007,46 @@
       "id": "top_rose",
       "name": "Corpete Rosas",
       "cat": 6,
-      "file": "dress_rose.png",
+      "file": "bodice_rose.png",
       "source": "starter",
       "price": 0,
       "tags": [
         "romântico"
-      ],
-      "slice": [
-        0.12,
-        0.34
       ]
     },
     {
       "id": "bottom_rose",
       "name": "Saia Rosas",
       "cat": 7,
-      "file": "dress_rose.png",
+      "file": "skirt_rose.png",
       "source": "starter",
       "price": 0,
       "tags": [
         "romântico"
-      ],
-      "slice": [
-        0.33,
-        1
       ]
     },
     {
       "id": "top_sapphire",
       "name": "Corpete Safira",
       "cat": 6,
-      "file": "dress_sapphire.png",
+      "file": "bodice_sapphire.png",
       "source": "shop",
       "price": 45,
       "tags": [
         "celestial",
         "formal"
-      ],
-      "slice": [
-        0.12,
-        0.34
       ]
     },
     {
       "id": "bottom_sapphire",
       "name": "Saia Safira",
       "cat": 7,
-      "file": "dress_sapphire.png",
+      "file": "skirt_sapphire.png",
       "source": "shop",
       "price": 45,
       "tags": [
         "celestial",
         "formal"
-      ],
-      "slice": [
-        0.33,
-        1
       ]
     },
     {
