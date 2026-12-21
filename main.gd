@@ -920,10 +920,14 @@ func cloud_view():
   else:
    var revision = int(record.get("revision",0))
    label_at("Versão online · %d" % revision,Vector2(30,150),Vector2(660,70),24,Color("#ffe1a0"))
-   var desc = label_at("Envios e restaurações exigem sua confirmação. Uma cópia anterior é preservada.",Vector2(30,225),Vector2(660,110),21)
+   var desc = label_at("Local · %d moedas · %d peças · %d provas" % [state.coins,state.owned.size(),state.cleared.size()],Vector2(30,225),Vector2(660,60),20)
    desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-   button("Enviar progresso deste aparelho",Vector2(30,370),Vector2(660,75),func(): cloud_confirm(true))
-   button("Restaurar cópia online",Vector2(30,460),Vector2(660,75),func(): cloud_confirm(false)).disabled = revision == 0
+   var summary = CloudTransfer.preview_snapshot(str(record.get("snapshot","")),str(record.get("digest","")))
+   if not summary.is_empty():
+    label_at("Online · %d moedas · %d peças · %d provas" % [summary.coins,summary.items,summary.missions],Vector2(30,285),Vector2(660,60),20)
+   label_at("Escolha qual progresso preservar. A geração anterior fica guardada.",Vector2(30,350),Vector2(660,90),20).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+   button("Enviar progresso deste aparelho",Vector2(30,465),Vector2(660,75),func(): cloud_confirm(true))
+   button("Restaurar cópia online",Vector2(30,555),Vector2(660,75),func(): cloud_confirm(false)).disabled = revision == 0
  button("Economia",Vector2(30,1170),Vector2(660,66),economy_view)
 
 func cloud_recover_confirm():
@@ -944,7 +948,7 @@ func cloud_recover():
  cloud_busy = false
  if screen == "cloud":
   cloud_view()
-  notify("Geração anterior recuperada na nuvem." if not result.is_empty() else "Recuperação recusada. Consulte a versão online novamente.")
+  notify("Geração anterior recuperada na nuvem." if not result.is_empty() and not result.get("conflict",false) else "Recuperação recusada. Consulte a versão online novamente.")
 
 func cloud_confirm(upload: bool):
  if cloud_busy: return
@@ -966,7 +970,13 @@ func cloud_transfer(upload: bool):
    var local = CloudTransfer.snapshot()
    if not local.is_empty():
     var response = await play_store.request_api("/api/cloud-save",{"revision":int(cloud_record.get("revision",0)),"snapshot":local.snapshot})
-    ok = not response.is_empty()
+    ok = not response.is_empty() and not response.get("conflict",false)
+    if response.get("conflict",false):
+     cloud_busy = false
+     if screen == "cloud":
+      cloud_view()
+      notify("Outro aparelho alterou a cópia online. Compare as versões antes de escolher novamente.")
+     return
  else:
   var before = state.to_config().encode_to_text().sha256_text()
   var fingerprint = CloudTransfer.local_fingerprint()

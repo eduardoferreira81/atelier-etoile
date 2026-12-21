@@ -19,6 +19,9 @@ func run():
  assert(source.save(SOURCE)==OK)
  var snapshot = Transfer.snapshot(SOURCE)
  assert(not snapshot.is_empty() and snapshot.snapshot.begins_with("[storage]"))
+ var summary = Transfer.preview_snapshot(snapshot.snapshot,snapshot.digest)
+ assert(summary.coins == 781)
+ assert(Transfer.preview_snapshot(snapshot.snapshot,"invalid").is_empty())
  var target = State.new()
  target.coins = 123
  assert(target.save(TARGET)==OK)

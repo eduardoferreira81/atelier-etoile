@@ -54,7 +54,8 @@ func request_api(path: String, body: Variant = null) -> Dictionary:
   return {}
  var response = await http.request_completed
  http.queue_free()
- if response[0] != HTTPRequest.RESULT_SUCCESS or response[1] != 200: return {}
+ if response[0] != HTTPRequest.RESULT_SUCCESS: return {}
+ if response[1] != 200 and not (response[1] == 409 and path.begins_with("/api/cloud-save")): return {}
  var data = JSON.parse_string(response[3].get_string_from_utf8())
  return data if data is Dictionary else {}
 
