@@ -12,12 +12,39 @@ export class Store {
   CREATE TABLE IF NOT EXISTS inventory(account TEXT NOT NULL, item TEXT NOT NULL, PRIMARY KEY(account,item));
   CREATE TABLE IF NOT EXISTS voided_purchases(token_hash TEXT PRIMARY KEY, observed INTEGER NOT NULL);
   CREATE TABLE IF NOT EXISTS account_debt(account TEXT PRIMARY KEY, amount INTEGER NOT NULL CHECK(amount>=0));
-  CREATE TABLE IF NOT EXISTS reconciliation_state(key TEXT PRIMARY KEY, value INTEGER NOT NULL);`);
+  CREATE TABLE IF NOT EXISTS reconciliation_state(key TEXT PRIMARY KEY, value INTEGER NOT NULL);
+  CREATE TABLE IF NOT EXISTS account_recovery(account TEXT PRIMARY KEY, code_hash TEXT UNIQUE NOT NULL);`);
  }
  provision(id){
   if(!/^[a-zA-Z0-9_-]{1,64}$/.test(id))throw Error('Invalid account');
   const token=randomBytes(32).toString('base64url');
   this.db.prepare('INSERT INTO accounts(id,auth_hash) VALUES(?,?)').run(id,hash(token));return token;
+ }
+ register(){
+  return this.transaction(()=>{
+   const id='player_'+randomBytes(16).toString('hex');
+   const token=this.provision(id),recovery=randomBytes(32).toString('base64url');
+   this.db.prepare('INSERT INTO account_recovery VALUES(?,?)').run(id,hash(recovery));
+   return {id,token,recovery};
+  });
+ }
+ recoveryCode(id){
+  return this.transaction(()=>{
+   if(!this.db.prepare('SELECT 1 FROM accounts WHERE id=?').get(id))throw Error('Unknown account');
+   const recovery=randomBytes(32).toString('base64url');
+   this.db.prepare('INSERT INTO account_recovery VALUES(?,?) ON CONFLICT(account) DO UPDATE SET code_hash=excluded.code_hash').run(id,hash(recovery));
+   return recovery;
+  });
+ }
+ recoverAccount(code){
+  if(typeof code!=='string'||code.length!==43)throw Error('Invalid recovery');
+  return this.transaction(()=>{
+   const row=this.db.prepare('SELECT account FROM account_recovery WHERE code_hash=?').get(hash(code));
+   if(!row)throw Error('Invalid recovery');
+   const token=this.rotate(row.account),recovery=randomBytes(32).toString('base64url');
+   this.db.prepare('UPDATE account_recovery SET code_hash=? WHERE account=?').run(hash(recovery),row.account);
+   return {id:row.account,token,recovery};
+  });
  }
  rotate(id){
   const token=randomBytes(32).toString('base64url');

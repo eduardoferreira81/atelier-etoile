@@ -17,7 +17,7 @@ O Festival das Pétalas abre por cinco dias a cada semana, conforme a configura�
 | Área | Verificação pendente |
 | --- | --- |
 | Dados | Testar migração e restauração entre dois aparelhos reais com a mesma assinatura |
-| Contas | Cadastro público, recuperação verificada, privacidade e revogação de sessões |
+| Contas | Validar cadastro e recuperação em HTTPS, privacidade e proteção contra abuso |
 | Compras | Google Play em faixa interna, validação real de estornos e suporte |
 | Visual | Revisão de encaixes, acessibilidade, telas pequenas e desempenho em aparelhos |
 | Competição | Moderação e prevenção de contas múltiplas |
@@ -46,3 +46,10 @@ Os testes do servidor verificam bloqueios, recursos, isolamento entre contas e e
 
 
 A arena usa limites diários UTC e energia do servidor. A campanha concede pétalas na primeira vitória e diamantes gratuitos a cada três primeiras vitórias. Esses diamantes são separados da carteira Google Play. Os projetos são desbloqueados com selos antes da fabricação. A disponibilidade dos eventos é calculada no servidor.
+
+
+## Contas e recuperação
+
+O servidor habilita cadastro e recuperação por código somente com `ATELIER_PUBLIC_ACCOUNTS=1`. A conta recebe um identificador aleatório e um código de recuperação exibido uma vez. O jogador deve guardá-lo em local seguro. A recuperação invalida a credencial e o código anteriores e emite novos, preservando saldos e inventário. O servidor armazena apenas hashes das credenciais e códigos.
+
+O proxy HTTPS deve aplicar limites por cliente e proteção contra criação abusiva de contas. O limite interno usa o endereço da conexão, que pode ser o mesmo para todos os clientes atrás do proxy. Para uma conta administrada sem código, um operador que verificou a identidade pode usar `node server/index.mjs recovery-code ID_DA_CONTA` em ambiente protegido. O código é secreto. O cadastro público permanece desativado por padrão.

@@ -8,18 +8,32 @@ import {chmodSync} from 'node:fs';
 process.umask(0o077);
 const path=process.env.ATELIER_DB||'atelier.sqlite';
 const command=process.argv[2];
-const google=['provision','rotate'].includes(command)?null:googlePublisher({email:process.env.GOOGLE_SERVICE_EMAIL,privateKey:process.env.GOOGLE_PRIVATE_KEY?.replace(/\\n/g,'\n'),packageName:process.env.GOOGLE_PACKAGE_NAME||'org.atelieretoile.dressup'});
+const google=['provision','rotate','recovery-code'].includes(command)?null:googlePublisher({email:process.env.GOOGLE_SERVICE_EMAIL,privateKey:process.env.GOOGLE_PRIVATE_KEY?.replace(/\\n/g,'\n'),packageName:process.env.GOOGLE_PACKAGE_NAME||'org.atelieretoile.dressup'});
 const store=new Store(path,process.env.ACCOUNT_SECRET,google);
 try{chmodSync(path,0o600)}catch{}
 if(command==='provision'){console.log(store.provision(process.argv[3]));process.exit(0)}
 if(command==='rotate'){console.log(store.rotate(process.argv[3]));process.exit(0)}
+if(command==='recovery-code'){console.log(store.recoveryCode(process.argv[3]));process.exit(0)}
 const campaign=new Campaign(store);
 const competition=new Competition(store,campaign);
 const cloud=new CloudSave(store);
 const attempts=new Map();
+const publicAttempts=new Map();
 const server=createServer(async(req,res)=>{
  const send=(code,obj)=>{res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(obj))};
  try{
+  if(req.method==='POST'&&['/api/account/register','/api/account/recover'].includes(req.url)){
+   if(process.env.ATELIER_PUBLIC_ACCOUNTS!=='1')return send(404,{error:'Unavailable'});
+   // The reverse proxy must enforce per-client limits as well. Never trust forwarded headers here.
+   const key=req.socket.remoteAddress||'unknown',now=Date.now();
+   const a=publicAttempts.get(key)||{start:now,n:0};
+   if(now-a.start>60000){a.start=now;a.n=0}a.n++;publicAttempts.set(key,a);
+   if(a.n>20)return send(429,{error:'Rate limited'});
+   let body='';
+   for await(const chunk of req){body+=chunk;if(Buffer.byteLength(body)>1024)return send(413,{error:'Too large'})}
+   const j=JSON.parse(body||'{}');
+   return send(200,req.url.endsWith('/register')?store.register():store.recoverAccount(j.recovery));
+  }
   const id=store.account((req.headers.authorization||'').replace(/^Bearer /,''));
   if(!id)return send(401,{error:'Unauthorized'});
   const now=Date.now(),a=attempts.get(id)||{start:now,n:0};
@@ -73,5 +87,5 @@ if(process.env.GOOGLE_SERVICE_EMAIL&&process.env.GOOGLE_PRIVATE_KEY){
  void reconcile();
  setInterval(()=>void reconcile(),3600000).unref();
 }
-setInterval(()=>{void drain();if(attempts.size>10000)attempts.clear()},60000).unref();
+setInterval(()=>{void drain();if(attempts.size>10000)attempts.clear();if(publicAttempts.size>10000)publicAttempts.clear()},60000).unref();
 server.listen(Number(process.env.PORT||8080),'127.0.0.1');

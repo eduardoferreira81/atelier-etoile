@@ -45,9 +45,27 @@ func request_api(path: String, body: Variant = null) -> Dictionary:
  if endpoint.is_empty() or token.is_empty(): return {}
  var http = HTTPRequest.new()
  http.timeout = 25
+ http.max_redirects = 0
  add_child(http)
  var headers = PackedStringArray(["Authorization: Bearer "+token,"Content-Type: application/json"])
  var err = http.request(endpoint+path,headers,HTTPClient.METHOD_GET if body == null else HTTPClient.METHOD_POST,"" if body == null else JSON.stringify(body))
+ if err != OK:
+  http.queue_free()
+  return {}
+ var response = await http.request_completed
+ http.queue_free()
+ if response[0] != HTTPRequest.RESULT_SUCCESS or response[1] != 200: return {}
+ var data = JSON.parse_string(response[3].get_string_from_utf8())
+ return data if data is Dictionary else {}
+
+func account_request(url: String, recovery: String = "") -> Dictionary:
+ if not url.begins_with("https://"): return {}
+ var http = HTTPRequest.new()
+ http.timeout = 25
+ http.max_redirects = 0
+ add_child(http)
+ var path = "/api/account/register" if recovery.is_empty() else "/api/account/recover"
+ var err = http.request(url.trim_suffix("/")+path,PackedStringArray(["Content-Type: application/json"]),HTTPClient.METHOD_POST,JSON.stringify({"recovery":recovery}))
  if err != OK:
   http.queue_free()
   return {}

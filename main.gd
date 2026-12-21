@@ -25,6 +25,7 @@ var competition_entry: Dictionary = {}
 var story_page = 0
 var cloud_record: Dictionary = {}
 var cloud_busy = false
+var account_busy = false
 var matte: ShaderMaterial
 
 func _ready():
@@ -674,7 +675,48 @@ func connect_online():
   var key = credential.text.strip_edges()
   await play_store.configure(address,key)
   if not play_store.wallet.is_empty(): online_view())
+ button("Criar conta",Vector2(30,450),Vector2(660,70),func(): account_setup(url.text.strip_edges(),false))
+ button("Recuperar conta",Vector2(30,530),Vector2(660,70),func(): account_setup(url.text.strip_edges(),true))
  button("Voltar",Vector2(30,1170),Vector2(660,66),economy_view)
+
+func account_setup(url: String, recovering: bool):
+ if not url.begins_with("https://"):
+  notify("Informe a URL HTTPS do servidor.")
+  return
+ begin_view("account_setup","RECUPERAR CONTA" if recovering else "CRIAR CONTA","Conta online")
+ var code = LineEdit.new()
+ code.secret = true
+ code.placeholder_text = "Código de recuperação"
+ put(code,Vector2(30,180),Vector2(660,70))
+ code.visible = recovering
+ if not recovering:
+  label_at("Guarde o código de recuperação em local seguro após criar a conta.",Vector2(30,180),Vector2(660,110),22).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+ var submit = button("Recuperar" if recovering else "Criar conta",Vector2(30,330),Vector2(660,70),func():
+  if recovering and code.text.strip_edges().is_empty():
+   notify("Informe o código de recuperação.")
+   return
+  if account_busy: return
+  account_busy = true
+  var result = await play_store.account_request(url,code.text.strip_edges() if recovering else "")
+  account_busy = false
+  if result.is_empty():
+   if screen == "account_setup": notify("Operação indisponível ou código inválido.")
+   return
+  account_recovery_display(str(result.recovery))
+  await play_store.configure(url,str(result.token)))
+ button("Voltar",Vector2(30,1170),Vector2(660,66),connect_online)
+
+func account_recovery_display(recovery: String):
+ begin_view("account_code","CÓDIGO DE RECUPERAÇÃO","Guarde este código em local seguro")
+ var field = LineEdit.new()
+ field.text = recovery
+ field.editable = false
+ put(field,Vector2(30,220),Vector2(660,70))
+ label_at("O código anterior deixa de funcionar após a recuperação.",Vector2(30,310),Vector2(660,95),20).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+ button("Copiar código",Vector2(30,430),Vector2(660,70),func():
+  DisplayServer.clipboard_set(recovery)
+  notify("Código copiado."))
+ button("Continuar",Vector2(30,1170),Vector2(660,66),online_view)
 
 func online_view():
  begin_view("online","LOJA ONLINE","Compras verificadas pelo servidor")

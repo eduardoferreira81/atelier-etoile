@@ -50,3 +50,17 @@ test('refund reconciliation is idempotent and accounts for spent credit',async()
  assert.equal(s.db.prepare('SELECT amount FROM account_debt WHERE account=?').get('alice').amount,0);
  s.db.close();
 });
+test('recovery rotates credentials and recovery codes without changing balances',async()=>{
+ const s=new Store(':memory:','x'.repeat(32),{verify:async()=>({purchaseState:0})});
+ const a=s.register();
+ assert.equal(s.account(a.token),a.id);
+ s.db.prepare('UPDATE accounts SET balance=123 WHERE id=?').run(a.id);
+ const b=s.recoverAccount(a.recovery);
+ assert.equal(b.id,a.id);assert.equal(s.account(a.token),null);
+ assert.equal(s.account(b.token),a.id);assert.equal(s.wallet(a.id).balance,123);
+ assert.throws(()=>s.recoverAccount(a.recovery));
+ assert.throws(()=>s.recoverAccount('invalid'));
+ const code=s.recoveryCode(a.id);assert.throws(()=>s.recoverAccount(b.recovery));
+ assert.equal(s.recoverAccount(code).id,a.id);
+ s.db.close();
+});
