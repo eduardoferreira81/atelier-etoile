@@ -73,3 +73,22 @@ test('reports and audited moderation prevent hidden votes and ranking',()=>{
  assert.equal(s.db.prepare('SELECT COUNT(*) AS n FROM competition_moderation_log').get().n,2);
  s.db.close();
 });
+test('custom makeup is validated and preserved in voting and historical results',()=>{
+ const s=new Store(':memory:','x'.repeat(32),null);
+ for(const id of ['a','b'])s.provision(id);
+ const c=new Competition(s),start=Date.UTC(2026,0,5),vote=start+4*86400000;
+ const customLook=[...look];customLook[9]='makeup_coral';
+ // Simulate a verified online purchase.
+ s.db.prepare('INSERT INTO inventory VALUES(?,?)').run('a','makeup_coral');
+ const makeup={lip:[1,0.2,0.3],eye:[0.2,0.4,1],strength:0.75};
+ assert.throws(()=>c.submit('a',customLook,start,{...makeup,strength:2}));
+ assert.throws(()=>c.submit('a',customLook,start,{...makeup,eye:[0,1]}));
+ assert.throws(()=>c.submit('b',customLook,start,makeup));
+ assert.throws(()=>c.submit('b',look,start,makeup));
+ c.submit('a',customLook,start,makeup);
+ assert.deepEqual(c.view('b',vote).entries[0].makeup,makeup);
+ assert.deepEqual(c.results('a',start+7*86400000)[0].entries[0].makeup,makeup);
+ c.submit('a',customLook,start,null);
+ assert.equal(c.view('b',vote).entries[0].makeup,null);
+ s.db.close();
+});

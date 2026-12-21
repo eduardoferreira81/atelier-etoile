@@ -17,7 +17,9 @@ export class Campaign {
     daily INTEGER NOT NULL DEFAULT -1);
    CREATE TABLE IF NOT EXISTS campaign_blueprints(account TEXT NOT NULL,item TEXT NOT NULL,PRIMARY KEY(account,item));
    CREATE TABLE IF NOT EXISTS campaign_event_wins(account TEXT NOT NULL,event TEXT NOT NULL,cycle INTEGER NOT NULL,mission TEXT NOT NULL,PRIMARY KEY(account,event,cycle,mission));
-   CREATE TABLE IF NOT EXISTS campaign_event_claims(account TEXT NOT NULL,event TEXT NOT NULL,cycle INTEGER NOT NULL,PRIMARY KEY(account,event,cycle));`);
+   CREATE TABLE IF NOT EXISTS campaign_event_claims(account TEXT NOT NULL,event TEXT NOT NULL,cycle INTEGER NOT NULL,PRIMARY KEY(account,event,cycle));
+   CREATE TABLE IF NOT EXISTS campaign_dyes(account TEXT NOT NULL,item TEXT NOT NULL,color INTEGER NOT NULL,PRIMARY KEY(account,item,color));
+   CREATE TABLE IF NOT EXISTS campaign_active_dyes(account TEXT NOT NULL,item TEXT NOT NULL,color INTEGER NOT NULL,PRIMARY KEY(account,item));`);
  }
  ensure(id,now){
   this.db.prepare('INSERT OR IGNORE INTO campaign_state(account,energy_time) VALUES(?,?)').run(id,now);
@@ -50,7 +52,10 @@ export class Campaign {
   const events=Object.fromEntries(Object.entries(data.EVENTS).map(([key,e])=>{
    const t=Math.floor(now/1000);return [key,t>=e.epoch&&(t-e.epoch)%e.period<e.duration];
   }));
-  return {coins:s.coins,fabric:s.fabric,flowers:s.flowers,energy,owned,cleared,blueprints,
+  const dyes={},activeDyes={};
+  for(const row of this.db.prepare('SELECT item,color FROM campaign_dyes WHERE account=?').all(id))(dyes[row.item]??=[]).push(row.color);
+  for(const row of this.db.prepare('SELECT item,color FROM campaign_active_dyes WHERE account=?').all(id))activeDyes[row.item]=row.color;
+  return {coins:s.coins,fabric:s.fabric,flowers:s.flowers,energy,owned,cleared,blueprints,dyes,activeDyes,
    gems:r.gems,seals:r.seals,ribbons:r.ribbons,petals:r.petals,
    arenaRemaining:Math.max(0,data.ECONOMY.arena_limit-(r.arena_day===day?r.arena_plays:0)),
    dailyAvailable:r.daily<day,events,eventChallenges:this.eventChallenges(id,now)};
@@ -104,6 +109,23 @@ export class Campaign {
      .run(first?m.reward:12,first?m.fabric:1,first?m.flowers:0,id);
    }
    return {points,state:this.state(id,now)};
+  });
+ }
+ dye(id,item,color,now=Date.now()){
+  return this.store.transaction(()=>{
+   const s=this.state(id,now),entry=catalog.get(item);
+   if(!entry||!s.owned.includes(item)||![0,1,2,6,7,8].includes(entry.cat)||!entry.file||
+    !Number.isInteger(color)||color< -1||color>=6)throw Error('Invalid dye');
+   if(color===-1)this.db.prepare('DELETE FROM campaign_active_dyes WHERE account=? AND item=?').run(id,item);
+   else{
+    if(!s.dyes[item]?.includes(color)){
+     if(s.coins<15)throw Error('Insufficient coins');
+     this.db.prepare('UPDATE campaign_state SET coins=coins-15 WHERE account=?').run(id);
+     this.db.prepare('INSERT INTO campaign_dyes VALUES(?,?,?)').run(id,item,color);
+    }
+    this.db.prepare('INSERT INTO campaign_active_dyes VALUES(?,?,?) ON CONFLICT(account,item) DO UPDATE SET color=excluded.color').run(id,item,color);
+   }
+   return this.state(id,now);
   });
  }
  arena(id,mission,look,now=Date.now(),skills=[]){

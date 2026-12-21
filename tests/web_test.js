@@ -51,3 +51,7 @@ assert(run("game.customizeMakeup('makeup_coral',{lip:[1,0,0],eye:[0,0,1],strengt
 assert(run("game.arena(0,Date.now(),['focus','focus']).includes('inválidas')"));
 for(let v of ["arenaPreview(0)","toggleSkill('focus')","openMakeup()","go('events')"]) {run(v);assert(!elements.app.innerHTML.includes("undefined"))}
 console.log('Story choices, makeup and arena skills passed');
+
+run("go('zoom')");assert(elements.app.innerHTML.includes('stage zoom'));
+run("zoomPreset(.54,.13,2.5)");assert(run("zoomLevel===2.5"));
+console.log("Visual zoom rendering passed");

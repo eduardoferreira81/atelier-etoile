@@ -7,6 +7,23 @@ var hue_override: Dictionary = {}
 var makeup_override: Dictionary = {}
 var use_catalog_makeup = false
 var makeup_material: ShaderMaterial
+var figure: Control
+var figure_zoom = 1.0
+var figure_focus = Vector2(0.5,0.5)
+var figure_origin = Vector2.ZERO
+var figure_extent = Vector2.ZERO
+var layer_nodes: Dictionary = {}
+
+func set_slot_visible(slot: int, enabled: bool):
+ if layer_nodes.has(slot) and is_instance_valid(layer_nodes[slot]):
+  layer_nodes[slot].visible = enabled
+
+func set_zoom_focus(zoom: float, focus: Vector2):
+ figure_zoom = clampf(zoom,1.0,3.5)
+ figure_focus = focus.clamp(Vector2.ZERO,Vector2.ONE)
+ if not is_instance_valid(figure): return
+ figure.scale = Vector2.ONE * figure_zoom
+ figure.position = Vector2.ZERO if figure_zoom == 1.0 else size*0.5 - (figure_origin + figure_extent*figure_focus)*figure_zoom
 
 func update_makeup(makeup: Dictionary):
  if makeup_material == null or makeup.is_empty(): return
@@ -29,15 +46,16 @@ func tex(path: String, pos: Vector2, extent: Vector2, parent: Control, cover := 
 
 func sprite(entry: Dictionary, pos: Vector2, extent: Vector2, state):
  if entry.is_empty() or entry.file == "": return
- var t = tex(ROOT+entry.file,pos,extent,self)
+ var t = tex(ROOT+entry.file,pos,extent,figure)
  if entry.cat in [3,5,10,12]: t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
  var mat = ShaderMaterial.new()
  mat.shader = SpriteShader
- mat.set_shader_parameter("hue_shift",float(hue_override.get(entry.id,state.item_hue(entry.id))))
+ mat.set_shader_parameter("hue_shift",float(hue_override.get(entry.id,float(entry.get("hue",0)) if use_catalog_makeup else state.item_hue(entry.id))))
  var cut = entry.get("slice",[0.0,1.0])
  mat.set_shader_parameter("slice_min",float(cut[0]))
  mat.set_shader_parameter("slice_max",float(cut[1]))
  t.material = mat
+ return t
 
 func setup(state, look: Array):
  clip_contents = true
@@ -55,8 +73,14 @@ func setup(state, look: Array):
  var h = size.y * 0.985
  var extent = Vector2(h*2.0/3.0,h)
  var origin = Vector2((size.x-extent.x)/2.0,(size.y-h)/2.0)
- var body = tex(ROOT+"base.png",origin,extent,self)
- var makeup = state.item(look[9]).get("makeup",{}) if use_catalog_makeup else (makeup_override if not makeup_override.is_empty() else state.makeup_for(look[9]))
+ figure_origin = origin
+ figure_extent = extent
+ figure = Control.new()
+ figure.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ add_child(figure)
+ figure.size = size
+ var body = tex(ROOT+"base.png",origin,extent,figure)
+ var makeup = makeup_override if not makeup_override.is_empty() else (state.item(look[9]).get("makeup",{}) if use_catalog_makeup else state.makeup_for(look[9]))
  if not makeup.is_empty():
   var mat = ShaderMaterial.new()
   mat.shader = MakeupShader
@@ -81,6 +105,7 @@ func setup(state, look: Array):
   var entry = state.item(look[slot])
   if anchors.has(slot):
    var a = entry.get("anchor",anchors[slot])
-   sprite(entry,origin+extent*Vector2(a[0],a[1]),extent*Vector2(a[2],a[3]),state)
+   layer_nodes[slot] = sprite(entry,origin+extent*Vector2(a[0],a[1]),extent*Vector2(a[2],a[3]),state)
   else:
-   sprite(entry,origin,extent,state)
+   layer_nodes[slot] = sprite(entry,origin,extent,state)
+ set_zoom_focus(figure_zoom,figure_focus)

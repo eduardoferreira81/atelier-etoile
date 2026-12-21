@@ -26,7 +26,19 @@ export class Competition {
     reason TEXT NOT NULL,updated INTEGER NOT NULL);
    CREATE TABLE IF NOT EXISTS competition_moderation_log(id INTEGER PRIMARY KEY,entry INTEGER NOT NULL,
     hidden INTEGER NOT NULL,reason TEXT NOT NULL,updated INTEGER NOT NULL);`);
+  if(!this.db.prepare('PRAGMA table_info(competition_entries)').all().some(c=>c.name==='makeup'))
+   this.db.exec('ALTER TABLE competition_entries ADD COLUMN makeup TEXT');
+  if(!this.db.prepare('PRAGMA table_info(competition_entries)').all().some(c=>c.name==='dyes'))
+   this.db.exec('ALTER TABLE competition_entries ADD COLUMN dyes TEXT');
  }
+ validMakeup(look,makeup){
+  if(makeup==null)return true;
+  if(typeof makeup!=='object'||Array.isArray(makeup)||!items.get(look[9])?.makeup)return false;
+  if(Object.keys(makeup).some(k=>!['lip','eye','strength'].includes(k)))return false;
+  const unit=n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=1;
+  return [makeup.lip,makeup.eye].every(c=>Array.isArray(c)&&c.length===3&&c.every(unit))&&unit(makeup.strength);
+ }
+ readMakeup(text){return text?JSON.parse(text):null}
  eligible(id,now=Date.now()){
   return !this.campaign||this.campaign.state(id,now).cleared.length>=2;
  }
@@ -44,15 +56,15 @@ export class Competition {
   // Stable cursor pagination prevents later entries from being hidden.
   const page=r.phase==='vote'?this.entries(id,r.id,0,now):{entries:[],nextAfter:null};
   const {entries,nextAfter}=page;
-  return {...r,submitted:!!mine,voted:!!vote,eligible:this.eligible(id,now),entries,nextAfter};
+  return {...r,submitted:!!mine,voted:!!vote,eligible:this.eligible(id,now),activeDyes:this.campaign?.state(id,now).activeDyes||{},entries,nextAfter};
  }
  entries(id,round,after,now=Date.now()){
   const r=roundAt(now);
   if(r.phase!=='vote'||round!==r.id||!Number.isSafeInteger(after)||after<0)throw Error('Invalid page');
   const mine=this.db.prepare('SELECT id FROM competition_entries WHERE round=? AND account=?').get(r.id,id);
-  const rows=this.db.prepare('SELECT id,look FROM competition_entries WHERE round=? AND id>? AND id NOT IN (SELECT entry FROM competition_moderation WHERE hidden=1) ORDER BY id LIMIT 101').all(r.id,after);
+  const rows=this.db.prepare('SELECT id,look,makeup,dyes FROM competition_entries WHERE round=? AND id>? AND id NOT IN (SELECT entry FROM competition_moderation WHERE hidden=1) ORDER BY id LIMIT 101').all(r.id,after);
   const more=rows.length>100;
-  const entries=rows.slice(0,100).map(e=>({id:e.id,look:JSON.parse(e.look),mine:e.id===mine?.id}));
+  const entries=rows.slice(0,100).map(e=>({id:e.id,look:JSON.parse(e.look),makeup:this.readMakeup(e.makeup),dyes:e.dyes?JSON.parse(e.dyes):{},mine:e.id===mine?.id}));
   return {entries,nextAfter:more?entries.at(-1).id:null};
  }
  // Only completed rounds can be ranked. Scores and awards are derived from immutable votes.
@@ -60,13 +72,13 @@ export class Competition {
   const current=roundAt(now).id;
   const rounds=this.db.prepare('SELECT DISTINCT round FROM competition_entries WHERE round<? ORDER BY round DESC LIMIT 8').all(current);
   return rounds.map(({round})=>{
-   const rows=this.db.prepare(`SELECT e.id,e.account,e.look,COUNT(v.voter) AS votes
+   const rows=this.db.prepare(`SELECT e.id,e.account,e.look,e.makeup,e.dyes,COUNT(v.voter) AS votes
     FROM competition_entries e LEFT JOIN competition_votes v ON v.entry=e.id AND v.round=e.round
     WHERE e.round=? AND e.id NOT IN (SELECT entry FROM competition_moderation WHERE hidden=1) GROUP BY e.id ORDER BY votes DESC,e.id ASC`).all(round);
    let last=-1,rank=0;
    const entries=rows.map((e,i)=>{
     if(e.votes!==last){rank=i+1;last=e.votes;}
-    return {id:e.id,look:JSON.parse(e.look),votes:e.votes,rank,mine:e.account===id,
+    return {id:e.id,look:JSON.parse(e.look),makeup:this.readMakeup(e.makeup),dyes:e.dyes?JSON.parse(e.dyes):{},votes:e.votes,rank,mine:e.account===id,
      award:e.votes>0&&rank<=3?4-rank:0};
    });
    return {round,theme:roundAt((epoch+round*WEEK)*1000).theme,entries};
@@ -110,10 +122,15 @@ export class Competition {
    return {entry,hidden};
   });
  }
- submit(id,look,now=Date.now()){
+ submit(id,look,now=Date.now(),makeup=null){
   const r=roundAt(now);
-  if(r.phase!=='submit'||!this.eligible(id,now)||!this.validLook(id,look))throw Error('Invalid submission');
-  this.store.transaction(()=>this.db.prepare('INSERT INTO competition_entries(round,account,look) VALUES(?,?,?) ON CONFLICT(round,account) DO UPDATE SET look=excluded.look').run(r.id,id,JSON.stringify(look)));
+  if(r.phase!=='submit'||!this.eligible(id,now)||!this.validLook(id,look)||!this.validMakeup(look,makeup))throw Error('Invalid submission');
+  this.store.transaction(()=>{
+   const active=this.campaign?.state(id,now).activeDyes||{};
+   const dyes=Object.fromEntries(look.filter(item=>Object.hasOwn(active,item)).map(item=>[item,active[item]]));
+   this.db.prepare('INSERT INTO competition_entries(round,account,look,makeup,dyes) VALUES(?,?,?,?,?) ON CONFLICT(round,account) DO UPDATE SET look=excluded.look,makeup=excluded.makeup,dyes=excluded.dyes')
+    .run(r.id,id,JSON.stringify(look),makeup?JSON.stringify(makeup):null,JSON.stringify(dyes));
+  });
   return this.view(id,now);
  }
  vote(id,entry,now=Date.now()){

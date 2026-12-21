@@ -43,6 +43,16 @@ func run():
  scene.makeup_open()
  assert(scene.screen == "makeup_editor")
  await process_frame
+ scene.layers_open()
+ await process_frame
+ scene.layers_stage.set_slot_visible(0,false)
+ assert(not scene.layers_stage.layer_nodes[0].visible)
+ scene.zoom_open()
+ await process_frame
+ scene.zoom_stage.set_zoom_focus(2.5,Vector2(0.5,0.4))
+ assert(is_equal_approx(scene.zoom_stage.figure.scale.x,2.5))
+ assert(scene.competition_hues({"rose":2}).has("rose"))
+ assert(scene.competition_entry_makeup({"makeup":null}).is_empty())
  scene.home_open()
  await process_frame
  scene.chapters_view()

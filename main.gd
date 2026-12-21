@@ -18,6 +18,18 @@ var home_slot = "wall"
 var home_preview = ""
 var home_show_preview = true
 var association_data: Dictionary = {}
+var online_dye_data: Dictionary = {}
+var online_campaign_data: Dictionary = {}
+var online_mission_id = ""
+var online_dye_id = ""
+var online_dye_color = -1
+var online_dye_busy = false
+var zoom_level = 1.8
+var zoom_focus = Vector2(0.54,0.13)
+var zoom_stage
+var zoom_touches: Dictionary = {}
+var hidden_layers: Dictionary = {}
+var layers_stage
 var makeup_id = ""
 var makeup_draft: Dictionary = {}
 var makeup_stage
@@ -100,9 +112,13 @@ func navigate_back():
    wardrobe_back()
   "detail": gallery_view(detail_origin)
   "makeup_editor", "compare": wardrobe_view()
+  "zoom": wardrobe_view()
+  "layers": wardrobe_view()
   "result_compare": result_view()
   "craft_preview": item_detail(detail_id,detail_origin)
   "dye_select", "dye_compare": dye_view()
+  "online_dye": online_campaign()
+  "online_dye_select", "online_dye_compare": online_dye_render()
   "home", "chapters", "events": economy_view()
   "association": economy_view()
   "saved_detail": looks_view()
@@ -119,7 +135,8 @@ func navigate_back():
   "connect": economy_view()
   "cloud", "online", "online_campaign", "competition", "arena", "daily": economy_view()
   "result":
-   if last_result.get("online_arena",false): online_arena()
+   if last_result.get("online_campaign",false): online_campaign()
+   elif last_result.get("online_arena",false): online_arena()
    elif last_result.get("arena",false): arena_view()
    else: location_view(State.MISSIONS[int(last_result.mission)].place)
   _: map_view()
@@ -392,6 +409,7 @@ func open_wardrobe(mission: int, return_to: String = ""):
 func wardrobe_back():
  if wardrobe_return == "arena":
   arena_preview(arena_selected,arena_online)
+ elif wardrobe_return == "online_mission": online_mission(online_mission_id)
  elif active_mission >= 0: mission_info(active_mission)
  else: map_view()
 
@@ -412,7 +430,12 @@ func slot_icon(slot: int, pos: Vector2, extent: Vector2, parent: Control = null)
 func wardrobe_view():
  begin_view("wardrobe","PROVADOR","Visual livre" if active_mission < 0 else State.MISSIONS[active_mission].name)
  var preview = wardrobe_preview if not wardrobe_preview.is_empty() and state.item(wardrobe_preview).get("cat",-1) == category else ""
- look_stage(Vector2(20,90),Vector2(680,550),state.outfit_with(preview) if preview != "" else state.equipped)
+ var online = wardrobe_return == "online_mission" or (wardrobe_return == "arena" and arena_online)
+ var look = state.outfit_with(preview) if preview != "" else state.equipped
+ var makeup = state.makeup_custom.get(str(look[9]),{}) if online else {}
+ look_stage(Vector2(20,90),Vector2(680,550),look,null,competition_hues(online_campaign_data.get("activeDyes",{})) if online else {},makeup,online)
+ button("Ampliar",Vector2(565,105),Vector2(125,52),zoom_open)
+ button("Camadas",Vector2(555,165),Vector2(135,52),layers_open)
  var group = int(category / 4)
  button("‹",Vector2(20,653),Vector2(60,72),func():
   category = maxi(0,(group-1)*4)
@@ -485,12 +508,90 @@ func wardrobe_view():
   button("Editar maquiagem",Vector2(28,1075),Vector2(325,45),open_makeup_editor)
  if preview != "":
   button("Comparar visuais",Vector2(365,1075),Vector2(325,45),compare_view)
- button("Duelo" if wardrobe_return == "arena" else ("Prova" if active_mission >= 0 else "Mapa"),Vector2(28,1130),Vector2(180,70),wardrobe_back)
+ button("Duelo" if wardrobe_return == "arena" else ("Prova" if active_mission >= 0 or wardrobe_return == "online_mission" else "Mapa"),Vector2(28,1130),Vector2(180,70),wardrobe_back)
  if active_mission >= 0:
   button("Avaliar visual",Vector2(220,1130),Vector2(470,70),evaluate)
  else:
   button("Inventário",Vector2(220,1130),Vector2(220,70),inventory_view)
   button("Loja",Vector2(452,1130),Vector2(238,70),shop_view)
+
+func layers_open():
+ begin_view("layers","CAMADAS","Oculte peças temporariamente para inspecionar a composição")
+ var look = state.outfit_with(wardrobe_preview) if wardrobe_preview != "" else state.equipped
+ layers_stage = look_stage(Vector2(20,90),Vector2(680,510),look)
+ for slot in hidden_layers:
+  if hidden_layers[slot]: layers_stage.set_slot_visible(int(slot),false)
+ var scroll = ScrollContainer.new()
+ put(scroll,Vector2(20,615),Vector2(680,500))
+ var list = VBoxContainer.new()
+ list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+ scroll.add_child(list)
+ for slot in [0,1,2,3,5,6,7,8,10,11,12]:
+  var entry = state.item(look[slot])
+  if entry.get("file","") == "": continue
+  var index = int(slot)
+  var check = CheckButton.new()
+  check.text = State.CATEGORIES[index]+" · "+str(entry.name)
+  check.button_pressed = not hidden_layers.get(index,false)
+  check.toggled.connect(func(enabled: bool):
+   hidden_layers[index] = not enabled
+   layers_stage.set_slot_visible(index,enabled))
+  list.add_child(check)
+ button("Mostrar todas",Vector2(20,1120),Vector2(325,60),func():
+  hidden_layers.clear()
+  layers_open())
+ button("Voltar",Vector2(355,1120),Vector2(345,60),wardrobe_view)
+
+func zoom_open():
+ zoom_touches.clear()
+ begin_view("zoom","DETALHE","Arraste para explorar o visual")
+ var preview = wardrobe_preview if wardrobe_preview != "" else ""
+ var look = state.outfit_with(preview) if preview != "" else state.equipped
+ zoom_stage = look_stage(Vector2(20,100),Vector2(680,850),look)
+ zoom_stage.set_zoom_focus(zoom_level,zoom_focus)
+ zoom_stage.mouse_filter = Control.MOUSE_FILTER_STOP
+ zoom_stage.gui_input.connect(zoom_input)
+ for n in range(3):
+  var focus = [Vector2(0.54,0.13),Vector2(0.53,0.45),Vector2(0.53,0.89)][n]
+  button(["Rosto","Cintura","Calçados"][n],Vector2(20+n*227,965),Vector2(210,60),func():
+   zoom_focus = focus
+   zoom_level = 2.0
+   zoom_stage.set_zoom_focus(zoom_level,zoom_focus))
+ button("−",Vector2(20,1040),Vector2(95,65),func():
+  zoom_level = maxf(1.0,zoom_level-0.4)
+  zoom_stage.set_zoom_focus(zoom_level,zoom_focus))
+ button("+",Vector2(125,1040),Vector2(95,65),func():
+  zoom_level = minf(3.5,zoom_level+0.4)
+  zoom_stage.set_zoom_focus(zoom_level,zoom_focus))
+ button("Visual inteiro",Vector2(235,1040),Vector2(465,65),func():
+  zoom_level = 1.0
+  zoom_stage.set_zoom_focus(zoom_level,zoom_focus))
+ button("Voltar ao provador",Vector2(20,1170),Vector2(680,66),wardrobe_view)
+
+func zoom_input(event: InputEvent):
+ if event is InputEventScreenTouch:
+  if event.pressed: zoom_touches[event.index] = event.position
+  else: zoom_touches.erase(event.index)
+ elif event is InputEventScreenDrag:
+  if zoom_touches.size() == 2 and zoom_touches.has(event.index):
+   var other = Vector2.ZERO
+   for index in zoom_touches:
+    if index != event.index: other = zoom_touches[index]
+   var before = Vector2(zoom_touches[event.index]).distance_to(other)
+   var after = event.position.distance_to(other)
+   if before > 0: zoom_level = clampf(zoom_level*after/before,1.0,3.5)
+  elif zoom_level > 1.0:
+   zoom_focus = (zoom_focus-event.relative/(zoom_stage.figure_extent*zoom_level)).clamp(Vector2.ZERO,Vector2.ONE)
+  zoom_touches[event.index] = event.position
+ elif event is InputEventMouseMotion and zoom_touches.is_empty() and (event.button_mask & MOUSE_BUTTON_MASK_LEFT):
+  if zoom_level > 1.0:
+   zoom_focus = (zoom_focus-event.relative/(zoom_stage.figure_extent*zoom_level)).clamp(Vector2.ZERO,Vector2.ONE)
+ elif event is InputEventMagnifyGesture:
+  zoom_level = clampf(zoom_level*event.factor,1.0,3.5)
+ elif event is InputEventMouseButton and event.pressed:
+  if event.button_index == MOUSE_BUTTON_WHEEL_UP: zoom_level = minf(3.5,zoom_level+0.2)
+  elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN: zoom_level = maxf(1.0,zoom_level-0.2)
+ if is_instance_valid(zoom_stage): zoom_stage.set_zoom_focus(zoom_level,zoom_focus)
 
 func compare_view():
  if wardrobe_preview == "":
@@ -578,7 +679,9 @@ func evaluate():
 
 func result_view():
  begin_view("result","RESULTADO","Arena" if last_result.get("arena",false) else "Prova de estilo")
- look_stage(Vector2(20,90),Vector2(680,435),state.equipped,null,{}, {},bool(last_result.get("online_arena",false)))
+ var online = bool(last_result.get("online_arena",false) or last_result.get("online_campaign",false))
+ var hues = competition_hues(online_campaign_data.get("activeDyes",{})) if online else {}
+ look_stage(Vector2(20,90),Vector2(680,435),state.equipped,null,hues,competition_local_makeup() if online else {},online)
  var points = int(last_result.get("points",0))
  var grade = "S" if points >= 90 else ("A" if points >= 75 else ("B" if points >= 60 else "C"))
  label_at("Nota %s · %d/100" % [grade,points],Vector2(35,530),Vector2(650,55),28,Color("#ffe1a0"))
@@ -611,7 +714,8 @@ func result_view():
  info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
  button("Comparar com o tema",Vector2(30,1095),Vector2(660,60),result_compare)
  button("Continuar",Vector2(30,1170),Vector2(660,66),func():
-  if last_result.get("online_arena",false): online_arena()
+  if last_result.get("online_campaign",false): online_campaign()
+  elif last_result.get("online_arena",false): online_arena()
   elif last_result.get("arena",false): arena_view()
   else:
    var m = int(last_result.mission)
@@ -625,7 +729,8 @@ func result_compare():
  begin_view("result_compare","COMPARAÇÃO","Visual apresentado e referência do tema")
  label_at("Seu visual",Vector2(30,115),Vector2(320,50),22)
  label_at("Referência",Vector2(370,115),Vector2(320,50),22)
- look_stage(Vector2(20,170),Vector2(330,670),state.equipped,null,{}, {},bool(last_result.get("online_arena",false)))
+ var online = bool(last_result.get("online_arena",false) or last_result.get("online_campaign",false))
+ look_stage(Vector2(20,170),Vector2(330,670),state.equipped,null,competition_hues(online_campaign_data.get("activeDyes",{})) if online else {},competition_local_makeup() if online else {},online)
  look_stage(Vector2(370,170),Vector2(330,670),target)
  label_at("A referência mostra as peças do tema. Tags semelhantes também pontuam.",Vector2(30,875),Vector2(660,110),21).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
  button("Voltar ao resultado",Vector2(30,1170),Vector2(660,66),result_view)
@@ -1222,6 +1327,7 @@ func online_campaign():
   return
  var data = await play_store.request_api("/api/campaign")
  if screen != "online_campaign": return
+ online_campaign_data = data
  var list = scroll_list()
  if data.is_empty(): row(list,"Servidor indisponível.","Tentar",online_campaign)
  else:
@@ -1237,6 +1343,7 @@ func online_campaign():
    var challenge = data.eventChallenges[event_id]
    var id = str(event_id)
    row(list,str(State.EVENTS[id].name)+" · %d/2 vitórias distintas" % int(challenge.wins),"Resgatar" if challenge.wins >= 2 and not challenge.claimed else "",func(): online_reward("event",id))
+  row(list,"Tinturaria online · moedas verificadas","Abrir",online_dye_open)
   row(list,"Arena · %d tentativas restantes" % int(data.arenaRemaining),"Abrir",online_arena)
   row(list,"Missões disponíveis")
   for i in range(State.MISSIONS.size()):
@@ -1264,6 +1371,104 @@ func online_campaign():
 
  button("Economia",Vector2(30,1170),Vector2(660,66),economy_view)
 
+func competition_hues(colors: Variant) -> Dictionary:
+ var hues = {}
+ if not colors is Dictionary: return hues
+ for id in colors:
+  var entry = state.item(str(id))
+  var color = int(colors[id])
+  if not entry.is_empty() and color >= 0 and color < State.DYE_COLORS.size():
+   hues[id] = float(entry.get("hue",0))+State.DYE_COLORS[color]
+ return hues
+
+func online_dye_open():
+ begin_view("online_dye","TINTURARIA ONLINE","Consultando inventário")
+ var data = await play_store.request_api("/api/campaign")
+ if screen != "online_dye": return
+ online_dye_data = data
+ online_dye_render()
+
+func online_dye_render():
+ begin_view("online_dye","TINTURARIA ONLINE","15 moedas online por cor nova")
+ if online_dye_data.is_empty():
+  label_at("Servidor indisponível.",Vector2(30,160),Vector2(660,70),22)
+  button("Tentar novamente",Vector2(30,250),Vector2(660,70),online_dye_open)
+  button("Campanha",Vector2(30,1170),Vector2(660,66),online_campaign)
+  return
+ var choices = []
+ for entry in State.CATALOG:
+  if entry.cat in [0,1,2,6,7,8] and entry.file != "" and online_dye_data.owned.has(entry.id): choices.append(entry.id)
+ if choices.is_empty(): return
+ if not choices.has(online_dye_id):
+  online_dye_id = choices[0]
+  online_dye_color = int(online_dye_data.get("activeDyes",{}).get(online_dye_id,-1))
+ var hues = competition_hues(online_dye_data.get("activeDyes",{}))
+ var base = float(state.item(online_dye_id).get("hue",0))
+ hues[online_dye_id] = base + (State.DYE_COLORS[online_dye_color] if online_dye_color >= 0 else 0.0)
+ look_stage(Vector2(20,90),Vector2(680,550),state.outfit_with(online_dye_id),null,hues,{},true)
+ var index = choices.find(online_dye_id)
+ button("‹",Vector2(30,650),Vector2(75,60),func():
+  online_dye_id = choices[posmod(index-1,choices.size())]
+  online_dye_color = int(online_dye_data.get("activeDyes",{}).get(online_dye_id,-1))
+  online_dye_render())
+ var title = label_at(str(state.item(online_dye_id).name),Vector2(110,650),Vector2(500,60),22,Color("#ffe1a0"))
+ title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+ button("›",Vector2(615,650),Vector2(75,60),func():
+  online_dye_id = choices[(index+1)%choices.size()]
+  online_dye_color = int(online_dye_data.get("activeDyes",{}).get(online_dye_id,-1))
+  online_dye_render())
+ button("Base" + (" ✓" if online_dye_color < 0 else ""),Vector2(20,730),Vector2(90,65),func(): online_dye_color = -1; online_dye_render())
+ var colors = [Color("#d78c70"),Color("#d3b753"),Color("#65ac65"),Color("#62a9b9"),Color("#687ec1"),Color("#ad70b8")]
+ for n in range(6):
+  var color_index = n
+  var b = button("✓" if online_dye_color == n else "",Vector2(120+n*95,730),Vector2(80,65),func():
+   online_dye_color = color_index
+   online_dye_render())
+  b.add_theme_stylebox_override("normal",style(colors[n],Color("#f5d5e7")))
+  b.accessibility_name = "Cor %d" % (n+1)
+ var unlocked = online_dye_color < 0 or online_dye_data.get("dyes",{}).get(online_dye_id,[]).any(func(c): return int(c) == online_dye_color)
+ label_at("%d moedas online" % int(online_dye_data.coins),Vector2(30,815),Vector2(660,55),20)
+ button("Aplicar" if unlocked else "Liberar · 15 moedas",Vector2(30,880),Vector2(660,75),online_dye_apply).disabled = online_dye_busy
+ button("Escolher peça",Vector2(30,970),Vector2(320,65),online_dye_select)
+ button("Comparar",Vector2(370,970),Vector2(320,65),online_dye_compare)
+ button("Campanha online",Vector2(30,1170),Vector2(660,66),online_campaign)
+
+func online_dye_select():
+ begin_view("online_dye_select","PEÇAS ONLINE","Inventário verificado")
+ var list = scroll_list()
+ for entry in State.CATALOG:
+  if entry.cat not in [0,1,2,6,7,8] or entry.file == "" or not online_dye_data.owned.has(entry.id): continue
+  var id = str(entry.id)
+  row(list,entry.name,"Selecionar",func():
+   online_dye_id = id
+   online_dye_color = int(online_dye_data.get("activeDyes",{}).get(id,-1))
+   online_dye_render(),entry.file)
+ button("Tinturaria",Vector2(30,1170),Vector2(660,66),online_dye_render)
+
+func online_dye_compare():
+ begin_view("online_dye_compare","COMPARAR","Prévia online sem consumo")
+ var look = state.outfit_with(online_dye_id)
+ var base = float(state.item(online_dye_id).get("hue",0))
+ var colors = competition_hues(online_dye_data.get("activeDyes",{}))
+ var original = colors.duplicate()
+ original[online_dye_id] = base
+ colors[online_dye_id] = base+(State.DYE_COLORS[online_dye_color] if online_dye_color >= 0 else 0.0)
+ label_at("Base",Vector2(30,115),Vector2(320,50),22)
+ label_at("Prévia",Vector2(370,115),Vector2(320,50),22)
+ look_stage(Vector2(20,170),Vector2(330,670),look,null,original,{},true)
+ look_stage(Vector2(370,170),Vector2(330,670),look,null,colors,{},true)
+ button("Tinturaria",Vector2(30,1170),Vector2(660,66),online_dye_render)
+
+func online_dye_apply():
+ if online_dye_busy: return
+ online_dye_busy = true
+ var result = await play_store.request_api("/api/campaign/dye",{"item":online_dye_id,"color":online_dye_color})
+ online_dye_busy = false
+ if screen != "online_dye": return
+ if not result.is_empty(): online_dye_data = result
+ online_dye_render()
+ notify("Cor online aplicada." if not result.is_empty() else "Operação recusada. Confira o saldo e a peça.")
+
 func online_reward(action: String, item_id: String = "", currency: String = ""):
  var result = await play_store.request_api("/api/campaign/reward",{"action":action,"item":item_id,"currency":currency})
  if screen != "online_campaign": return
@@ -1286,6 +1491,7 @@ func online_arena_play(id: String):
   online_arena()
   notify("Disputa recusada. Confira energia, tentativas e peças.")
   return
+ online_campaign_data = result.state
  last_result = {"points":int(result.points),"mission":State.MISSION_IDS.find(id),"arena":true,"online_arena":true,
   "text":"%s · %d contra %d · bônus +%d" % ["Vitória" if result.won else "Derrota",int(result.points),int(result.opponent),int(result.bonus)]}
  result_view()
@@ -1297,18 +1503,24 @@ func online_acquire(id: String):
  notify("Peça online adquirida." if not result.is_empty() else "Aquisição recusada. Confira seus recursos.")
 
 func online_mission(id: String):
+ online_mission_id = id
  begin_view("online_mission","PROVA ONLINE",id)
- look_stage(Vector2(20,100),Vector2(680,820),state.equipped)
+ look_stage(Vector2(20,100),Vector2(680,820),state.equipped,null,competition_hues(online_campaign_data.get("activeDyes",{})),competition_local_makeup(),true)
  label_at("Usa o visual atual e 3 de energia online.",Vector2(30,930),Vector2(660,55),20)
- button("Ajustar visual",Vector2(30,995),Vector2(320,70),func(): open_wardrobe(-1))
+ button("Ajustar visual",Vector2(30,995),Vector2(320,70),func(): open_wardrobe(-1,"online_mission"))
  button("Jogar",Vector2(370,995),Vector2(320,70),func(): online_play(id))
  button("Campanha online",Vector2(30,1170),Vector2(660,66),online_campaign)
 
 func online_play(id: String):
  var result = await play_store.request_api("/api/campaign/play",{"mission":id,"look":state.equipped})
  if screen != "online_mission": return
- online_campaign()
- notify("%d pontos na prova online." % int(result.points) if not result.is_empty() else "Prova recusada. Confira energia, requisitos e peças online.")
+ if result.is_empty():
+  notify("Prova recusada. Confira energia, requisitos e peças online.")
+  return
+ online_campaign_data = result.state
+ last_result = {"points":int(result.points),"mission":State.MISSION_IDS.find(id),"online_campaign":true,
+  "text":"Prova online · %d/100 pontos" % int(result.points)}
+ result_view()
 
 func cloud_view():
  begin_view("cloud","PROGRESSO NA NUVEM","Cópia privada da conta conectada")
@@ -1433,8 +1645,8 @@ func competition_view(after: int = 0, card_page: int = 0):
   if not result.get("eligible",true):
    label_at("Conclua duas provas online para participar.",Vector2(30,205),Vector2(660,45),18,Color("#ffe1a0"))
   if result.phase == "submit":
-   label_at("Use peças online. A maquiagem enviada usa as cores do preset.",Vector2(30,250),Vector2(650,55),18).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-   look_stage(Vector2(30,305),Vector2(660,500),state.equipped,null,{}, {},true)
+   label_at("Use peças online. Suas cores de maquiagem serão enviadas.",Vector2(30,250),Vector2(650,55),18).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+   look_stage(Vector2(30,305),Vector2(660,500),state.equipped,null,competition_hues(result.get("activeDyes",{})),competition_local_makeup(),true)
    button("Atualizar envio" if result.submitted else "Enviar visual atual",Vector2(30,825),Vector2(660,70),competition_submit).disabled = not result.get("eligible",true)
    button("Ajustar visual",Vector2(30,910),Vector2(660,70),func(): open_wardrobe(-1))
   else:
@@ -1454,7 +1666,7 @@ func competition_view(after: int = 0, card_page: int = 0):
     card.accessibility_name = "Visual #"+str(e.id)
     grid.add_child(card)
     card.pressed.connect(func(): competition_preview(e))
-    look_stage(Vector2(8,8),Vector2(306,285),e.look,card,{}, {},true)
+    look_stage(Vector2(8,8),Vector2(306,285),e.look,card,competition_hues(e.get("dyes",{})),competition_entry_makeup(e),true)
     var caption = label_at("#%d%s" % [int(e.id)," · seu envio" if e.mine else ""],Vector2(8,295),Vector2(306,48),18,Color("#ffe1a0"),card)
     caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1503,12 +1715,20 @@ func competition_results():
 
 func competition_result_preview(entry: Dictionary):
  begin_view("competition_result_preview","VISUAL #"+str(entry.id),"Resultado da rodada")
- look_stage(Vector2(20,100),Vector2(680,860),entry.look,null,{}, {},true)
+ look_stage(Vector2(20,100),Vector2(680,860),entry.look,null,competition_hues(entry.get("dyes",{})),competition_entry_makeup(entry),true)
  label_at("%dº lugar · %d votos" % [int(entry.rank),int(entry.votes)],Vector2(30,975),Vector2(660,70),24,Color("#ffe1a0"))
  button("Resultados",Vector2(30,1170),Vector2(660,66),competition_results)
 
+func competition_local_makeup() -> Dictionary:
+ return state.makeup_custom.get(str(state.equipped[9]),{})
+
+func competition_entry_makeup(entry: Dictionary) -> Dictionary:
+ var makeup = entry.get("makeup")
+ return makeup if makeup is Dictionary else {}
+
 func competition_submit():
- var result = await play_store.request_api("/api/competition/submit",{"look":state.equipped})
+ var makeup = competition_local_makeup()
+ var result = await play_store.request_api("/api/competition/submit",{"look":state.equipped,"makeup":makeup if not makeup.is_empty() else null})
  if screen != "competition": return
  competition_view()
  notify("Visual enviado." if not result.is_empty() else "Envio recusado. Verifique as peças elegíveis e a fase da rodada.")
@@ -1516,7 +1736,7 @@ func competition_submit():
 func competition_preview(entry: Dictionary):
  competition_entry = entry
  begin_view("competition_preview","VOTAÇÃO","Visual #"+str(entry.id))
- look_stage(Vector2(20,100),Vector2(680,790),entry.look,null,{}, {},true)
+ look_stage(Vector2(20,100),Vector2(680,790),entry.look,null,competition_hues(entry.get("dyes",{})),competition_entry_makeup(entry),true)
  if not entry.mine:
   if not competition_data.get("voted",false) and competition_data.get("eligible",true):
    button("Votar neste visual",Vector2(30,920),Vector2(660,70),func(): competition_vote(int(entry.id)))
@@ -1565,7 +1785,7 @@ func arena_preview(i: int, online: bool = false):
  for c in range(6):
   if c < mission.get("target",[]).size(): opponent[c] = mission.target[c]
  for c in range(6,opponent.size()): opponent[c] = State.STYLE_SLOTS[c].empty
- look_stage(Vector2(20,140),Vector2(330,470),state.equipped)
+ look_stage(Vector2(20,140),Vector2(330,470),state.equipped,null,competition_hues(online_campaign_data.get("activeDyes",{})) if online else {},competition_local_makeup() if online else {},online)
  look_stage(Vector2(370,140),Vector2(330,470),opponent)
  label_at("Seu visual",Vector2(30,100),Vector2(320,40),20)
  label_at("Treino · tema",Vector2(380,100),Vector2(320,40),20)

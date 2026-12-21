@@ -49,15 +49,14 @@ var looks: Array = []
 var dyes: Dictionary = {}
 var energy_time: int = 0
 var last_claim: int = -1
+var item_index: Dictionary = {}
 
 func _init():
  energy_time = int(Time.get_unix_time_from_system())
+ for entry in CATALOG: item_index[entry.id] = entry
 
 func item(id: String) -> Dictionary:
- for entry in CATALOG:
-  if entry.id == id:
-   return entry
- return {}
+ return item_index.get(id,{})
 
 func makeup_for(id: String) -> Dictionary:
  return makeup_custom.get(id,item(id).get("makeup",{})).duplicate(true)

@@ -8,6 +8,8 @@ button{min-height:44px}input,select{min-height:44px;max-width:100%;background:#3
 @media(max-width:420px){main{padding:8px 8px 28px}.tabs{grid-template-columns:repeat(3,minmax(0,1fr))}.tabs button,.card{overflow-wrap:anywhere}.row{flex-wrap:wrap}.row button{margin-left:auto}}
 @media(prefers-contrast:more){button,.row,.notice{border:2px solid #ffe0a1}body{color:#fff}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+.stage.zoom .figure{left:50%;top:50%;transform-origin:0 0;transform:scale(var(--zoom)) translate(calc(-1 * var(--fx)),calc(-1 * var(--fy)))}
+.stage.zoom{touch-action:none;cursor:grab}.stage.zoom:active{cursor:grabbing}
 </style></head><body><main><header><div><h1>Atelier Étoile</h1><small>Lúmen</small></div><div class="wallet" id="wallet"></div></header><section id="app"></section></main><dialog id="modal" aria-labelledby="message"><p id="message"></p><button onclick="document.getElementById('modal').close()">OK</button></dialog>
 <script>const DATA=__DATA__;const ASSETS=__ASSETS__;const THUMBS=__THUMBS__;</script>
 <script>__SAVE_STORE__</script>
@@ -15,7 +17,8 @@ button{min-height:44px}input,select{min-height:44px;max-width:100%;background:#3
 <script>
 let loaded=AtelierSave.read(localStorage);
 let game=new Atelier(DATA,loaded.data||null);
-let arenaMission=0,arenaSkills=[],dyePreview=-1;
+let arenaMission=0,arenaSkills=[],dyePreview=-1,zoomLevel=1.8,zoomX=.54,zoomY=.13;
+const zoomPointers=new Map();
 let makeupId="",makeupDraft={},dressPreview="",homeSlot="wall",homePreview="portrait",homeShowPreview=true;
 let view="world",cat=0,mission=-1,page=0,place="palace",favOnly=false,dyeId="lilac",storyPage=0;
 const app=document.getElementById("app"), catNames=DATA.slots.map(s=>s.name);
@@ -23,7 +26,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 function save(){if(!AtelierSave.write(localStorage,game.exportState()))msg("Não foi possível salvar. O progresso existente foi preservado.")}
 function msg(t){document.getElementById("message").textContent=t;document.getElementById("modal").showModal()}
 function image(file,cls="",hue=0,full=false){let src=full?ASSETS[file]:(THUMBS[file]||ASSETS[file]);return file&&src?'<img alt="" class="'+cls+'" style="filter:hue-rotate('+Math.round(hue*360)+'deg)" src="'+src+'">':""}
-function lookStage(look,override=null,hues={}){
+function lookStage(look,override=null,hues={},zoom=false){
  let eq=look.map(id=>game.catalog[id]),bg=ASSETS[eq[4]?.file]||ASSETS['palace.png'];
  function sprite(i,cls=""){if(!i||!i.file||!ASSETS[i.file])return "";
   let cut=i.slice,clip=cut?'clip-path:inset('+Math.round(cut[0]*100)+'% 0 '+Math.round((1-cut[1])*100)+'% 0);':"";
@@ -35,7 +38,7 @@ function lookStage(look,override=null,hues={}){
   cos='<div class="cosmetics" style="background:radial-gradient(ellipse 1.3% .5% at 54.1% 11.1%,'+rgba(m.lip,m.strength)+',transparent),radial-gradient(ellipse 1.9% .6% at 50.6% 8.5%,'+rgba(m.eye,m.strength*.65)+',transparent),radial-gradient(ellipse 1.8% .6% at 56.3% 7.8%,'+rgba(m.eye,m.strength*.65)+',transparent)"></div>';
  }
  let description=eq.filter(Boolean).map(i=>i.name).join(", ");
- return '<div class="stage" role="img" aria-label="'+esc("Visual · "+description)+'" style="background-image:url('+bg+')"><div class="figure">'+image("base.png","",0,true)+cos+DATA.slots.map((s,c)=>c).filter(c=>![4,9].includes(c)).sort((a,b)=>DATA.slots[a].layer-DATA.slots[b].layer).map(c=>sprite(eq[c],({3:"jewel",10:"head",12:"hand",5:"prop"})[c]||"")).join("")+'</div></div>';
+ return '<div class="stage'+(zoom?' zoom':'')+'" role="img" aria-label="'+esc("Visual · "+description)+'" style="background-image:url('+bg+');--zoom:'+zoomLevel+';--fx:'+zoomX*100+'%;--fy:'+zoomY*100+'%"'+(zoom?' onpointerdown="zoomDown(event)" onpointermove="zoomMove(event)" onpointerup="zoomUp(event)" onpointercancel="zoomUp(event)"':'')+'><div class="figure">'+image("base.png","",0,true)+cos+DATA.slots.map((s,c)=>c).filter(c=>![4,9].includes(c)).sort((a,b)=>DATA.slots[a].layer-DATA.slots[b].layer).map(c=>sprite(eq[c],({3:"jewel",10:"head",12:"hand",5:"prop"})[c]||"")).join("")+'</div></div>';
 }
 function preview(id,origin){detailId=id;detailOrigin=origin;detailNotice="";view="detail";render()}
 let detailId="",detailOrigin="shop",detailNotice="";
@@ -106,9 +109,14 @@ function draw(){
   h+='<div class="bar">'+btn("‹","turn(-1)")+'<small>'+(page+1)+' / '+Math.max(1,pages)+'</small>'+btn("›","turn(1)")+'</div>';
   h+='<div class="bar">'+btn("Mapa","go('map')")+btn("Loja","go('shop')")+btn("Oficina","go('workshop')")+'</div>';
   h+='<div class="bar">'+btn(dressPreview?"Vestir prévia":"Alternar favorito",dressPreview?"confirmDress()":"favoriteEquipped()")+btn("Visuais salvos","go('looks')")+'</div>';
+  h+=btn("Ampliar visual","go('zoom')");
   if(cat===9)h+=btn("Editar maquiagem","openMakeup()");
   if(dressPreview)h+=btn("Comparar","go('compare')");
   if(mission>=0)h+=btn("Avaliar visual","evaluate()");
+ }else if(view==="zoom"){
+  h='<h2>Detalhe do visual</h2><p>Arraste para explorar. Use os controles para ampliar.</p>'+lookStage(dressPreview?game.outfitWith(dressPreview):game.s.equipped,null,{},true);
+  h+='<div class="bar">'+btn("Rosto","zoomPreset(.54,.13)")+btn("Cintura","zoomPreset(.53,.45)")+btn("Calçados","zoomPreset(.53,.89)")+'</div>';
+  h+='<label>Ampliação <input type="range" min="1" max="3.5" step=".1" value="'+zoomLevel+'" oninput="zoomSet(Number(this.value))"></label>'+btn("Visual inteiro","zoomPreset(.5,.5,1)")+btn("Voltar","go(\'dress\')");
  }else if(view==="compare"){
   h='<h2>Comparar visuais</h2><div class="duel"><div>Atual'+lookStage(game.s.equipped)+'</div><div>Prévia'+lookStage(game.outfitWith(dressPreview))+'</div></div>'+btn("Vestir prévia","confirmDress();go('dress')")+btn("Voltar","go('dress')");
  }else if(view==="makeup"){
@@ -235,6 +243,26 @@ function filterGallery(){
 }
 function chapter(i){mission=i;openStory()}
 function claimEvent(id){let ok=game.claimEvent(id);save();render();if(ok)msg("10 pétalas recebidas.")}
+function zoomStyle(stage){
+ stage.style.setProperty("--zoom",zoomLevel);stage.style.setProperty("--fx",zoomX*100+"%");stage.style.setProperty("--fy",zoomY*100+"%");
+}
+function zoomSet(z){zoomLevel=Math.max(1,Math.min(3.5,z));zoomStyle(document.querySelector(".stage.zoom"))}
+function zoomPreset(x,y,z=2){zoomX=x;zoomY=y;zoomLevel=z;render()}
+function zoomDown(e){e.currentTarget.setPointerCapture(e.pointerId);zoomPointers.set(e.pointerId,[e.clientX,e.clientY])}
+function zoomMove(e){
+ let p=zoomPointers.get(e.pointerId);if(!p)return;
+ let stage=e.currentTarget,rect=stage.getBoundingClientRect(),dx=e.clientX-p[0],dy=e.clientY-p[1];
+ if(zoomPointers.size===2){
+  let other=[...zoomPointers.entries()].find(([id])=>id!==e.pointerId)[1];
+  let before=Math.hypot(p[0]-other[0],p[1]-other[1]),after=Math.hypot(e.clientX-other[0],e.clientY-other[1]);
+  if(before>0)zoomLevel=Math.max(1,Math.min(3.5,zoomLevel*after/before));
+ }else if(zoomLevel>1){
+  zoomX=Math.max(0,Math.min(1,zoomX-dx/(rect.width*.64*zoomLevel)));
+  zoomY=Math.max(0,Math.min(1,zoomY-dy/(rect.height*.98*zoomLevel)));
+ }
+ zoomPointers.set(e.pointerId,[e.clientX,e.clientY]);zoomStyle(stage);
+}
+function zoomUp(e){zoomPointers.delete(e.pointerId)}
 function openMakeup(){
  let ids=DATA.catalog.filter(i=>i.cat===9&&i.makeup&&game.s.owned.includes(i.id)).map(i=>i.id);
  if(!ids.length){msg("Adquira uma maquiagem na loja.");return}

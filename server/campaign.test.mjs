@@ -68,3 +68,25 @@ test('arena skills validate before spending and apply matching bonuses',()=>{
  assert.equal(r.points,100);assert.equal(r.won,true);assert.equal(r.opponent,60);
  assert.ok(r.bonus>0);s.db.close();
 });
+test('online dyes are paid once, account scoped and captured in competition submissions',()=>{
+ const s=new Store(':memory:','x'.repeat(32),null);
+ for(const id of ['a','b'])s.provision(id);
+ const c=new Campaign(s),now=Date.UTC(2026,0,5);
+ assert.throws(()=>c.dye('a','none',1,now));
+ assert.throws(()=>c.dye('a','sapphire',1,now));
+ assert.throws(()=>c.dye('a','rose',6,now));
+ const first=c.dye('a','rose',2,now);
+ assert.equal(first.coins,85);assert.equal(first.activeDyes.rose,2);
+ assert.equal(c.dye('a','rose',2,now).coins,85);
+ assert.equal(c.dye('a','rose',-1,now).activeDyes.rose,undefined);
+ c.dye('a','rose',2,now);
+ assert.equal(c.state('b',now).activeDyes.rose,undefined);
+ for(const id of ['invitation','sapphire_night'])s.db.prepare('INSERT INTO campaign_clears VALUES(?,?)').run('a',id);
+ const comp=new Competition(s,c);
+ comp.submit('a',look,now);
+ c.dye('a','rose',-1,now);
+ const entry=comp.view('a',now+4*86400000).entries[0];
+ assert.deepEqual(entry.dyes,{rose:2});
+ assert.deepEqual(comp.results('a',now+7*86400000)[0].entries[0].dyes,{rose:2});
+ s.db.close();
+});
