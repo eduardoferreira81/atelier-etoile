@@ -126,6 +126,7 @@ func label_at(t: String, pos: Vector2, extent: Vector2, fs: int, color: Color = 
 func button(t: String, pos: Vector2, extent: Vector2, callback: Callable, parent: Node = null) -> Button:
  var b = Button.new()
  b.text = t
+ b.accessibility_name = t
  b.add_theme_font_size_override("font_size",20)
  b.add_theme_stylebox_override("normal",style(Color("#423052"),Color("#a27e9f")))
  b.add_theme_stylebox_override("hover",style(Color("#67466d"),Color("#f5d5e7")))
@@ -367,6 +368,7 @@ func wardrobe_view():
    category = c
    wardrobe_page = 0
    wardrobe_view())
+  tab.accessibility_name = State.CATEGORIES[c]
   if c == category: tab.add_theme_stylebox_override("normal",style(Color("#75506f"),Color("#ffe1a0")))
   slot_icon(c,Vector2(49,3),Vector2(32,32),tab)
   var caption = label_at(State.CATEGORIES[c],Vector2(0,37),Vector2(130,32),16,Color("#ffe3ed"),tab)
@@ -390,6 +392,7 @@ func wardrobe_view():
    state.equip(id)
    persist()
    wardrobe_view())
+  card.accessibility_name = entry.name
   if state.equipped[category] == id: card.add_theme_stylebox_override("normal",style(Color("#75506f"),Color("#ffe1a0")))
   if entry.file != "":
    var icon = picture(thumbnail(entry.file),Vector2(35,8),Vector2(142,155),card,true)
@@ -471,7 +474,8 @@ func row(list: Control, text: String, action_text: String = "", callback: Callab
  var detail = label_at(text,Vector2(offset,8),Vector2(430-offset,105),18,Color("#ffe3ed"),panel)
  detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
  if action_text != "":
-  button(action_text,Vector2(465,30),Vector2(160,60),callback,panel)
+  var action = button(action_text,Vector2(465,30),Vector2(160,60),callback,panel)
+  action.accessibility_name = action_text+" · "+text
 
 func footer():
  button("Voltar ao mapa",Vector2(30,1170),Vector2(660,70),map_view)

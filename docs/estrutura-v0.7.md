@@ -87,3 +87,7 @@ Durante a votação, um jogador pode denunciar um visual de outra conta por moti
 
 
 A participação em envios e votos exige duas provas concluídas na campanha online. Esse requisito aumenta o custo de contas descartáveis e ainda requer monitoramento de abuso em produção.
+
+## Acessibilidade
+
+Botões do provador, categorias, ações de listas e prévias recebem nomes acessíveis no Godot. A web descreve os visuais, mantém o foco de ações quando possível e respeita preferências de contraste e movimento. Testes com TalkBack e leitores de tela reais permanecem pendentes. A versão Android de teste passa a usar código 8 e nome 0.8.0, preservando o identificador do pacote.

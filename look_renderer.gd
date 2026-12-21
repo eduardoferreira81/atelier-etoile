@@ -31,6 +31,12 @@ func sprite(entry: Dictionary, pos: Vector2, extent: Vector2, state):
 func setup(state, look: Array):
  clip_contents = true
  mouse_filter = Control.MOUSE_FILTER_IGNORE
+ accessibility_name = "Visual"
+ var names = PackedStringArray()
+ for id in look:
+  var entry = state.item(str(id))
+  if not entry.is_empty(): names.append(str(entry.name))
+ accessibility_description = ", ".join(names)
  if look.size() < 13 or size.x <= 0 or size.y <= 0: return
  var background = state.item(look[4])
  if not background.is_empty() and background.file != "":
