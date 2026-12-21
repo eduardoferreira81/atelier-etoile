@@ -12,8 +12,8 @@ export function roundAt(ms=Date.now()){
   endsAt:(epoch+n*WEEK+(elapsed<SUBMIT?SUBMIT:SUBMIT+VOTE))*1000};
 }
 export class Competition {
- constructor(store){
-  this.store=store;this.db=store.db;
+ constructor(store,campaign=null){
+  this.store=store;this.db=store.db;this.campaign=campaign;
   this.db.exec(`CREATE TABLE IF NOT EXISTS competition_entries(
    id INTEGER PRIMARY KEY, round INTEGER NOT NULL, account TEXT NOT NULL, look TEXT NOT NULL,
    UNIQUE(round,account));
@@ -23,6 +23,7 @@ export class Competition {
  }
  validLook(id,look){
   if(!Array.isArray(look)||look.length!==content.STYLE_SLOTS.length)return false;
+  if(this.campaign)return this.campaign.validLook(id,look);
   const owned=new Set([...free,...this.store.wallet(id).items]);
   if(!look.every((x,c)=>typeof x==='string'&&owned.has(x)&&items.get(x)?.cat===c))return false;
   return look[0]==='separates' ? look[6]!=='none_top'&&look[7]!=='none_bottom' : look[6]==='none_top'&&look[7]==='none_bottom';

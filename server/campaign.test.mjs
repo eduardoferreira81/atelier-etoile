@@ -1,0 +1,23 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {Store} from './store.mjs';
+import {Campaign} from './campaign.mjs';
+import {Competition} from './competition.mjs';
+const look=['rose','lilac','classic','none','palace','empty','none_top','none_bottom','none_outer','none_makeup','none_head','none_hosiery','none_hand'];
+test('server campaign gates, resource spending, ownership and competition',()=>{
+ const s=new Store(':memory:','x'.repeat(32),null);s.provision('a');s.provision('b');
+ const c=new Campaign(s),now=Date.UTC(2026,0,5);
+ assert.throws(()=>c.play('a','sapphire_night',look,now));
+ assert.throws(()=>c.acquire('a','store_solstice',now));
+ assert.equal(c.play('a','invitation',look,now).points,100);
+ const before=c.state('a',now);
+ assert.equal(c.acquire('a','sapphire',now).coins,before.coins-70);
+ assert.equal(c.acquire('a','sapphire',now).coins,before.coins-70);
+ const sapphire=[...look];sapphire[0]='sapphire';
+ assert.equal(c.validLook('a',sapphire,now),true);
+ assert.equal(c.validLook('b',sapphire,now),false);
+ const comp=new Competition(s,c);
+ assert.doesNotThrow(()=>comp.submit('a',sapphire,now));
+ assert.throws(()=>comp.submit('b',sapphire,now));
+ assert.equal(c.state('b',now).coins,100);s.db.close();
+});

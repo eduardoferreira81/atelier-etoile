@@ -685,9 +685,13 @@ func online_view():
   row(list,"Saldo online · %d diamantes" % int(play_store.wallet.get("balance",0)),"Atualizar",func():
    await play_store.refresh()
    online_view())
+  var debt = int(play_store.wallet.get("debt",0))
+  if debt > 0:
+   row(list,"Estorno pendente · %d diamantes. Novos créditos compensam este valor." % debt)
   for sku in play_store.prices:
    var offer = play_store.prices[sku]
-   row(list,str(sku)+" · "+str(offer.get("formatted_price","")),"Comprar",func(): play_store.purchase(sku))
+   if debt == 0:
+    row(list,str(sku)+" · "+str(offer.get("formatted_price","")),"Comprar",func(): play_store.purchase(sku))
   if play_store.prices.is_empty(): row(list,"Google Play indisponível neste dispositivo ou build.")
   for entry in State.CATALOG:
    if entry.source != "online": continue
@@ -702,6 +706,7 @@ func economy_view():
  var list = scroll_list()
  row(list,"%d diamantes · %d selos\n%d fitas · %d pétalas" % [state.gems,state.seals,state.ribbons,state.petals])
  row(list,"Arena de estilo\n5 tentativas por dia","Abrir",arena_view)
+ row(list,"Campanha online · inventário verificado","Abrir",online_campaign)
  row(list,"Progresso na nuvem","Abrir",cloud_view)
  row(list,"Competição online","Abrir",competition_view)
  row(list,"Mercados especiais","Abrir",special_view)
@@ -709,6 +714,59 @@ func economy_view():
  row(list,"Recompensas e missão diária","Abrir",daily_view)
  row(list,"Oficina de criação","Abrir",workshop_view)
  footer()
+
+func online_campaign():
+ begin_view("online_campaign","CAMPANHA ONLINE","Progresso verificado pelo servidor")
+ if play_store.wallet.is_empty():
+  button("Conectar conta",Vector2(30,180),Vector2(660,75),connect_online)
+  button("Economia",Vector2(30,1170),Vector2(660,66),economy_view)
+  return
+ var data = await play_store.request_api("/api/campaign")
+ if screen != "online_campaign": return
+ var list = scroll_list()
+ if data.is_empty(): row(list,"Servidor indisponível.","Tentar",online_campaign)
+ else:
+  row(list,"%d moedas · %d energia · %d tecidos · %d flores" % [int(data.coins),int(data.energy),int(data.fabric),int(data.flowers)])
+  row(list,"Peças online podem ser usadas no provador deste aparelho.","Provador",func(): open_wardrobe(-1))
+  for id in data.owned:
+   if not state.owned.has(id) and not state.item(id).is_empty(): state.owned.append(id)
+  persist()
+  row(list,"Missões disponíveis")
+  for i in range(State.MISSIONS.size()):
+   var id = State.MISSION_IDS[i]
+   var gates = State.MISSIONS[i].get("requires",State.MISSION_GATES.get(id,[]))
+   var unlocked = gates.all(func(g): return data.cleared.has(g))
+   if not unlocked: continue
+   var mission_id = id
+   row(list,State.MISSIONS[i].name+(" · concluída" if data.cleared.has(id) else ""),"Jogar",func(): online_mission(mission_id))
+  row(list,"Peças para adquirir")
+  for entry in State.CATALOG:
+   if entry.source != "shop" and entry.source != "craft": continue
+   if data.owned.has(entry.id): continue
+   if entry.source == "craft" and State.ECONOMY.blueprints.has(entry.id): continue
+   var item_id = entry.id
+   row(list,entry.name,"Adquirir",func(): online_acquire(item_id),entry.file,float(entry.hue))
+ button("Economia",Vector2(30,1170),Vector2(660,66),economy_view)
+
+func online_acquire(id: String):
+ var result = await play_store.request_api("/api/campaign/acquire",{"item":id})
+ if screen != "online_campaign": return
+ online_campaign()
+ notify("Peça online adquirida." if not result.is_empty() else "Aquisição recusada. Confira seus recursos.")
+
+func online_mission(id: String):
+ begin_view("online_mission","PROVA ONLINE",id)
+ look_stage(Vector2(20,100),Vector2(680,820),state.equipped)
+ label_at("Usa o visual atual e 3 de energia online.",Vector2(30,930),Vector2(660,55),20)
+ button("Ajustar visual",Vector2(30,995),Vector2(320,70),func(): open_wardrobe(-1))
+ button("Jogar",Vector2(370,995),Vector2(320,70),func(): online_play(id))
+ button("Campanha online",Vector2(30,1170),Vector2(660,66),online_campaign)
+
+func online_play(id: String):
+ var result = await play_store.request_api("/api/campaign/play",{"mission":id,"look":state.equipped})
+ if screen != "online_mission": return
+ online_campaign()
+ notify("%d pontos na prova online." % int(result.points) if not result.is_empty() else "Prova recusada. Confira energia, requisitos e peças online.")
 
 func cloud_view():
  begin_view("cloud","PROGRESSO NA NUVEM","Cópia privada da conta conectada")
@@ -821,7 +879,7 @@ func competition_view(after: int = 0):
   var phase = "Envio de visuais" if result.phase == "submit" else "Votação"
   label_at(phase+" · até "+Time.get_datetime_string_from_unix_time(int(result.endsAt/1000))+" UTC",Vector2(30,155),Vector2(650,55),18)
   if result.phase == "submit":
-   label_at("Nesta rodada, use peças iniciais ou compradas na loja online.",Vector2(30,220),Vector2(650,75),20).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+   label_at("Use peças iniciais, da campanha online ou da loja online.",Vector2(30,220),Vector2(650,75),20).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
    look_stage(Vector2(30,305),Vector2(660,500),state.equipped)
    button("Atualizar envio" if result.submitted else "Enviar visual atual",Vector2(30,825),Vector2(660,70),competition_submit)
    button("Ajustar visual",Vector2(30,910),Vector2(660,70),func(): open_wardrobe(-1))

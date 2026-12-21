@@ -61,3 +61,10 @@ O servidor escuta em 127.0.0.1 por padrão. O proxy deve terminar TLS e encaminh
 ### Limitações de produção
 
 O protótipo não inclui cadastro e recuperação de contas para o público, monitoramento, estorno automático por notificações de compras anuladas, conciliação de reembolsos, operação distribuída ou auditoria financeira completa. Implemente esses controles, políticas de privacidade, suporte e revisão de conformidade antes de vender. O inventário cosmético local é editável e não serve como prova de compra. O saldo online e o inventário do servidor são a fonte de verdade. O servidor e o Google Play foram testados apenas com verificador simulado nesta entrega. Compras reais exigem configuração e validação em dispositivo com conta de teste.
+
+
+## Conciliação de estornos
+
+Com credenciais Google configuradas, o servidor consulta a API de compras anuladas na inicialização e a cada hora. A consulta usa paginação, sobreposição de um dia e checkpoint somente após todas as páginas. Cada token é processado uma vez. O saldo disponível é debitado até zero e o restante fica registrado como dívida de diamantes. Créditos posteriores compensam a dívida. Os itens já adquiridos permanecem na conta. A interface informa a dívida e oculta novas compras enquanto ela existir. A política exige revisão de suporte e conformidade antes da produção.
+
+A API oferece uma janela limitada. Após interrupção superior a 29 dias, o servidor registra alerta para auditoria manual. A primeira execução consulta os últimos 29 dias. Monitoramento externo e reconciliação histórica são necessários. Os testes locais simulam respostas Google e falhas de paginação. A validação real exige credenciais e faixa interna.

@@ -24,3 +24,29 @@ test('verified purchases, replay protection, spending and retry',async()=>{
  assert.equal((await s.verify('alice','gems_300','test-token-1')).balance,120);
  s.db.close();
 });
+test('refund reconciliation is idempotent and accounts for spent credit',async()=>{
+ let fail=true;
+ const google={verify:async()=>({purchaseState:0}),consume:async()=>{},
+  voided:async(_start,_end,token)=>{
+   if(!token)return {voidedPurchases:[{purchaseToken:'purchase-1'}],tokenPagination:{nextPageToken:'next'}};
+   if(fail)throw Error('offline');
+   return {voidedPurchases:[{purchaseToken:'unknown-token'}]};
+  }};
+ const s=new Store(':memory:','x'.repeat(32),google);s.provision('alice');
+ google.verify=async()=>({purchaseState:0,obfuscatedExternalAccountId:s.obfuscated('alice')});
+ await s.verify('alice','gems_300','purchase-1');
+ s.buy('alice','store_solstice');
+ await assert.rejects(s.reconcile(1800000000000));
+ assert.equal(s.wallet('alice').balance,0);
+ assert.equal(s.db.prepare('SELECT amount FROM account_debt WHERE account=?').get('alice').amount,180);
+ assert.equal(s.db.prepare('SELECT * FROM reconciliation_state').get(),undefined);
+ fail=false;
+ assert.equal((await s.reconcile(1800000000000)).count,1);
+ assert.equal((await s.reconcile(1800000000001)).count,0);
+ await assert.rejects(s.verify('alice','gems_300','purchase-1'));
+ await assert.rejects(s.verify('alice','gems_100','unknown-token'));
+ await s.verify('alice','gems_300','purchase-2');
+ assert.equal(s.wallet('alice').balance,120);
+ assert.equal(s.db.prepare('SELECT amount FROM account_debt WHERE account=?').get('alice').amount,0);
+ s.db.close();
+});

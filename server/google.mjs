@@ -18,5 +18,14 @@ export function googlePublisher({email,privateKey,packageName,fetcher=fetch}) {
   if(!r.ok)throw Error('Google verification unavailable');
   return consume?true:await r.json();
  }
- return {verify:(sku,t)=>request(sku,t),consume:(sku,t)=>request(sku,t,true)};
+ async function voided(start,end,token){
+  const url=new URL('https://androidpublisher.googleapis.com/androidpublisher/v3/applications/'+encodeURIComponent(packageName)+'/purchases/voidedpurchases');
+  if(token)url.searchParams.set('token',token);
+  else {url.searchParams.set('startTime',String(start));url.searchParams.set('endTime',String(end));}
+  url.searchParams.set('type','0');
+  const r=await fetcher(url,{headers:{Authorization:'Bearer '+await auth()},signal:AbortSignal.timeout(15000)});
+  if(!r.ok)throw Error('Google voided purchases unavailable');
+  return r.json();
+ }
+ return {verify:(sku,t)=>request(sku,t),consume:(sku,t)=>request(sku,t,true),voided};
 }

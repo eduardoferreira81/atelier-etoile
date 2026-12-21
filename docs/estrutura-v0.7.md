@@ -8,7 +8,7 @@ A cópia local pode ser modificada pelo dispositivo. Ela não comprova compras n
 
 ## Competições e eventos
 
-A competição semanal usa horário UTC do servidor. Os primeiros quatro dias recebem visuais e os três seguintes recebem votos. Resultados fechados e classificação acumulam pontos de pódio. Empates compartilham a colocação. Os pontos são classificatórios e não são moeda paga. As peças elegíveis são as iniciais e as compras verificadas pelo servidor. A competição ainda não aceita inventário de campanha como prova de propriedade.
+A competição semanal usa horário UTC do servidor. Os primeiros quatro dias recebem visuais e os três seguintes recebem votos. Resultados fechados e classificação acumulam pontos de pódio. Empates compartilham a colocação. Os pontos são classificatórios e não são moeda paga. As peças elegíveis são as iniciais, as adquiridas na campanha online e as compras verificadas pelo servidor.
 
 O Festival das Pétalas abre por cinco dias a cada semana, conforme a configuração em `content/game.json`. O calendário local usa o relógio do dispositivo. Eventos que envolvam valores reais exigem horário autoritativo no servidor.
 
@@ -18,9 +18,9 @@ O Festival das Pétalas abre por cinco dias a cada semana, conforme a configura�
 | --- | --- |
 | Dados | Testar migração e restauração entre dois aparelhos reais com a mesma assinatura |
 | Contas | Cadastro público, recuperação verificada, privacidade e revogação de sessões |
-| Compras | Google Play em faixa interna, reconciliação de estornos e suporte |
+| Compras | Google Play em faixa interna, validação real de estornos e suporte |
 | Visual | Revisão de encaixes, acessibilidade, telas pequenas e desempenho em aparelhos |
-| Competição | Moderação, prevenção de contas múltiplas e inventário de campanha autoritativo |
+| Competição | Moderação e prevenção de contas múltiplas |
 | Operação | HTTPS, backups externos testados, observabilidade e política de retenção |
 
 ## Testes
@@ -34,3 +34,12 @@ Se o checksum do servidor falhar, a interface bloqueia o envio e oferece recuper
 
 
 A votação apresenta páginas de até 100 visuais, ordenadas por ID. O cursor é limitado à rodada em votação e permite acessar também inscrições posteriores às primeiras 100. Os envios ficam imutáveis durante a votação.
+
+
+## Campanha online
+
+Economia → Campanha online abre uma progressão independente da campanha local. O servidor calcula pontuação, verifica requisitos e propriedade, debita energia e concede moedas e materiais em transação. As compras comuns e as receitas disponíveis usam recursos online. O inventário elegível à competição inclui essas peças. Receitas que exigem projetos especiais e recompensas de eventos ainda não estão disponíveis nessa trilha.
+
+O provador pode exibir peças sincronizadas no dispositivo. A propriedade local nunca autoriza uma inscrição. O servidor revalida cada visual na conta conectada. O progresso local anterior permanece preservado e não é convertido automaticamente em saldo online.
+
+Os testes do servidor verificam bloqueios, recursos, isolamento entre contas e elegibilidade na competição. Valide o fluxo completo em dois dispositivos conectados antes do lançamento.

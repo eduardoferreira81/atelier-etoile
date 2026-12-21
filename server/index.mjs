@@ -1,6 +1,7 @@
 import {createServer} from 'node:http';
 import {Store} from './store.mjs';
 import {Competition} from './competition.mjs';
+import {Campaign} from './campaign.mjs';
 import {CloudSave,MAX_SNAPSHOT_BYTES} from './cloud-save.mjs';
 import {googlePublisher} from './google.mjs';
 import {chmodSync} from 'node:fs';
@@ -12,7 +13,8 @@ const store=new Store(path,process.env.ACCOUNT_SECRET,google);
 try{chmodSync(path,0o600)}catch{}
 if(command==='provision'){console.log(store.provision(process.argv[3]));process.exit(0)}
 if(command==='rotate'){console.log(store.rotate(process.argv[3]));process.exit(0)}
-const competition=new Competition(store);
+const campaign=new Campaign(store);
+const competition=new Competition(store,campaign);
 const cloud=new CloudSave(store);
 const attempts=new Map();
 const server=createServer(async(req,res)=>{
@@ -23,6 +25,7 @@ const server=createServer(async(req,res)=>{
   const now=Date.now(),a=attempts.get(id)||{start:now,n:0};
   if(now-a.start>60000){a.start=now;a.n=0}a.n++;attempts.set(id,a);
   if(a.n>60)return send(429,{error:'Rate limited'});
+  if(req.method==='GET'&&req.url==='/api/campaign')return send(200,campaign.state(id));
   if(req.method==='GET'&&req.url==='/api/cloud-save')return send(200,cloud.read(id));
   const url=new URL(req.url,'http://localhost');
   if(req.method==='GET'&&url.pathname==='/api/competition/entries'){
@@ -33,18 +36,40 @@ const server=createServer(async(req,res)=>{
   if(req.method==='GET'&&req.url==='/api/competition/results')return send(200,{rounds:competition.results(id)});
   if(req.method==='GET'&&req.url==='/api/competition')return send(200,competition.view(id));
   if(req.method==='GET'&&req.url==='/api/wallet')return send(200,store.wallet(id));
-  if(req.method!=='POST'||!['/api/purchases/verify','/api/store/buy','/api/competition/submit','/api/competition/vote','/api/cloud-save','/api/cloud-save/recover'].includes(req.url))return send(404,{error:'Not found'});
+  if(req.method!=='POST'||!['/api/purchases/verify','/api/store/buy','/api/competition/submit','/api/competition/vote','/api/cloud-save','/api/cloud-save/recover','/api/campaign/play','/api/campaign/acquire'].includes(req.url))return send(404,{error:'Not found'});
   let body='';for await(const chunk of req){body+=chunk;if(Buffer.byteLength(body)>(req.url==='/api/cloud-save'?MAX_SNAPSHOT_BYTES*2:8192))return send(413,{error:'Too large'})}
   const j=JSON.parse(body);
   let result;
   if(req.url==='/api/cloud-save'||req.url==='/api/cloud-save/recover'){result=req.url.endsWith('/recover')?cloud.recover(id,j.revision):cloud.write(id,j.revision,j.snapshot);if(result.conflict)return send(409,result);}
+  else if(req.url==='/api/campaign/play')result=campaign.play(id,j.mission,j.look);
+  else if(req.url==='/api/campaign/acquire')result=campaign.acquire(id,j.item);
   else if(req.url==='/api/competition/submit')result=competition.submit(id,j.look);
   else if(req.url==='/api/competition/vote')result=competition.vote(id,j.entry);
   else if(req.url==='/api/purchases/verify')result=await store.verify(id,j.sku,j.token);
   else result=store.buy(id,j.item);
   send(200,result);
-  if(req.url==='/api/purchases/verify')void store.drain();
+  if(req.url==='/api/purchases/verify')void drain();
  }catch{send(400,{error:'Request could not be completed'})}
 });
-setInterval(()=>{void store.drain();if(attempts.size>10000)attempts.clear()},60000).unref();
+let reconciling=false,draining=false;
+async function reconcile(){
+ if(reconciling)return;
+ reconciling=true;
+ try{
+  const result=await store.reconcile();
+  if(result.gap)console.error('Voided purchase reconciliation exceeded 29 days; manual audit required.');
+ }catch{console.error('Voided purchase reconciliation failed; retry pending.');}
+ finally{reconciling=false;}
+}
+async function drain(){
+ if(draining)return;
+ draining=true;
+ try{await store.drain();}finally{draining=false;}
+}
+// Do not call Google on an unconfigured development server.
+if(process.env.GOOGLE_SERVICE_EMAIL&&process.env.GOOGLE_PRIVATE_KEY){
+ void reconcile();
+ setInterval(()=>void reconcile(),3600000).unref();
+}
+setInterval(()=>{void drain();if(attempts.size>10000)attempts.clear()},60000).unref();
 server.listen(Number(process.env.PORT||8080),'127.0.0.1');
