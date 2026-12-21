@@ -51,12 +51,7 @@ jobs:
           set -e
           GODOT="$RUNNER_TEMP/godot/Godot_v4.8-stable_linux.x86_64"
           "$GODOT" --headless --editor --import --quit
-          "$GODOT" --headless --script res://tests/region_test.gd
-          "$GODOT" --headless --script res://tests/save_store_test.gd
-          "$GODOT" --headless --script res://tests/style_test.gd
-          "$GODOT" --headless --script res://tests/cloud_test.gd
-          "$GODOT" --headless --script res://tests/navigation_test.gd
-          "$GODOT" --headless --script res://tests/performance_test.gd
+          GODOT="$GODOT" bash tools/test_godot.sh
           node tests/save_store_test.js
           python3 tools/build_content.py --check
           "$GODOT" --headless --install-android-build-template --export-debug Android "$PWD/build/Atelier-Etoile-debug.apk"

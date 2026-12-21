@@ -13,7 +13,7 @@ func run_checks():
   if entry.file != "":
    assert(ResourceLoader.exists("res://art/layers/"+entry.file))
   counts[entry.cat] += 1
- assert(counts[0] >= 20 and counts[1] == 10 and counts[3] == 12 and counts[5] == 11)
+ assert(counts[0] >= 20 and counts[1] == 10 and counts[3] == 13 and counts[5] == 11)
  assert(State.SETS.size() == 10 and State.MISSIONS.size() == 16 and State.REQUIRED.size() == 16)
  assert(not s.buy("emerald") and not s.craft("crown") and not s.equip("sapphire"))
  assert(not s.available_mission(1))

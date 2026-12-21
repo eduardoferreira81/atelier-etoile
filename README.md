@@ -2,6 +2,8 @@
 
 Jogo de moda para Godot 4.8 e Android, com demonstração web independente.
 
+A validação atual e as pendências estão em [docs/validacao-v0.8.md](docs/validacao-v0.8.md).
+
 A operação da nuvem, competição e critérios de lançamento estão em [docs/estrutura-v0.7.md](docs/estrutura-v0.7.md).
 
 A estrutura, os fluxos disponíveis e os limites para produção estão em [docs/estrutura-v0.6.md](docs/estrutura-v0.6.md). A fonte de conteúdo é [content/game.json](content/game.json).
@@ -11,9 +13,7 @@ A estrutura, os fluxos disponíveis e os limites para produção estão em [docs
 ```sh
 python3 tools/build_content.py --check
 godot --headless --editor --import --quit
-godot --headless --script res://tests/region_test.gd
-godot --headless --script res://tests/save_store_test.gd
-godot --headless --script res://tests/style_test.gd
+bash tools/test_godot.sh
 node --test server/*.test.mjs
 node tests/save_store_test.js
 python3 web/build.py /tmp/atelier.html
