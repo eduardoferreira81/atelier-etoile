@@ -38,8 +38,11 @@ A votação apresenta páginas de até 100 visuais, ordenadas por ID. O cursor �
 
 ## Campanha online
 
-Economia → Campanha online abre uma progressão independente da campanha local. O servidor calcula pontuação, verifica requisitos e propriedade, debita energia e concede moedas e materiais em transação. As compras comuns e as receitas disponíveis usam recursos online. O inventário elegível à competição inclui essas peças. Receitas que exigem projetos especiais e recompensas de eventos ainda não estão disponíveis nessa trilha.
+Economia → Campanha online abre uma progressão independente da campanha local. O servidor calcula pontuação, verifica requisitos e propriedade, debita energia e concede moedas e materiais em transação. As compras comuns e as receitas disponíveis usam recursos online. O inventário elegível à competição inclui essas peças. A arena online concede selos e fitas, e o calendário do servidor controla a loja de pétalas. Projetos, receitas, presentes diários e compras com recursos de campanha usam o mesmo inventário verificado.
 
 O provador pode exibir peças sincronizadas no dispositivo. A propriedade local nunca autoriza uma inscrição. O servidor revalida cada visual na conta conectada. O progresso local anterior permanece preservado e não é convertido automaticamente em saldo online.
 
 Os testes do servidor verificam bloqueios, recursos, isolamento entre contas e elegibilidade na competição. Valide o fluxo completo em dois dispositivos conectados antes do lançamento.
+
+
+A arena usa limites diários UTC e energia do servidor. A campanha concede pétalas na primeira vitória e diamantes gratuitos a cada três primeiras vitórias. Esses diamantes são separados da carteira Google Play. Os projetos são desbloqueados com selos antes da fabricação. A disponibilidade dos eventos é calculada no servidor.

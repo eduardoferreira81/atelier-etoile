@@ -36,13 +36,15 @@ const server=createServer(async(req,res)=>{
   if(req.method==='GET'&&req.url==='/api/competition/results')return send(200,{rounds:competition.results(id)});
   if(req.method==='GET'&&req.url==='/api/competition')return send(200,competition.view(id));
   if(req.method==='GET'&&req.url==='/api/wallet')return send(200,store.wallet(id));
-  if(req.method!=='POST'||!['/api/purchases/verify','/api/store/buy','/api/competition/submit','/api/competition/vote','/api/cloud-save','/api/cloud-save/recover','/api/campaign/play','/api/campaign/acquire'].includes(req.url))return send(404,{error:'Not found'});
+  if(req.method!=='POST'||!['/api/purchases/verify','/api/store/buy','/api/competition/submit','/api/competition/vote','/api/cloud-save','/api/cloud-save/recover','/api/campaign/play','/api/campaign/acquire','/api/campaign/arena','/api/campaign/reward'].includes(req.url))return send(404,{error:'Not found'});
   let body='';for await(const chunk of req){body+=chunk;if(Buffer.byteLength(body)>(req.url==='/api/cloud-save'?MAX_SNAPSHOT_BYTES*2:8192))return send(413,{error:'Too large'})}
   const j=JSON.parse(body);
   let result;
   if(req.url==='/api/cloud-save'||req.url==='/api/cloud-save/recover'){result=req.url.endsWith('/recover')?cloud.recover(id,j.revision):cloud.write(id,j.revision,j.snapshot);if(result.conflict)return send(409,result);}
   else if(req.url==='/api/campaign/play')result=campaign.play(id,j.mission,j.look);
   else if(req.url==='/api/campaign/acquire')result=campaign.acquire(id,j.item);
+  else if(req.url==='/api/campaign/arena')result=campaign.arena(id,j.mission,j.look);
+  else if(req.url==='/api/campaign/reward')result=campaign.reward(id,j.action,j.item,j.currency);
   else if(req.url==='/api/competition/submit')result=competition.submit(id,j.look);
   else if(req.url==='/api/competition/vote')result=competition.vote(id,j.entry);
   else if(req.url==='/api/purchases/verify')result=await store.verify(id,j.sku,j.token);

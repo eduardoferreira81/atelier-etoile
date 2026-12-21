@@ -10,10 +10,16 @@ export class Campaign {
    fabric INTEGER NOT NULL DEFAULT 0, flowers INTEGER NOT NULL DEFAULT 0,
    energy INTEGER NOT NULL DEFAULT 30, energy_time INTEGER NOT NULL);
    CREATE TABLE IF NOT EXISTS campaign_items(account TEXT NOT NULL,item TEXT NOT NULL,PRIMARY KEY(account,item));
-   CREATE TABLE IF NOT EXISTS campaign_clears(account TEXT NOT NULL,mission TEXT NOT NULL,PRIMARY KEY(account,mission));`);
+   CREATE TABLE IF NOT EXISTS campaign_clears(account TEXT NOT NULL,mission TEXT NOT NULL,PRIMARY KEY(account,mission));
+   CREATE TABLE IF NOT EXISTS campaign_rewards(account TEXT PRIMARY KEY,gems INTEGER NOT NULL DEFAULT 0,
+    seals INTEGER NOT NULL DEFAULT 0,ribbons INTEGER NOT NULL DEFAULT 0,petals INTEGER NOT NULL DEFAULT 0,
+    arena_day INTEGER NOT NULL DEFAULT -1,arena_plays INTEGER NOT NULL DEFAULT 0,
+    daily INTEGER NOT NULL DEFAULT -1);
+   CREATE TABLE IF NOT EXISTS campaign_blueprints(account TEXT NOT NULL,item TEXT NOT NULL,PRIMARY KEY(account,item));`);
  }
  ensure(id,now){
   this.db.prepare('INSERT OR IGNORE INTO campaign_state(account,energy_time) VALUES(?,?)').run(id,now);
+  this.db.prepare('INSERT OR IGNORE INTO campaign_rewards(account) VALUES(?)').run(id);
  }
  state(id,now=Date.now()){
   this.ensure(id,now);
@@ -24,7 +30,16 @@ export class Campaign {
   this.db.prepare('UPDATE campaign_state SET energy=?,energy_time=? WHERE account=?').run(energy,time,id);
   const owned=[...new Set([...starter,...this.store.wallet(id).items,...this.db.prepare('SELECT item FROM campaign_items WHERE account=?').all(id).map(x=>x.item)])];
   const cleared=this.db.prepare('SELECT mission FROM campaign_clears WHERE account=?').all(id).map(x=>x.mission);
-  return {coins:s.coins,fabric:s.fabric,flowers:s.flowers,energy,owned,cleared};
+  const r=this.db.prepare('SELECT * FROM campaign_rewards WHERE account=?').get(id);
+  const day=Math.floor(now/86400000);
+  const blueprints=this.db.prepare('SELECT item FROM campaign_blueprints WHERE account=?').all(id).map(x=>x.item);
+  const events=Object.fromEntries(Object.entries(data.EVENTS).map(([key,e])=>{
+   const t=Math.floor(now/1000);return [key,t>=e.epoch&&(t-e.epoch)%e.period<e.duration];
+  }));
+  return {coins:s.coins,fabric:s.fabric,flowers:s.flowers,energy,owned,cleared,blueprints,
+   gems:r.gems,seals:r.seals,ribbons:r.ribbons,petals:r.petals,
+   arenaRemaining:Math.max(0,data.ECONOMY.arena_limit-(r.arena_day===day?r.arena_plays:0)),
+   dailyAvailable:r.daily<day,events};
  }
  validLook(id,look,now=Date.now()){
   if(!Array.isArray(look)||look.length!==data.STYLE_SLOTS.length)return false;
@@ -61,12 +76,53 @@ export class Campaign {
     const first=!s.cleared.includes(mission);
     if(first){
      this.db.prepare('INSERT INTO campaign_clears VALUES(?,?)').run(id,mission);
+     this.db.prepare('UPDATE campaign_rewards SET petals=petals+5,gems=gems+? WHERE account=?')
+      .run((s.cleared.length+1)%3===0?10:0,id);
      if(i===1)this.db.prepare('INSERT OR IGNORE INTO campaign_items VALUES(?,?)').run(id,'garden');
     }
     this.db.prepare('UPDATE campaign_state SET coins=coins+?,fabric=fabric+?,flowers=flowers+? WHERE account=?')
      .run(first?m.reward:12,first?m.fabric:1,first?m.flowers:0,id);
    }
    return {points,state:this.state(id,now)};
+  });
+ }
+ arena(id,mission,look,now=Date.now()){
+  return this.store.transaction(()=>{
+   const s=this.state(id,now),m=data.MISSIONS[data.MISSION_IDS.indexOf(mission)];
+   if(!m||s.energy<2||s.arenaRemaining<1||!this.validLook(id,look,now))throw Error('Invalid arena attempt');
+   const day=Math.floor(now/86400000),points=this.score(m,look),e=data.ECONOMY;
+   this.db.prepare('UPDATE campaign_state SET energy=energy-?,energy_time=CASE WHEN energy=30 THEN ? ELSE energy_time END WHERE account=?').run(e.arena_cost,now,id);
+   this.db.prepare(`UPDATE campaign_rewards SET arena_plays=CASE WHEN arena_day=? THEN arena_plays+1 ELSE 1 END,
+    arena_day=?,seals=seals+?,ribbons=ribbons+? WHERE account=?`)
+    .run(day,day,points>=60?e.arena_seals:0,points>=60?e.arena_ribbons:0,id);
+   return {points,state:this.state(id,now)};
+  });
+ }
+ reward(id,action,item,currency,now=Date.now()){
+  return this.store.transaction(()=>{
+   const s=this.state(id,now),entry=catalog.get(item),day=Math.floor(now/86400000);
+   if(action==='daily'){
+    if(!s.dailyAvailable)throw Error('Already claimed');
+    this.db.prepare('UPDATE campaign_rewards SET daily=? WHERE account=?').run(day,id);
+    this.db.prepare('UPDATE campaign_state SET coins=coins+20 WHERE account=?').run(id);
+   }else if(action==='blueprint'){
+    const cost=data.ECONOMY.blueprints[item];
+    if(!cost||s.blueprints.includes(item)||s.seals<cost)throw Error('Unavailable blueprint');
+    this.db.prepare('UPDATE campaign_rewards SET seals=seals-? WHERE account=?').run(cost,id);
+    this.db.prepare('INSERT INTO campaign_blueprints VALUES(?,?)').run(id,item);
+   }else if(action==='special'){
+    if(!entry||s.owned.includes(item))throw Error('Unavailable item');
+    let cost=entry.price;
+    if(currency==='gems'&&entry.source==='premium'){}
+    else if(currency==='petals'&&entry.source==='event'&&s.events[entry.eventId]){}
+    else if(currency==='ribbons'&&data.ECONOMY.ribbon_shop[item])cost=data.ECONOMY.ribbon_shop[item];
+    else throw Error('Invalid currency or event');
+    if(s[currency]<cost)throw Error('Insufficient resources');
+    // Currency is selected only from the explicit branches above.
+    this.db.prepare('UPDATE campaign_rewards SET '+currency+'='+currency+'-? WHERE account=?').run(cost,id);
+    this.db.prepare('INSERT INTO campaign_items VALUES(?,?)').run(id,item);
+   }else throw Error('Unknown reward action');
+   return this.state(id,now);
   });
  }
  acquire(id,item,now=Date.now()){
@@ -76,7 +132,8 @@ export class Campaign {
    if(s.owned.includes(item))return s;
    let coins=0,fabric=0,flowers=0;
    if(entry.source==='shop')coins=entry.price;
-   else if(entry.source==='craft'&&data.RECIPES[item]&&!data.ECONOMY.blueprints[item]){
+   else if((entry.source==='craft'||entry.source==='blueprint')&&data.RECIPES[item]){
+    if(data.ECONOMY.blueprints[item]&&!s.blueprints.includes(item))throw Error('Blueprint required');
     ({coins,fabric,flowers}=data.RECIPES[item]);
    }else throw Error('Item unavailable online');
    if(s.coins<coins||s.fabric<fabric||s.flowers<flowers)throw Error('Insufficient resources');

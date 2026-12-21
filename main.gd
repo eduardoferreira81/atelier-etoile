@@ -731,6 +731,10 @@ func online_campaign():
   for id in data.owned:
    if not state.owned.has(id) and not state.item(id).is_empty(): state.owned.append(id)
   persist()
+  row(list,"%d diamantes · %d selos · %d fitas · %d pétalas" % [int(data.gems),int(data.seals),int(data.ribbons),int(data.petals)])
+  if data.dailyAvailable:
+   row(list,"Presente diário · 20 moedas","Resgatar",func(): online_reward("daily"))
+  row(list,"Arena · %d tentativas restantes" % int(data.arenaRemaining),"Abrir",online_arena)
   row(list,"Missões disponíveis")
   for i in range(State.MISSIONS.size()):
    var id = State.MISSION_IDS[i]
@@ -741,12 +745,40 @@ func online_campaign():
    row(list,State.MISSIONS[i].name+(" · concluída" if data.cleared.has(id) else ""),"Jogar",func(): online_mission(mission_id))
   row(list,"Peças para adquirir")
   for entry in State.CATALOG:
-   if entry.source != "shop" and entry.source != "craft": continue
    if data.owned.has(entry.id): continue
-   if entry.source == "craft" and State.ECONOMY.blueprints.has(entry.id): continue
    var item_id = entry.id
-   row(list,entry.name,"Adquirir",func(): online_acquire(item_id),entry.file,float(entry.hue))
+   if State.ECONOMY.blueprints.has(item_id) and not data.blueprints.has(item_id):
+    row(list,entry.name+" · projeto %d selos" % int(State.ECONOMY.blueprints[item_id]),"Desbloquear",func(): online_reward("blueprint",item_id))
+   elif entry.source in ["shop","craft","blueprint"]:
+    row(list,entry.name,"Adquirir",func(): online_acquire(item_id),entry.file,float(entry.hue))
+   elif entry.source == "premium":
+    row(list,entry.name+" · %d diamantes" % int(entry.price),"Adquirir",func(): online_reward("special",item_id,"gems"))
+    if State.ECONOMY.ribbon_shop.has(item_id):
+     row(list,entry.name+" · %d fitas" % int(State.ECONOMY.ribbon_shop[item_id]),"Adquirir",func(): online_reward("special",item_id,"ribbons"))
+   elif entry.source == "event":
+    var active = data.events.get(str(entry.get("eventId","")),false)
+    if active: row(list,entry.name+" · %d pétalas" % int(entry.price),"Adquirir",func(): online_reward("special",item_id,"petals"))
+
  button("Economia",Vector2(30,1170),Vector2(660,66),economy_view)
+
+func online_reward(action: String, item_id: String = "", currency: String = ""):
+ var result = await play_store.request_api("/api/campaign/reward",{"action":action,"item":item_id,"currency":currency})
+ if screen != "online_campaign": return
+ online_campaign()
+ notify("Recompensa atualizada." if not result.is_empty() else "Operação recusada. Confira recursos e período do evento.")
+
+func online_arena():
+ begin_view("online_arena","ARENA ONLINE","Escolha um tema para o visual atual")
+ var list = scroll_list()
+ for i in range(State.MISSIONS.size()):
+  var id = State.MISSION_IDS[i]
+  row(list,State.MISSIONS[i].name,"Disputar",func(): online_arena_play(id))
+ button("Campanha online",Vector2(30,1170),Vector2(660,66),online_campaign)
+
+func online_arena_play(id: String):
+ var result = await play_store.request_api("/api/campaign/arena",{"mission":id,"look":state.equipped})
+ if screen != "online_arena": return
+ notify("%d pontos na arena." % int(result.points) if not result.is_empty() else "Disputa recusada. Confira energia, tentativas e peças.")
 
 func online_acquire(id: String):
  var result = await play_store.request_api("/api/campaign/acquire",{"item":id})

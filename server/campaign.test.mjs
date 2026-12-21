@@ -21,3 +21,22 @@ test('server campaign gates, resource spending, ownership and competition',()=>{
  assert.throws(()=>comp.submit('b',sapphire,now));
  assert.equal(c.state('b',now).coins,100);s.db.close();
 });
+test('arena rewards, daily claims and event purchases use server time and balances',()=>{
+ const s=new Store(':memory:','x'.repeat(32),null);s.provision('a');
+ const c=new Campaign(s),now=Date.UTC(2026,0,5);
+ assert.equal(c.arena('a','invitation',look,now).points,100);
+ assert.equal(c.state('a',now).seals,3);
+ c.reward('a','daily','','',now);
+ assert.throws(()=>c.reward('a','daily','','',now));
+ assert.throws(()=>c.reward('a','special','event_rose','petals',now));
+ for(let i=0;i<4;i++)c.arena('a','invitation',look,now);
+ assert.throws(()=>c.arena('a','invitation',look,now));
+ assert.equal(c.state('a',now).arenaRemaining,0);
+ assert.equal(c.state('a',now+86400000).arenaRemaining,5);
+ c.play('a','invitation',look,now+86400000);
+ assert.equal(c.state('a',now+86400000).petals,5);
+ c.reward('a','blueprint','recipe_moon','',now);
+ assert.throws(()=>c.reward('a','blueprint','recipe_moon','',now));
+ assert.throws(()=>c.reward('a','special','aurora_gem','coins',now));
+ s.db.close();
+});
