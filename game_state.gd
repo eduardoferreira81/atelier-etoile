@@ -362,7 +362,7 @@ func activate_dye(id: String, color_index: int) -> bool:
  dyes["active_"+id] = DYE_COLORS[color_index]
  return true
 
-func save(path: String = SAVE_PATH) -> Error:
+func to_config() -> ConfigFile:
  var cfg = ConfigFile.new()
  cfg.set_value("game","version",5)
  for key in ["gems","seals","ribbons","petals","blueprints","arena_day","arena_plays","quest_day","quest_wins","quest_claimed","coins","energy","fabric","flowers","owned","equipped","cleared","energy_time","last_claim","favorites","looks","dyes"]:
@@ -374,7 +374,10 @@ func save(path: String = SAVE_PATH) -> Error:
  cfg.set_value("game","owned",owned + unknown_owned)
  for key in extra_game:
   if not cfg.has_section_key("game",key): cfg.set_value("game",key,extra_game[key])
- return SaveStore.write(path,cfg)
+ return cfg
+
+func save(path: String = SAVE_PATH) -> Error:
+ return SaveStore.write(path,to_config())
 
 func restore(path: String = SAVE_PATH) -> bool:
  var result = SaveStore.read(path)

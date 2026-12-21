@@ -26,9 +26,13 @@ var story_page = 0
 var cloud_record: Dictionary = {}
 var cloud_busy = false
 var account_busy = false
+var nav_mission = 0
+var nav_region = "lumen"
+var nav_location = "palace"
 var matte: ShaderMaterial
 
 func _ready():
+ get_tree().quit_on_go_back = false
  state.restore()
  add_child(play_store)
  play_store.changed.connect(sync_online)
@@ -45,8 +49,56 @@ func _ready():
   notify("O save foi preservado. Atualize o jogo ou restaure uma cópia antes de salvar.","Progresso indisponível")
 
 func _notification(what: int):
+ if what == NOTIFICATION_WM_GO_BACK_REQUEST and is_node_ready():
+  navigate_back()
  if what == NOTIFICATION_APPLICATION_PAUSED and is_node_ready() and is_instance_valid(dialog):
   persist()
+
+func _unhandled_input(event: InputEvent):
+ if event.is_action_pressed("ui_cancel"):
+  get_viewport().set_input_as_handled()
+  navigate_back()
+
+func navigate_back():
+ if is_instance_valid(dialog) and dialog.visible:
+  dialog.hide()
+  return
+ if get_viewport().gui_get_focus_owner() is LineEdit:
+  get_viewport().gui_release_focus()
+  return
+ match screen:
+  "world":
+   var confirm = ConfirmationDialog.new()
+   confirm.dialog_text = "Sair do jogo?"
+   add_child(confirm)
+   confirm.confirmed.connect(func():
+    persist()
+    get_tree().quit())
+   confirm.canceled.connect(confirm.queue_free)
+   confirm.popup_centered()
+  "map": map_view()
+  "region": map_view()
+  "location": lumen_view()
+  "mission": location_view(State.MISSIONS[nav_mission].place)
+  "story": mission_info(nav_mission)
+  "wardrobe":
+   if active_mission >= 0: mission_info(active_mission)
+   else: map_view()
+  "detail": gallery_view(detail_origin)
+  "saved_detail": looks_view()
+  "set_detail": sets_view()
+  "arena_preview": arena_view()
+  "online_mission", "online_arena": online_campaign()
+  "competition_preview", "competition_results", "competition_leaderboard": competition_view()
+  "competition_result_preview": competition_results()
+  "account_setup": connect_online()
+  "account_code": online_view()
+  "connect": economy_view()
+  "cloud", "online", "online_campaign", "competition", "arena", "daily": economy_view()
+  "result":
+   if last_result.get("arena",false): arena_view()
+   else: location_view(State.MISSIONS[int(last_result.mission)].place)
+  _: map_view()
 
 func style(bg: Color, edge: Color, radius: int = 16) -> StyleBoxFlat:
  var s = StyleBoxFlat.new()
@@ -157,6 +209,7 @@ func region_background(place_name: String) -> String:
  return ROOT+("palace.png" if place_name == "palace" else "garden.png")
 
 func region_view(place_name: String):
+ nav_region = place_name
  var region = state.region(place_name)
  if region.is_empty(): return
  var unlocked = state.region_available(place_name)
@@ -211,6 +264,7 @@ func lumen_view():
  button("Mapa do mundo",Vector2(20,1154),Vector2(680,70),map_view)
 
 func location_view(place_name: String):
+ nav_location = place_name
  if not state.region(place_name).is_empty():
   region_view(place_name)
   return
@@ -242,6 +296,7 @@ func location_view(place_name: String):
  button("Voltar ao mapa",Vector2(30,1180),Vector2(660,66),map_view)
 
 func mission_info(i: int):
+ nav_mission = i
  if not state.available_mission(i):
   return
  var m = State.MISSIONS[i]
@@ -258,6 +313,7 @@ func mission_info(i: int):
  button("Voltar ao local",Vector2(30,1170),Vector2(660,66),func(): location_view(m.place))
 
 func story_view(i: int):
+ nav_mission = i
  var m = State.MISSIONS[i]
  var lines = m.get("dialogue",[{"speaker":"Curadora","text":m.text}])
  if lines.is_empty(): lines = [{"speaker":"Curadora","text":m.text}]
@@ -893,7 +949,7 @@ func cloud_recover():
 func cloud_confirm(upload: bool):
  if cloud_busy: return
  var confirm = ConfirmationDialog.new()
- confirm.dialog_text = "Substituir a cópia online pela deste aparelho?" if upload else "Restaurar a cópia online neste aparelho? O progresso local atual ficará na cópia anterior."
+ confirm.dialog_text = "Substituir a cópia online pela deste aparelho?" if upload else "Restaurar a cópia online neste aparelho? A geração local anterior será preservada."
  add_child(confirm)
  confirm.confirmed.connect(func():
   confirm.queue_free()
@@ -912,13 +968,13 @@ func cloud_transfer(upload: bool):
     var response = await play_store.request_api("/api/cloud-save",{"revision":int(cloud_record.get("revision",0)),"snapshot":local.snapshot})
     ok = not response.is_empty()
  else:
-  var before = {}
-  if state.save() == OK: before = CloudTransfer.snapshot()
+  var before = state.to_config().encode_to_text().sha256_text()
+  var fingerprint = CloudTransfer.local_fingerprint()
+  var damaged = state.load_status == "corrupt"
   var remote = await play_store.request_api("/api/cloud-save")
-  var current = {}
-  if state.save() == OK: current = CloudTransfer.snapshot()
-  if not before.is_empty() and before.get("digest") == current.get("digest") and not remote.is_empty() and remote.get("revision",0) == cloud_record.get("revision",0):
-   ok = CloudTransfer.restore_snapshot(str(remote.get("snapshot","")),str(remote.get("digest","")))
+  var unchanged = before == state.to_config().encode_to_text().sha256_text() and fingerprint == CloudTransfer.local_fingerprint()
+  if unchanged and not remote.is_empty() and remote.get("revision",0) == cloud_record.get("revision",0):
+   ok = CloudTransfer.restore_snapshot(str(remote.get("snapshot","")),str(remote.get("digest","")),State.SAVE_PATH,CloudTransfer.STAGING,damaged)
    if ok:
     var restored = State.new()
     if restored.restore(): state = restored

@@ -53,3 +53,10 @@ A arena usa limites diários UTC e energia do servidor. A campanha concede péta
 O servidor habilita cadastro e recuperação por código somente com `ATELIER_PUBLIC_ACCOUNTS=1`. A conta recebe um identificador aleatório e um código de recuperação exibido uma vez. O jogador deve guardá-lo em local seguro. A recuperação invalida a credencial e o código anteriores e emite novos, preservando saldos e inventário. O servidor armazena apenas hashes das credenciais e códigos.
 
 O proxy HTTPS deve aplicar limites por cliente e proteção contra criação abusiva de contas. O limite interno usa o endereço da conexão, que pode ser o mesmo para todos os clientes atrás do proxy. Para uma conta administrada sem código, um operador que verificou a identidade pode usar `node server/index.mjs recovery-code ID_DA_CONTA` em ambiente protegido. O código é secreto. O cadastro público permanece desativado por padrão.
+
+
+## Recuperação local e navegação
+
+A restauração online explícita pode recuperar um aparelho com as duas gerações locais corrompidas. Os arquivos danificados são arquivados antes da substituição. Versões futuras continuam bloqueadas. A restauração é recusada se o estado em memória ou os arquivos mudarem durante a consulta.
+
+O comando Voltar do Android e a tecla Escape retornam à tela anterior prevista para cada fluxo. A saída na tela inicial exige confirmação. `tests/navigation_test.gd` cobre os principais caminhos locais.
