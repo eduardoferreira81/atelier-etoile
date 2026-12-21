@@ -8,7 +8,7 @@ import {chmodSync} from 'node:fs';
 process.umask(0o077);
 const path=process.env.ATELIER_DB||'atelier.sqlite';
 const command=process.argv[2];
-const google=['provision','rotate','recovery-code'].includes(command)?null:googlePublisher({email:process.env.GOOGLE_SERVICE_EMAIL,privateKey:process.env.GOOGLE_PRIVATE_KEY?.replace(/\\n/g,'\n'),packageName:process.env.GOOGLE_PACKAGE_NAME||'org.atelieretoile.dressup'});
+const google=['provision','rotate','recovery-code','moderation-list','moderate-entry'].includes(command)?null:googlePublisher({email:process.env.GOOGLE_SERVICE_EMAIL,privateKey:process.env.GOOGLE_PRIVATE_KEY?.replace(/\\n/g,'\n'),packageName:process.env.GOOGLE_PACKAGE_NAME||'org.atelieretoile.dressup'});
 const store=new Store(path,process.env.ACCOUNT_SECRET,google);
 try{chmodSync(path,0o600)}catch{}
 if(command==='provision'){console.log(store.provision(process.argv[3]));process.exit(0)}
@@ -16,6 +16,12 @@ if(command==='rotate'){console.log(store.rotate(process.argv[3]));process.exit(0
 if(command==='recovery-code'){console.log(store.recoveryCode(process.argv[3]));process.exit(0)}
 const campaign=new Campaign(store);
 const competition=new Competition(store,campaign);
+if(command==='moderation-list'){
+ console.log(JSON.stringify(store.db.prepare('SELECT entry,reason,COUNT(*) AS reports FROM competition_reports GROUP BY entry,reason ORDER BY entry').all()));process.exit(0);
+}
+if(command==='moderate-entry'){
+ console.log(JSON.stringify(competition.moderate(Number(process.argv[3]),process.argv[4]==='hide'?1:process.argv[4]==='show'?0:-1,process.argv[5])));process.exit(0);
+}
 const cloud=new CloudSave(store);
 const attempts=new Map();
 const publicAttempts=new Map();
@@ -50,7 +56,7 @@ const server=createServer(async(req,res)=>{
   if(req.method==='GET'&&req.url==='/api/competition/results')return send(200,{rounds:competition.results(id)});
   if(req.method==='GET'&&req.url==='/api/competition')return send(200,competition.view(id));
   if(req.method==='GET'&&req.url==='/api/wallet')return send(200,store.wallet(id));
-  if(req.method!=='POST'||!['/api/purchases/verify','/api/store/buy','/api/competition/submit','/api/competition/vote','/api/cloud-save','/api/cloud-save/recover','/api/campaign/play','/api/campaign/acquire','/api/campaign/arena','/api/campaign/reward'].includes(req.url))return send(404,{error:'Not found'});
+  if(req.method!=='POST'||!['/api/purchases/verify','/api/store/buy','/api/competition/submit','/api/competition/vote','/api/cloud-save','/api/cloud-save/recover','/api/campaign/play','/api/campaign/acquire','/api/campaign/arena','/api/campaign/reward','/api/competition/report'].includes(req.url))return send(404,{error:'Not found'});
   let body='';for await(const chunk of req){body+=chunk;if(Buffer.byteLength(body)>(req.url==='/api/cloud-save'?MAX_SNAPSHOT_BYTES*2:8192))return send(413,{error:'Too large'})}
   const j=JSON.parse(body);
   let result;
@@ -61,6 +67,7 @@ const server=createServer(async(req,res)=>{
   else if(req.url==='/api/campaign/reward')result=campaign.reward(id,j.action,j.item,j.currency);
   else if(req.url==='/api/competition/submit')result=competition.submit(id,j.look);
   else if(req.url==='/api/competition/vote')result=competition.vote(id,j.entry);
+  else if(req.url==='/api/competition/report')result=competition.report(id,j.entry,j.reason);
   else if(req.url==='/api/purchases/verify')result=await store.verify(id,j.sku,j.token);
   else result=store.buy(id,j.item);
   send(200,result);

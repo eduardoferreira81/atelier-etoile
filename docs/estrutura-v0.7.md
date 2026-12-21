@@ -20,7 +20,7 @@ O Festival das Pétalas abre por cinco dias a cada semana, conforme a configura�
 | Contas | Validar cadastro e recuperação em HTTPS, privacidade e proteção contra abuso |
 | Compras | Google Play em faixa interna, validação real de estornos e suporte |
 | Visual | Revisão de encaixes, acessibilidade, telas pequenas e desempenho em aparelhos |
-| Competição | Moderação e prevenção de contas múltiplas |
+| Competição | Validar operação de moderação e prevenção de contas múltiplas |
 | Operação | HTTPS, backups externos testados, observabilidade e política de retenção |
 
 ## Testes
@@ -79,3 +79,8 @@ As 16 provas incluem diálogos próprios de Lina com Celeste, Amélia, Mei e Tao
 ## Validação integrada
 
 `node --test server/*.test.mjs` inclui um servidor HTTP temporário com SQLite isolado, cadastro, campanha, conflito de revisão, recuperação de conta e isolamento entre contas. A gravação na nuvem verifica o checksum interno do ConfigFile Godot e rejeita versões inferiores à cópia atual. A verificação de integridade não torna o progresso local autoritativo.
+
+
+## Moderação
+
+Durante a votação, um jogador pode denunciar um visual de outra conta por motivo predefinido. Denúncias não ocultam automaticamente inscrições. Em ambiente administrativo protegido, `node server/index.mjs moderation-list` mostra contagens por motivo. `node server/index.mjs moderate-entry ID hide abuse` oculta uma inscrição. Use `show appeal` para restaurá-la. As decisões ficam no registro de auditoria. Inscrições ocultas não aparecem na votação nem na classificação. A revisão pode alterar resultados anteriores e exige uma política de suporte antes do lançamento.

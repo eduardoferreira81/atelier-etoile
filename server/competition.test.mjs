@@ -55,3 +55,21 @@ test('voting pages include every submission and reject stale cursors',()=>{
  assert.throws(()=>c.entries('user0',first.id-1,0,vote));
  assert.throws(()=>c.entries('user0',first.id,0,start));s.db.close();
 });
+test('reports and audited moderation prevent hidden votes and ranking',()=>{
+ const s=new Store(':memory:','x'.repeat(32),null);
+ for(const id of ['a','b','c'])s.provision(id);
+ const c=new Competition(s),start=Date.UTC(2026,0,5),vote=start+4*86400000,end=start+7*86400000;
+ c.submit('a',look,start);c.submit('b',look,start);
+ const entry=c.view('c',vote).entries[0].id;
+ assert.throws(()=>c.report('a',entry,'abuse',vote));
+ c.report('c',entry,'abuse',vote);c.report('c',entry,'other',vote);
+ assert.equal(s.db.prepare('SELECT COUNT(*) AS n FROM competition_reports').get().n,1);
+ c.vote('c',entry,vote);c.moderate(entry,1,'abuse',vote);
+ assert.equal(c.view('c',vote).entries.length,1);
+ assert.equal(c.results('a',end)[0].entries.length,1);
+ assert.throws(()=>c.vote('b',entry,vote));
+ c.moderate(entry,0,'appeal',end);
+ assert.equal(c.results('a',end)[0].entries.length,2);
+ assert.equal(s.db.prepare('SELECT COUNT(*) AS n FROM competition_moderation_log').get().n,2);
+ s.db.close();
+});

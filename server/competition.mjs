@@ -19,7 +19,13 @@ export class Competition {
    UNIQUE(round,account));
    CREATE TABLE IF NOT EXISTS competition_votes(
    round INTEGER NOT NULL, voter TEXT NOT NULL, entry INTEGER NOT NULL,
-   PRIMARY KEY(round,voter), FOREIGN KEY(entry) REFERENCES competition_entries(id));`);
+   PRIMARY KEY(round,voter), FOREIGN KEY(entry) REFERENCES competition_entries(id));
+   CREATE TABLE IF NOT EXISTS competition_reports(entry INTEGER NOT NULL,reporter TEXT NOT NULL,
+    reason TEXT NOT NULL,created INTEGER NOT NULL,PRIMARY KEY(entry,reporter));
+   CREATE TABLE IF NOT EXISTS competition_moderation(entry INTEGER PRIMARY KEY,hidden INTEGER NOT NULL,
+    reason TEXT NOT NULL,updated INTEGER NOT NULL);
+   CREATE TABLE IF NOT EXISTS competition_moderation_log(id INTEGER PRIMARY KEY,entry INTEGER NOT NULL,
+    hidden INTEGER NOT NULL,reason TEXT NOT NULL,updated INTEGER NOT NULL);`);
  }
  validLook(id,look){
   if(!Array.isArray(look)||look.length!==content.STYLE_SLOTS.length)return false;
@@ -41,7 +47,7 @@ export class Competition {
   const r=roundAt(now);
   if(r.phase!=='vote'||round!==r.id||!Number.isSafeInteger(after)||after<0)throw Error('Invalid page');
   const mine=this.db.prepare('SELECT id FROM competition_entries WHERE round=? AND account=?').get(r.id,id);
-  const rows=this.db.prepare('SELECT id,look FROM competition_entries WHERE round=? AND id>? ORDER BY id LIMIT 101').all(r.id,after);
+  const rows=this.db.prepare('SELECT id,look FROM competition_entries WHERE round=? AND id>? AND id NOT IN (SELECT entry FROM competition_moderation WHERE hidden=1) ORDER BY id LIMIT 101').all(r.id,after);
   const more=rows.length>100;
   const entries=rows.slice(0,100).map(e=>({id:e.id,look:JSON.parse(e.look),mine:e.id===mine?.id}));
   return {entries,nextAfter:more?entries.at(-1).id:null};
@@ -53,7 +59,7 @@ export class Competition {
   return rounds.map(({round})=>{
    const rows=this.db.prepare(`SELECT e.id,e.account,e.look,COUNT(v.voter) AS votes
     FROM competition_entries e LEFT JOIN competition_votes v ON v.entry=e.id AND v.round=e.round
-    WHERE e.round=? GROUP BY e.id ORDER BY votes DESC,e.id ASC`).all(round);
+    WHERE e.round=? AND e.id NOT IN (SELECT entry FROM competition_moderation WHERE hidden=1) GROUP BY e.id ORDER BY votes DESC,e.id ASC`).all(round);
    let last=-1,rank=0;
    const entries=rows.map((e,i)=>{
     if(e.votes!==last){rank=i+1;last=e.votes;}
@@ -67,7 +73,7 @@ export class Competition {
   const current=roundAt(now).id;
   const rows=this.db.prepare(`SELECT e.id,e.round,e.account,COUNT(v.voter) AS votes
    FROM competition_entries e LEFT JOIN competition_votes v ON v.entry=e.id AND v.round=e.round
-   WHERE e.round<? GROUP BY e.id ORDER BY e.round DESC,votes DESC,e.id ASC`).all(current);
+   WHERE e.round<? AND e.id NOT IN (SELECT entry FROM competition_moderation WHERE hidden=1) GROUP BY e.id ORDER BY e.round DESC,votes DESC,e.id ASC`).all(current);
   const totals=new Map();let round=null,last=-1,rank=0,index=0;
   for(const e of rows){
    if(e.round!==round){round=e.round;last=-1;rank=0;index=0;}
@@ -83,6 +89,24 @@ export class Competition {
   });
   return {entries:entries.slice(0,100),mine:entries.find(e=>e.mine)||null};
  }
+ report(id,entry,reason,now=Date.now()){
+  const r=roundAt(now);
+  if(r.phase!=='vote'||!Number.isSafeInteger(entry)||!['inappropriate','abuse','other'].includes(reason))throw Error('Invalid report');
+  const e=this.db.prepare('SELECT account FROM competition_entries WHERE id=? AND round=?').get(entry,r.id);
+  if(!e||e.account===id)throw Error('Invalid entry');
+  this.db.prepare('INSERT OR IGNORE INTO competition_reports VALUES(?,?,?,?)').run(entry,id,reason,now);
+  return {reported:true};
+ }
+ // Administrative command only. The audit log preserves all decisions.
+ moderate(entry,hidden,reason,now=Date.now()){
+  if(!Number.isSafeInteger(entry)||![0,1].includes(hidden)||!['review','abuse','inappropriate','appeal'].includes(reason))throw Error('Invalid moderation');
+  return this.store.transaction(()=>{
+   if(!this.db.prepare('SELECT 1 FROM competition_entries WHERE id=?').get(entry))throw Error('Unknown entry');
+   this.db.prepare('INSERT INTO competition_moderation VALUES(?,?,?,?) ON CONFLICT(entry) DO UPDATE SET hidden=excluded.hidden,reason=excluded.reason,updated=excluded.updated').run(entry,hidden,reason,now);
+   this.db.prepare('INSERT INTO competition_moderation_log(entry,hidden,reason,updated) VALUES(?,?,?,?)').run(entry,hidden,reason,now);
+   return {entry,hidden};
+  });
+ }
  submit(id,look,now=Date.now()){
   const r=roundAt(now);
   if(r.phase!=='submit'||!this.validLook(id,look))throw Error('Invalid submission');
@@ -93,7 +117,7 @@ export class Competition {
   const r=roundAt(now);
   if(r.phase!=='vote'||!Number.isSafeInteger(entry))throw Error('Invalid vote');
   this.store.transaction(()=>{
-   const e=this.db.prepare('SELECT account FROM competition_entries WHERE id=? AND round=?').get(entry,r.id);
+   const e=this.db.prepare('SELECT account FROM competition_entries WHERE id=? AND round=? AND id NOT IN (SELECT entry FROM competition_moderation WHERE hidden=1)').get(entry,r.id);
    if(!e||e.account===id)throw Error('Invalid entry');
    this.db.prepare('INSERT INTO competition_votes(round,voter,entry) VALUES(?,?,?)').run(r.id,id,entry);
   });

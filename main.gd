@@ -90,6 +90,7 @@ func navigate_back():
   "arena_preview": arena_view()
   "online_mission", "online_arena": online_campaign()
   "competition_preview", "competition_results", "competition_leaderboard": competition_view()
+  "competition_report": competition_preview(competition_entry)
   "competition_result_preview": competition_results()
   "account_setup": connect_online()
   "account_code": online_view()
@@ -1087,9 +1088,24 @@ func competition_preview(entry: Dictionary):
  competition_entry = entry
  begin_view("competition_preview","VOTAÇÃO","Visual #"+str(entry.id))
  look_stage(Vector2(20,100),Vector2(680,790),entry.look)
- if not entry.mine and not competition_data.get("voted",false):
-  button("Votar neste visual",Vector2(30,920),Vector2(660,70),func(): competition_vote(int(entry.id)))
+ if not entry.mine:
+  if not competition_data.get("voted",false):
+   button("Votar neste visual",Vector2(30,920),Vector2(660,70),func(): competition_vote(int(entry.id)))
+  button("Denunciar visual",Vector2(30,1000),Vector2(660,65),competition_report_view)
  button("Voltar à votação",Vector2(30,1170),Vector2(660,66),competition_view)
+
+func competition_report_view():
+ begin_view("competition_report","DENUNCIAR VISUAL","Selecione o motivo para enviar à moderação")
+ button("Conteúdo inadequado",Vector2(30,200),Vector2(660,70),func(): competition_report("inappropriate"))
+ button("Abuso ou fraude",Vector2(30,290),Vector2(660,70),func(): competition_report("abuse"))
+ button("Outro motivo",Vector2(30,380),Vector2(660,70),func(): competition_report("other"))
+ button("Cancelar",Vector2(30,1170),Vector2(660,66),func(): competition_preview(competition_entry))
+
+func competition_report(reason: String):
+ var result = await play_store.request_api("/api/competition/report",{"entry":int(competition_entry.id),"reason":reason})
+ if screen != "competition_report": return
+ competition_preview(competition_entry)
+ notify("Denúncia registrada para revisão." if not result.is_empty() else "Não foi possível registrar a denúncia.")
 
 func competition_vote(id: int):
  var result = await play_store.request_api("/api/competition/vote",{"entry":id})

@@ -20,6 +20,10 @@ func run():
  scene.story_view(0)
  scene.navigate_back()
  assert(scene.screen == "mission")
+ scene.competition_preview({"id":1,"look":scene.state.equipped,"mine":false})
+ scene.competition_report_view()
+ scene.navigate_back()
+ assert(scene.screen == "competition_preview")
  scene.online_campaign()
  # An unconnected account remains on the campaign connection screen.
  scene.navigate_back()
