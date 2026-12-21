@@ -795,7 +795,7 @@ func cloud_transfer(upload: bool):
   cloud_view()
   notify("Progresso sincronizado." if ok else "Operação não concluída. Confira a conexão e a versão da cópia.")
 
-func competition_view():
+func competition_view(after: int = 0):
  begin_view("competition","COMPETIÇÃO ONLINE","Rodada semanal · UTC")
  if play_store.wallet.is_empty():
   button("Conectar conta",Vector2(30,180),Vector2(660,75),connect_online)
@@ -807,6 +807,15 @@ func competition_view():
   label_at("Servidor indisponível.",Vector2(30,160),Vector2(650,60),22)
   button("Tentar novamente",Vector2(30,245),Vector2(660,70),competition_view)
  else:
+  if after > 0 and result.phase == "vote":
+   var page = await play_store.request_api("/api/competition/entries?round=%d&after=%d" % [int(result.id),after])
+   if screen != "competition": return
+   if page.is_empty():
+    button("Voltar à primeira página",Vector2(30,1000),Vector2(660,65),competition_view)
+    notify("Não foi possível carregar a página.")
+    return
+   result.entries = page.entries
+   result.nextAfter = page.nextAfter
   competition_data = result
   label_at(str(result.theme),Vector2(30,100),Vector2(650,60),26,Color("#ffe1a0"))
   var phase = "Envio de visuais" if result.phase == "submit" else "Votação"
@@ -826,6 +835,11 @@ func competition_view():
     var e = entry
     row(rows,"Visual #%d%s" % [int(e.id)," · seu envio" if e.mine else ""],"Ver",func(): competition_preview(e))
    if result.entries.is_empty(): row(rows,"Nenhum visual disponível.")
+   if after > 0:
+    button("Primeira página",Vector2(30,1005),Vector2(320,60),competition_view)
+   if result.get("nextAfter") != null:
+    var cursor = int(result.nextAfter)
+    button("Próxima página",Vector2(370,1005),Vector2(320,60),func(): competition_view(cursor))
  button("Resultados anteriores",Vector2(30,1080),Vector2(320,70),competition_results)
  button("Classificação",Vector2(370,1080),Vector2(320,70),competition_leaderboard)
  button("Economia",Vector2(30,1170),Vector2(660,66),economy_view)

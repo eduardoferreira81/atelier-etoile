@@ -31,10 +31,19 @@ export class Competition {
   const r=roundAt(now);
   const mine=this.db.prepare('SELECT id,look FROM competition_entries WHERE round=? AND account=?').get(r.id,id);
   const vote=this.db.prepare('SELECT entry FROM competition_votes WHERE round=? AND voter=?').get(r.id,id);
-  // Entries are revealed only once submissions close.
-  const entries=r.phase==='vote'?this.db.prepare('SELECT id,look FROM competition_entries WHERE round=? ORDER BY id LIMIT 200').all(r.id)
-   .map(e=>({id:e.id,look:JSON.parse(e.look),mine:e.id===mine?.id})):[];
-  return {...r,submitted:!!mine,voted:!!vote,entries};
+  // Stable cursor pagination prevents later entries from being hidden.
+  const page=r.phase==='vote'?this.entries(id,r.id,0,now):{entries:[],nextAfter:null};
+  const {entries,nextAfter}=page;
+  return {...r,submitted:!!mine,voted:!!vote,entries,nextAfter};
+ }
+ entries(id,round,after,now=Date.now()){
+  const r=roundAt(now);
+  if(r.phase!=='vote'||round!==r.id||!Number.isSafeInteger(after)||after<0)throw Error('Invalid page');
+  const mine=this.db.prepare('SELECT id FROM competition_entries WHERE round=? AND account=?').get(r.id,id);
+  const rows=this.db.prepare('SELECT id,look FROM competition_entries WHERE round=? AND id>? ORDER BY id LIMIT 101').all(r.id,after);
+  const more=rows.length>100;
+  const entries=rows.slice(0,100).map(e=>({id:e.id,look:JSON.parse(e.look),mine:e.id===mine?.id}));
+  return {entries,nextAfter:more?entries.at(-1).id:null};
  }
  // Only completed rounds can be ranked. Scores and awards are derived from immutable votes.
  results(id,now=Date.now()){

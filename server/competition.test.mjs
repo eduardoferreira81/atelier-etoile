@@ -43,3 +43,15 @@ test('leaderboard accumulates only closed rounds',()=>{
  const token=s.rotate('a');assert.equal(s.account(token),'a');assert.throws(()=>s.rotate('unknown'));
  s.db.close();
 });
+test('voting pages include every submission and reject stale cursors',()=>{
+ const s=new Store(':memory:','x'.repeat(32),null),c=new Competition(s);
+ const start=Date.UTC(2026,0,5),vote=start+4*86400000;
+ for(let i=0;i<105;i++){const id='user'+i;s.provision(id);c.submit(id,look,start);}
+ const first=c.view('user0',vote);
+ assert.equal(first.entries.length,100);
+ const next=c.entries('user0',first.id,first.nextAfter,vote);
+ assert.equal(next.entries.length,5);assert.equal(next.nextAfter,null);
+ assert.equal(new Set([...first.entries,...next.entries].map(e=>e.id)).size,105);
+ assert.throws(()=>c.entries('user0',first.id-1,0,vote));
+ assert.throws(()=>c.entries('user0',first.id,0,start));s.db.close();
+});

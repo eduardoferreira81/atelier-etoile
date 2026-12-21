@@ -31,3 +31,6 @@ Execute os testes Godot de região, save, estilo e `tests/cloud_test.gd`, além 
 ## Recuperação de geração online
 
 Se o checksum do servidor falhar, a interface bloqueia o envio e oferece recuperação quando existe uma geração anterior válida. A operação exige confirmação e a revisão atual, preserva a geração danificada em quarentena e cria uma revisão crescente. O save do aparelho permanece intacto até uma restauração local explícita. Sem cópia válida, a recuperação depende de backup externo administrado. O checksum não autentica o conteúdo produzido pelo cliente.
+
+
+A votação apresenta páginas de até 100 visuais, ordenadas por ID. O cursor é limitado à rodada em votação e permite acessar também inscrições posteriores às primeiras 100. Os envios ficam imutáveis durante a votação.

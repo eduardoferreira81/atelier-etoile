@@ -24,6 +24,11 @@ const server=createServer(async(req,res)=>{
   if(now-a.start>60000){a.start=now;a.n=0}a.n++;attempts.set(id,a);
   if(a.n>60)return send(429,{error:'Rate limited'});
   if(req.method==='GET'&&req.url==='/api/cloud-save')return send(200,cloud.read(id));
+  const url=new URL(req.url,'http://localhost');
+  if(req.method==='GET'&&url.pathname==='/api/competition/entries'){
+   if(!url.searchParams.has('round')||!url.searchParams.has('after'))throw Error('Missing cursor');
+   return send(200,competition.entries(id,Number(url.searchParams.get('round')),Number(url.searchParams.get('after'))));
+  }
   if(req.method==='GET'&&req.url==='/api/competition/leaderboard')return send(200,competition.leaderboard(id));
   if(req.method==='GET'&&req.url==='/api/competition/results')return send(200,{rounds:competition.results(id)});
   if(req.method==='GET'&&req.url==='/api/competition')return send(200,competition.view(id));
