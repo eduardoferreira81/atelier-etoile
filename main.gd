@@ -1019,10 +1019,12 @@ func competition_view(after: int = 0):
   label_at(str(result.theme),Vector2(30,100),Vector2(650,60),26,Color("#ffe1a0"))
   var phase = "Envio de visuais" if result.phase == "submit" else "Votação"
   label_at(phase+" · até "+Time.get_datetime_string_from_unix_time(int(result.endsAt/1000))+" UTC",Vector2(30,155),Vector2(650,55),18)
+  if not result.get("eligible",true):
+   label_at("Conclua duas provas online para participar.",Vector2(30,205),Vector2(660,45),18,Color("#ffe1a0"))
   if result.phase == "submit":
-   label_at("Use peças iniciais, da campanha online ou da loja online.",Vector2(30,220),Vector2(650,75),20).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+   label_at("Use peças iniciais, da campanha online ou da loja online.",Vector2(30,250),Vector2(650,55),18).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
    look_stage(Vector2(30,305),Vector2(660,500),state.equipped)
-   button("Atualizar envio" if result.submitted else "Enviar visual atual",Vector2(30,825),Vector2(660,70),competition_submit)
+   button("Atualizar envio" if result.submitted else "Enviar visual atual",Vector2(30,825),Vector2(660,70),competition_submit).disabled = not result.get("eligible",true)
    button("Ajustar visual",Vector2(30,910),Vector2(660,70),func(): open_wardrobe(-1))
   else:
    var list = ScrollContainer.new()
@@ -1089,7 +1091,7 @@ func competition_preview(entry: Dictionary):
  begin_view("competition_preview","VOTAÇÃO","Visual #"+str(entry.id))
  look_stage(Vector2(20,100),Vector2(680,790),entry.look)
  if not entry.mine:
-  if not competition_data.get("voted",false):
+  if not competition_data.get("voted",false) and competition_data.get("eligible",true):
    button("Votar neste visual",Vector2(30,920),Vector2(660,70),func(): competition_vote(int(entry.id)))
   button("Denunciar visual",Vector2(30,1000),Vector2(660,65),competition_report_view)
  button("Voltar à votação",Vector2(30,1170),Vector2(660,66),competition_view)

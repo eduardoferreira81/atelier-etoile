@@ -84,3 +84,6 @@ As 16 provas incluem diálogos próprios de Lina com Celeste, Amélia, Mei e Tao
 ## Moderação
 
 Durante a votação, um jogador pode denunciar um visual de outra conta por motivo predefinido. Denúncias não ocultam automaticamente inscrições. Em ambiente administrativo protegido, `node server/index.mjs moderation-list` mostra contagens por motivo. `node server/index.mjs moderate-entry ID hide abuse` oculta uma inscrição. Use `show appeal` para restaurá-la. As decisões ficam no registro de auditoria. Inscrições ocultas não aparecem na votação nem na classificação. A revisão pode alterar resultados anteriores e exige uma política de suporte antes do lançamento.
+
+
+A participação em envios e votos exige duas provas concluídas na campanha online. Esse requisito aumenta o custo de contas descartáveis e ainda requer monitoramento de abuso em produção.

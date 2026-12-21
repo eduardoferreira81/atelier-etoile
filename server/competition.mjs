@@ -27,6 +27,9 @@ export class Competition {
    CREATE TABLE IF NOT EXISTS competition_moderation_log(id INTEGER PRIMARY KEY,entry INTEGER NOT NULL,
     hidden INTEGER NOT NULL,reason TEXT NOT NULL,updated INTEGER NOT NULL);`);
  }
+ eligible(id,now=Date.now()){
+  return !this.campaign||this.campaign.state(id,now).cleared.length>=2;
+ }
  validLook(id,look){
   if(!Array.isArray(look)||look.length!==content.STYLE_SLOTS.length)return false;
   if(this.campaign)return this.campaign.validLook(id,look);
@@ -41,7 +44,7 @@ export class Competition {
   // Stable cursor pagination prevents later entries from being hidden.
   const page=r.phase==='vote'?this.entries(id,r.id,0,now):{entries:[],nextAfter:null};
   const {entries,nextAfter}=page;
-  return {...r,submitted:!!mine,voted:!!vote,entries,nextAfter};
+  return {...r,submitted:!!mine,voted:!!vote,eligible:this.eligible(id,now),entries,nextAfter};
  }
  entries(id,round,after,now=Date.now()){
   const r=roundAt(now);
@@ -109,13 +112,13 @@ export class Competition {
  }
  submit(id,look,now=Date.now()){
   const r=roundAt(now);
-  if(r.phase!=='submit'||!this.validLook(id,look))throw Error('Invalid submission');
+  if(r.phase!=='submit'||!this.eligible(id,now)||!this.validLook(id,look))throw Error('Invalid submission');
   this.store.transaction(()=>this.db.prepare('INSERT INTO competition_entries(round,account,look) VALUES(?,?,?) ON CONFLICT(round,account) DO UPDATE SET look=excluded.look').run(r.id,id,JSON.stringify(look)));
   return this.view(id,now);
  }
  vote(id,entry,now=Date.now()){
   const r=roundAt(now);
-  if(r.phase!=='vote'||!Number.isSafeInteger(entry))throw Error('Invalid vote');
+  if(r.phase!=='vote'||!this.eligible(id,now)||!Number.isSafeInteger(entry))throw Error('Invalid vote');
   this.store.transaction(()=>{
    const e=this.db.prepare('SELECT account FROM competition_entries WHERE id=? AND round=? AND id NOT IN (SELECT entry FROM competition_moderation WHERE hidden=1)').get(entry,r.id);
    if(!e||e.account===id)throw Error('Invalid entry');

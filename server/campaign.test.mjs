@@ -17,6 +17,8 @@ test('server campaign gates, resource spending, ownership and competition',()=>{
  assert.equal(c.validLook('a',sapphire,now),true);
  assert.equal(c.validLook('b',sapphire,now),false);
  const comp=new Competition(s,c);
+ assert.throws(()=>comp.submit('a',sapphire,now));
+ c.play('a','sapphire_night',sapphire,now);
  assert.doesNotThrow(()=>comp.submit('a',sapphire,now));
  assert.throws(()=>comp.submit('b',sapphire,now));
  assert.equal(c.state('b',now).coins,100);s.db.close();
