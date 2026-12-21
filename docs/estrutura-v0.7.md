@@ -68,3 +68,8 @@ Os corpete e saia de Rosas e Safira usam quatro ilustrações independentes com 
 O Colar de Rosas usa coordenadas normalizadas de encaixe. A prévia rasterizada confirma sua posição sobre o corpete. O renderizador web respeita as mesmas coordenadas.
 
 A tela de nuvem compara moedas, peças e provas locais e online antes da escolha. Se outro aparelho gravar uma revisão durante o envio, o jogo informa o conflito e solicita nova escolha. Não há mesclagem automática de moedas.
+
+
+## Desempenho do provador
+
+Os cartões usam miniaturas quando disponíveis. Em 30 reconstruções headless do provador, o tempo de montagem observado caiu de aproximadamente 17,1 para 4,9 ms na mediana e de 137,8 para 11,1 ms no percentil 95. Não houve aumento de nós órfãos. Os valores dependem da máquina e medem CPU, sem GPU. O teste `tests/performance_test.gd` registra os resultados e verifica nós órfãos. A medição Android permanece pendente.

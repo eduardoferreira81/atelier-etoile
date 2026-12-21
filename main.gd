@@ -391,7 +391,7 @@ func wardrobe_view():
    wardrobe_view())
   if state.equipped[category] == id: card.add_theme_stylebox_override("normal",style(Color("#75506f"),Color("#ffe1a0")))
   if entry.file != "":
-   var icon = picture(ROOT+entry.file,Vector2(35,8),Vector2(142,155),card,true)
+   var icon = picture(thumbnail(entry.file),Vector2(35,8),Vector2(142,155),card,true)
    tint(icon,state.item_hue(id))
   else: slot_icon(category,Vector2(65,16),Vector2(82,120),card)
   var caption = label_at(("★ " if state.favorites.has(id) else "")+entry.name,Vector2(3,163),Vector2(206,50),16,Color("#ffe3ed"),card)
