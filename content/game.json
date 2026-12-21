@@ -1156,6 +1156,137 @@
         0.15625,
         0.10416666666666667
       ]
+    },
+    {
+      "id": "sapphire_tide",
+      "name": "Maré Safira",
+      "cat": 0,
+      "file": "sapphire_tide.png",
+      "source": "shop",
+      "price": 85,
+      "tags": [
+        "gala",
+        "gótico",
+        "elegante"
+      ]
+    },
+    {
+      "id": "coral_tea",
+      "name": "Chá de Coral",
+      "cat": 0,
+      "file": "coral_tea.png",
+      "source": "shop",
+      "price": 65,
+      "tags": [
+        "romântico",
+        "clássico",
+        "botânico"
+      ],
+      "slice": [
+        0,
+        0.78
+      ]
+    },
+    {
+      "id": "makeup_coral",
+      "name": "Maquiagem Coral",
+      "cat": 9,
+      "file": "",
+      "source": "shop",
+      "price": 30,
+      "tags": [
+        "botânico",
+        "romântico"
+      ],
+      "makeup": {
+        "lip": [
+          0.86,
+          0.32,
+          0.27
+        ],
+        "eye": [
+          0.77,
+          0.44,
+          0.31
+        ],
+        "strength": 0.7
+      }
+    },
+    {
+      "id": "makeup_sapphire",
+      "name": "Maquiagem Safira",
+      "cat": 9,
+      "file": "",
+      "source": "shop",
+      "price": 45,
+      "tags": [
+        "gala",
+        "elegante"
+      ],
+      "makeup": {
+        "lip": [
+          0.53,
+          0.19,
+          0.32
+        ],
+        "eye": [
+          0.16,
+          0.32,
+          0.66
+        ],
+        "strength": 0.8
+      }
+    },
+    {
+      "id": "makeup_pearl",
+      "name": "Maquiagem Pérola",
+      "cat": 9,
+      "file": "",
+      "source": "shop",
+      "price": 35,
+      "tags": [
+        "clássico",
+        "elegante"
+      ],
+      "makeup": {
+        "lip": [
+          0.75,
+          0.43,
+          0.48
+        ],
+        "eye": [
+          0.67,
+          0.58,
+          0.69
+        ],
+        "strength": 0.55
+      }
+    },
+    {
+      "id": "makeup_moon_gala",
+      "name": "Maquiagem Baile Lunar",
+      "cat": 9,
+      "file": "",
+      "source": "event",
+      "eventId": "moon_gala",
+      "price": 12,
+      "tags": [
+        "gótico",
+        "gala"
+      ],
+      "makeup": {
+        "lip": [
+          0.42,
+          0.12,
+          0.29
+        ],
+        "eye": [
+          0.35,
+          0.39,
+          0.75
+        ],
+        "strength": 0.85
+      }
     }
   ],
   "RECIPES": {
@@ -1874,6 +2005,56 @@
       "epoch": 1767571200,
       "period": 604800,
       "duration": 432000
+    },
+    "moon_gala": {
+      "name": "Baile Lunar",
+      "epoch": 1768003200,
+      "period": 1209600,
+      "duration": 172800
     }
-  }
+  },
+  "HOME": [
+    {
+      "id": "portrait",
+      "name": "Retrato de pérola",
+      "slot": "wall",
+      "price": 25,
+      "art": "art/world/home-portrait.svg"
+    },
+    {
+      "id": "moon",
+      "name": "Quadro lunar",
+      "slot": "wall",
+      "price": 35,
+      "art": "art/world/home-moon.svg"
+    },
+    {
+      "id": "vase",
+      "name": "Vaso de rosas",
+      "slot": "table",
+      "price": 30,
+      "art": "art/world/home-vase.svg"
+    },
+    {
+      "id": "lamp",
+      "name": "Luminária dourada",
+      "slot": "table",
+      "price": 40,
+      "art": "art/world/home-lamp.svg"
+    },
+    {
+      "id": "rug",
+      "name": "Tapete rosé",
+      "slot": "floor",
+      "price": 35,
+      "art": "art/world/home-rug.svg"
+    },
+    {
+      "id": "rug_blue",
+      "name": "Tapete safira",
+      "slot": "floor",
+      "price": 45,
+      "art": "art/world/home-rug-blue.svg"
+    }
+  ]
 }

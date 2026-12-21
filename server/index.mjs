@@ -2,6 +2,7 @@ import {createServer} from 'node:http';
 import {Store} from './store.mjs';
 import {Competition} from './competition.mjs';
 import {Campaign} from './campaign.mjs';
+import {Association} from './association.mjs';
 import {CloudSave,MAX_SNAPSHOT_BYTES} from './cloud-save.mjs';
 import {googlePublisher} from './google.mjs';
 import {chmodSync} from 'node:fs';
@@ -16,6 +17,7 @@ if(command==='rotate'){console.log(store.rotate(process.argv[3]));process.exit(0
 if(command==='recovery-code'){console.log(store.recoveryCode(process.argv[3]));process.exit(0)}
 const campaign=new Campaign(store);
 const competition=new Competition(store,campaign);
+const association=new Association(store,campaign);
 if(command==='moderation-list'){
  console.log(JSON.stringify(store.db.prepare('SELECT entry,reason,COUNT(*) AS reports FROM competition_reports GROUP BY entry,reason ORDER BY entry').all()));process.exit(0);
 }
@@ -45,6 +47,7 @@ const server=createServer(async(req,res)=>{
   const now=Date.now(),a=attempts.get(id)||{start:now,n:0};
   if(now-a.start>60000){a.start=now;a.n=0}a.n++;attempts.set(id,a);
   if(a.n>60)return send(429,{error:'Rate limited'});
+  if(req.method==='GET'&&req.url==='/api/association')return send(200,association.view(id));
   if(req.method==='GET'&&req.url==='/api/campaign')return send(200,campaign.state(id));
   if(req.method==='GET'&&req.url==='/api/cloud-save')return send(200,cloud.read(id));
   const url=new URL(req.url,'http://localhost');
@@ -56,11 +59,12 @@ const server=createServer(async(req,res)=>{
   if(req.method==='GET'&&req.url==='/api/competition/results')return send(200,{rounds:competition.results(id)});
   if(req.method==='GET'&&req.url==='/api/competition')return send(200,competition.view(id));
   if(req.method==='GET'&&req.url==='/api/wallet')return send(200,store.wallet(id));
-  if(req.method!=='POST'||!['/api/purchases/verify','/api/store/buy','/api/competition/submit','/api/competition/vote','/api/cloud-save','/api/cloud-save/recover','/api/campaign/play','/api/campaign/acquire','/api/campaign/arena','/api/campaign/reward','/api/competition/report'].includes(req.url))return send(404,{error:'Not found'});
+  if(req.method!=='POST'||!['/api/association','/api/purchases/verify','/api/store/buy','/api/competition/submit','/api/competition/vote','/api/cloud-save','/api/cloud-save/recover','/api/campaign/play','/api/campaign/acquire','/api/campaign/arena','/api/campaign/reward','/api/competition/report'].includes(req.url))return send(404,{error:'Not found'});
   let body='';for await(const chunk of req){body+=chunk;if(Buffer.byteLength(body)>(req.url==='/api/cloud-save'?MAX_SNAPSHOT_BYTES*2:8192))return send(413,{error:'Too large'})}
   const j=JSON.parse(body);
   let result;
-  if(req.url==='/api/cloud-save'||req.url==='/api/cloud-save/recover'){result=req.url.endsWith('/recover')?cloud.recover(id,j.revision):cloud.write(id,j.revision,j.snapshot);if(result.conflict)return send(409,result);}
+  if(req.url==='/api/association')result=association.change(id,j.action,j.value);
+  else if(req.url==='/api/cloud-save'||req.url==='/api/cloud-save/recover'){result=req.url.endsWith('/recover')?cloud.recover(id,j.revision):cloud.write(id,j.revision,j.snapshot);if(result.conflict)return send(409,result);}
   else if(req.url==='/api/campaign/play')result=campaign.play(id,j.mission,j.look);
   else if(req.url==='/api/campaign/acquire')result=campaign.acquire(id,j.item);
   else if(req.url==='/api/campaign/arena')result=campaign.arena(id,j.mission,j.look);

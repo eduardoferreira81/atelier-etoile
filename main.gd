@@ -13,6 +13,11 @@ var dialog: AcceptDialog
 var screen = "map"
 var category = 0
 var wardrobe_page = 0
+var wardrobe_preview = ""
+var home_slot = "wall"
+var home_preview = ""
+var home_show_preview = true
+var association_data: Dictionary = {}
 var detail_origin = "shop"
 var detail_id = ""
 var last_result: Dictionary = {}
@@ -85,6 +90,8 @@ func navigate_back():
    if active_mission >= 0: mission_info(active_mission)
    else: map_view()
   "detail": gallery_view(detail_origin)
+  "home", "chapters", "events": economy_view()
+  "association": economy_view()
   "saved_detail": looks_view()
   "set_detail": sets_view()
   "arena_preview": arena_view()
@@ -340,6 +347,7 @@ func open_wardrobe(mission: int):
  active_mission = mission
  category = 0
  wardrobe_page = 0
+ wardrobe_preview = ""
  wardrobe_view()
 
 func look_stage(pos: Vector2, extent: Vector2, look: Array, parent: Control = null, hues: Dictionary = {}):
@@ -355,7 +363,8 @@ func slot_icon(slot: int, pos: Vector2, extent: Vector2, parent: Control = null)
 
 func wardrobe_view():
  begin_view("wardrobe","PROVADOR","Visual livre" if active_mission < 0 else State.MISSIONS[active_mission].name)
- look_stage(Vector2(20,90),Vector2(680,550),state.equipped)
+ var preview = wardrobe_preview if not wardrobe_preview.is_empty() and state.item(wardrobe_preview).get("cat",-1) == category else ""
+ look_stage(Vector2(20,90),Vector2(680,550),state.outfit_with(preview) if preview != "" else state.equipped)
  var group = int(category / 4)
  button("‹",Vector2(20,653),Vector2(60,72),func():
   category = maxi(0,(group-1)*4)
@@ -366,6 +375,7 @@ func wardrobe_view():
   if c >= State.CATEGORIES.size(): break
   var tab = button("",Vector2(88+j*136,653),Vector2(130,72),func():
    category = c
+   wardrobe_preview = ""
    wardrobe_page = 0
    wardrobe_view())
   tab.accessibility_name = State.CATEGORIES[c]
@@ -389,11 +399,10 @@ func wardrobe_view():
   var entry = visible_items[index]
   var id = entry.id
   var card = button("",Vector2(28+j*224,775),Vector2(212,220),func():
-   state.equip(id)
-   persist()
+   wardrobe_preview = id
    wardrobe_view())
   card.accessibility_name = entry.name
-  if state.equipped[category] == id: card.add_theme_stylebox_override("normal",style(Color("#75506f"),Color("#ffe1a0")))
+  if state.equipped[category] == id or preview == id: card.add_theme_stylebox_override("normal",style(Color("#75506f"),Color("#ffe1a0")))
   if entry.file != "":
    var icon = picture(thumbnail(entry.file),Vector2(35,8),Vector2(142,155),card,true)
    tint(icon,state.item_hue(id))
@@ -408,8 +417,11 @@ func wardrobe_view():
   button("‹",Vector2(465,728),Vector2(100,42),func(): wardrobe_page -= 1; wardrobe_view())
  if (wardrobe_page+1)*3 < visible_items.size():
   button("›",Vector2(585,728),Vector2(100,42),func(): wardrobe_page += 1; wardrobe_view())
- button("Favorito",Vector2(28,1010),Vector2(155,55),func():
-  state.toggle_favorite(state.equipped[category])
+ button("Vestir" if preview != "" else "Favorito",Vector2(28,1010),Vector2(155,55),func():
+  if preview != "":
+   state.equip(preview)
+   wardrobe_preview = ""
+  else: state.toggle_favorite(state.equipped[category])
   persist()
   wardrobe_view())
  button("Todos" if favorites_only else "Só favoritos",Vector2(192,1010),Vector2(155,55),func():
@@ -441,11 +453,36 @@ func evaluate():
 
 func result_view():
  begin_view("result","RESULTADO","Arena" if last_result.get("arena",false) else "Prova de estilo")
- look_stage(Vector2(20,90),Vector2(680,540),state.equipped)
+ look_stage(Vector2(20,90),Vector2(680,435),state.equipped)
  var points = int(last_result.get("points",0))
  var grade = "S" if points >= 90 else ("A" if points >= 75 else ("B" if points >= 60 else "C"))
- label_at("Nota %s · %d/100" % [grade,points],Vector2(35,640),Vector2(650,60),28,Color("#ffe1a0"))
- var info = label_at(str(last_result.get("text",""))+"\n"+str(last_result.get("detail","")),Vector2(35,705),Vector2(650,350),20)
+ label_at("Nota %s · %d/100" % [grade,points],Vector2(35,530),Vector2(650,55),28,Color("#ffe1a0"))
+ var mission = int(last_result.get("mission",0))
+ var targets = State.MISSIONS[mission].get("style_targets",[])
+ var rows = []
+ if not targets.is_empty():
+  for rule in targets:
+   var c = int(rule.slot)
+   var match_tag = state.item(state.equipped[c]).tags.has(rule.tag)
+   rows.append([State.CATEGORIES[c]+" · "+str(rule.tag),1 if match_tag else 0,1])
+ else:
+  for c in range(6):
+   var actual = state.item(state.equipped[c])
+   var target = state.item(State.MISSIONS[mission].target[c])
+   var match_level = 2 if actual.id == target.id else 0
+   if match_level == 0:
+    for tag in actual.tags:
+     if target.tags.has(tag): match_level = 1
+   rows.append([State.CATEGORIES[c],match_level,2])
+ for n in range(mini(rows.size(),6)):
+  var r = rows[n]
+  label_at(str(r[0]),Vector2(35,590+n*55),Vector2(340,48),18)
+  var bar = ProgressBar.new()
+  bar.max_value = r[2]
+  bar.value = r[1]
+  bar.show_percentage = false
+  put(bar,Vector2(385,603+n*55),Vector2(295,20))
+ var info = label_at(str(last_result.get("text","")),Vector2(35,935),Vector2(650,160),20)
  info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
  button("Continuar",Vector2(30,1170),Vector2(660,66),func():
   if last_result.get("arena",false): arena_view()
@@ -486,8 +523,17 @@ func gallery_view(mode: String):
  var region_id = mode.trim_prefix("region:") if mode.begins_with("region:") else ""
  var region = state.region(region_id) if region_id != "" else {}
  begin_view(mode,region.get("name",titles.get(mode,"COLEÇÃO")),"Selecione uma peça para ver a prévia")
+ var search = LineEdit.new()
+ search.placeholder_text = "Buscar peça"
+ search.accessibility_name = "Buscar peça"
+ put(search,Vector2(20,98),Vector2(430,60))
+ var filter = OptionButton.new()
+ filter.add_item("Todas as categorias")
+ for cat in State.CATEGORIES: filter.add_item(cat)
+ filter.accessibility_name = "Filtrar categoria"
+ put(filter,Vector2(460,98),Vector2(240,60))
  var scroll = ScrollContainer.new()
- put(scroll,Vector2(20,100),Vector2(680,1035))
+ put(scroll,Vector2(20,170),Vector2(680,965))
  var grid = GridContainer.new()
  grid.columns = 2
  grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -500,14 +546,25 @@ func gallery_view(mode: String):
   if not region.is_empty() and region.collection.has(id): include = true
   if not include: continue
   var card = Button.new()
+  card.set_meta("search_name",str(entry.name).to_lower())
+  card.set_meta("category",int(entry.cat))
+  card.accessibility_name = entry.name
   card.custom_minimum_size = Vector2(325,295)
   card.add_theme_stylebox_override("normal",style(Color("#342443"),Color("#725580")))
   card.add_theme_stylebox_override("hover",style(Color("#67466d"),Color("#f5d5e7")))
   grid.add_child(card)
   card.pressed.connect(func(): item_detail(id,mode))
   if entry.file != "":
-   var art = picture(ROOT+entry.file,Vector2(55,8),Vector2(215,205),card,true)
+   var art = picture(thumbnail(entry.file),Vector2(55,8),Vector2(215,205),card,true)
    tint(art,state.item_hue(id))
+  elif entry.has("makeup"):
+   slot_icon(entry.cat,Vector2(118,35),Vector2(90,100),card)
+   for k in range(2):
+    var color_data = entry.makeup.lip if k == 0 else entry.makeup.eye
+    var swatch = ColorRect.new()
+    swatch.color = Color(color_data[0],color_data[1],color_data[2])
+    swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    put(swatch,Vector2(105+k*60,155),Vector2(48,35),card)
   else:
    slot_icon(entry.cat,Vector2(118,35),Vector2(90,135),card)
   var title = label_at(entry.name,Vector2(8,216),Vector2(309,35),19,Color("#ffe3ed"),card)
@@ -517,6 +574,12 @@ func gallery_view(mode: String):
   var price = label_at(status,Vector2(8,252),Vector2(309,35),16,Color("#ffe1a0"),card)
   price.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
   price.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ var apply_filter = func():
+  for card in grid.get_children():
+   card.visible = str(card.get_meta("search_name")).contains(search.text.strip_edges().to_lower()) and (filter.selected == 0 or int(card.get_meta("category")) == filter.selected-1)
+  scroll.scroll_vertical = 0
+ search.text_changed.connect(func(_t): apply_filter.call())
+ filter.item_selected.connect(func(_i): apply_filter.call())
  if not region.is_empty():
   button("Voltar à região",Vector2(30,1170),Vector2(660,66),func(): region_view(region_id))
   return
@@ -531,7 +594,7 @@ func item_cost(id: String) -> String:
  if State.RECIPES.has(id): return "Receita de criação"
  if entry.source == "premium": return "%d diamantes" % entry.price
  if entry.source == "event":
-  if not state.event_active(str(entry.get("eventId","")),int(Time.get_unix_time_from_system())): return "Evento encerrado · retorna semanalmente"
+  if not state.event_active(str(entry.get("eventId","")),int(Time.get_unix_time_from_system())): return "Evento indisponível · consulte o calendário"
   return "%d pétalas" % entry.price
  return "%d moedas" % entry.price
 
@@ -544,7 +607,7 @@ func item_detail(id: String, origin: String):
  label_at(item_cost(id),Vector2(30,710),Vector2(650,50),22,Color("#ffe1a0"))
  if State.RECIPES.has(id):
   var recipe = State.RECIPES[id]
-  label_at("%d moedas · %d tecidos · %d flores" % [recipe.coins,recipe.fabric,recipe.flowers],Vector2(30,765),Vector2(650,50),20)
+  label_at("Moedas %d/%d · Tecidos %d/%d · Flores %d/%d" % [state.coins,recipe.coins,state.fabric,recipe.fabric,state.flowers,recipe.flowers],Vector2(30,765),Vector2(650,50),20)
   if State.ECONOMY.blueprints.has(id) and not state.blueprints.has(id):
    label_at("Projeto · %d selos" % State.ECONOMY.blueprints[id],Vector2(30,815),Vector2(650,50),20)
  var action = "Vestir" if state.owned.has(id) else ("Criar" if State.RECIPES.has(id) else "Adquirir")
@@ -632,7 +695,7 @@ func dye_view():
  begin_view("dye","TINTURARIA","Prévia de cores · 15 moedas por cor")
  var choices = []
  for entry in State.CATALOG:
-  if entry.cat in [1,2] and state.owned.has(entry.id): choices.append(entry.id)
+  if entry.cat in [0,1,2,6,7,8] and entry.file != "" and state.owned.has(entry.id): choices.append(entry.id)
  if not choices.has(dye_selected): dye_selected = choices[0] if not choices.is_empty() else ""
  if not choices.is_empty():
   var look = state.outfit_with(dye_selected)
@@ -813,10 +876,146 @@ func economy_view():
  row(list,"Progresso na nuvem","Abrir",cloud_view)
  row(list,"Competição online","Abrir",competition_view)
  row(list,"Mercados especiais","Abrir",special_view)
+ row(list,"Eventos · calendário","Abrir",events_view)
  row(list,"Loja online · Google Play","Abrir",online_view)
  row(list,"Recompensas e missão diária","Abrir",daily_view)
  row(list,"Oficina de criação","Abrir",workshop_view)
+ row(list,"Associação · cooperação online","Abrir",association_open)
+ row(list,"Casa personalizável · estúdio privado","Abrir",home_open)
+ row(list,"História · capítulos e progresso","Abrir",chapters_view)
  footer()
+
+func chapters_view():
+ begin_view("chapters","HISTÓRIA","%d / %d provas concluídas" % [state.cleared.size(),State.MISSIONS.size()])
+ var list = scroll_list()
+ for i in range(State.MISSIONS.size()):
+  var n = i
+  var m = State.MISSIONS[i]
+  var status = "Concluído" if state.cleared.has(i) else ("Disponível" if state.available_mission(i) else "Bloqueado")
+  row(list,"%02d · %s\n%s" % [i+1,m.name,status],"Ler" if state.available_mission(i) else "",func(): story_page = 0; story_view(n))
+ button("Economia",Vector2(30,1170),Vector2(660,66),economy_view)
+
+func home_open():
+ if home_preview == "":
+  for entry in State.HOME:
+   if entry.slot == home_slot:
+    home_preview = str(state.home_layout.get(home_slot,entry.id))
+    break
+ begin_view("home","CASA","Estúdio privado · decoração local")
+ var bg = picture("res://art/world/private-atelier.webp",Vector2(20,100),Vector2(680,770))
+ bg.stretch_mode = TextureRect.STRETCH_SCALE
+ var boxes = {"wall":Rect2(550,320,125,180),"table":Rect2(270,385,130,140),"floor":Rect2(100,595,520,240)}
+ for slot in ["floor","wall","table"]:
+  var id = home_preview if home_show_preview and home_slot == slot and home_preview != "" else str(state.home_layout.get(slot,""))
+  var entry = state.home_item(id)
+  if entry.is_empty(): continue
+  var box: Rect2 = boxes[slot]
+  picture("res://"+str(entry.art),box.position,box.size)
+ var slots = ["wall","table","floor"]
+ for n in range(3):
+  var slot = slots[n]
+  var names = ["Parede","Mesa","Piso"]
+  var b = button(names[n],Vector2(20+n*227,880),Vector2(210,55),func():
+   home_slot = slot
+   home_show_preview = true
+   home_preview = ""
+   home_open())
+  if slot == home_slot: b.add_theme_stylebox_override("normal",style(Color("#75506f"),Color("#ffe1a0")))
+ var choices = []
+ for entry in State.HOME:
+  if entry.slot == home_slot: choices.append(entry.id)
+ if not choices.has(home_preview): home_preview = str(state.home_layout.get(home_slot,choices[0]))
+ var idx = choices.find(home_preview)
+ button("‹",Vector2(20,945),Vector2(75,65),func():
+  home_show_preview = true
+  home_preview = choices[posmod(idx-1,choices.size())]
+  home_open())
+ var selected = state.home_item(home_preview)
+ var caption = label_at(str(selected.name),Vector2(100,945),Vector2(520,65),22)
+ caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+ button("›",Vector2(625,945),Vector2(75,65),func():
+  home_show_preview = true
+  home_preview = choices[(idx+1)%choices.size()]
+  home_open())
+ button("Colocar" if state.home_owned.has(home_preview) else "Comprar · %d moedas" % selected.price,Vector2(20,1020),Vector2(440,65),func():
+  var ok = state.home_apply(home_preview)
+  if ok:
+   home_show_preview = false
+   persist()
+  home_open()
+  if not ok: notify("Moedas insuficientes."))
+ button("Retirar",Vector2(470,1020),Vector2(230,65),func():
+  state.home_remove(home_slot)
+  home_show_preview = false
+  persist()
+  home_open())
+ button("Economia",Vector2(20,1170),Vector2(680,66),economy_view)
+
+func association_open():
+ begin_view("association","ASSOCIAÇÃO","Cooperação online · progresso semanal")
+ label_at("Carregando associação…",Vector2(30,150),Vector2(640,70),22)
+ var result = await play_store.request_api("/api/association")
+ if screen != "association": return
+ if result.is_empty():
+  begin_view("association","ASSOCIAÇÃO","Conexão necessária")
+  label_at("Conecte sua conta para participar.",Vector2(30,150),Vector2(640,70),22)
+  button("Conectar",Vector2(30,250),Vector2(660,70),connect_online)
+  button("Economia",Vector2(30,1170),Vector2(660,66),economy_view)
+  return
+ association_data = result
+ association_render()
+
+func association_render():
+ begin_view("association","ASSOCIAÇÃO","Cooperação online · progresso semanal")
+ if not association_data.get("member",false):
+  var input = LineEdit.new()
+  input.placeholder_text = "Nome da associação"
+  input.max_length = 24
+  put(input,Vector2(30,170),Vector2(660,70))
+  button("Criar associação",Vector2(30,255),Vector2(660,70),func(): association_change("create",input.text))
+  var invite = LineEdit.new()
+  invite.placeholder_text = "Código de convite"
+  invite.max_length = 16
+  put(invite,Vector2(30,390),Vector2(660,70))
+  button("Entrar",Vector2(30,475),Vector2(660,70),func(): association_change("join",invite.text))
+ else:
+  label_at(str(association_data.name),Vector2(30,110),Vector2(660,60),28,Color("#ffe1a0"))
+  label_at("Primeiras vitórias da semana · %d / %d" % [association_data.progress,association_data.goal],Vector2(30,175),Vector2(660,55),21)
+  var bar = ProgressBar.new()
+  bar.max_value = association_data.goal
+  bar.value = mini(int(association_data.progress),int(association_data.goal))
+  bar.show_percentage = false
+  put(bar,Vector2(30,235),Vector2(660,24))
+  if association_data.get("leader",false):
+   button("Copiar convite",Vector2(30,280),Vector2(390,65),func():
+    DisplayServer.clipboard_set(str(association_data.invite))
+    notify("Convite copiado."))
+   button("Renovar",Vector2(430,280),Vector2(260,65),func(): association_change("rotate",""))
+  var scroll = ScrollContainer.new()
+  put(scroll,Vector2(30,365),Vector2(660,640))
+  var list = VBoxContainer.new()
+  list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+  scroll.add_child(list)
+  for member in association_data.members:
+   row(list,str(member.name)+(" · líder" if member.leader else "")+(" · você" if member.you else ""))
+  button("Sair da associação",Vector2(30,1030),Vector2(660,65),func():
+   var confirm = ConfirmationDialog.new()
+   confirm.dialog_text = "Sair da associação?"
+   add_child(confirm)
+   confirm.confirmed.connect(func(): association_change("leave",""))
+   confirm.canceled.connect(confirm.queue_free)
+   confirm.confirmed.connect(confirm.queue_free)
+   confirm.popup_centered())
+ button("Economia",Vector2(30,1170),Vector2(660,66),economy_view)
+
+func association_change(action: String, value: String):
+ var result = await play_store.request_api("/api/association",{"action":action,"value":value})
+ if screen != "association": return
+ if result.is_empty():
+  notify("Operação recusada. Confira o nome, convite e a conexão.")
+ else:
+  association_data = result
+  association_render()
 
 func online_campaign():
  begin_view("online_campaign","CAMPANHA ONLINE","Progresso verificado pelo servidor")
@@ -1127,7 +1326,7 @@ func arena_view():
  row(list,"%d tentativas restantes · 2 energia por disputa" % remaining)
  for i in range(State.MISSIONS.size()):
   var n = i
-  row(list,State.MISSIONS[i].name,"Ver tema",func(): arena_preview(n))
+  row(list,State.MISSIONS[i].name,"Ver tema",func(): arena_preview(n),str(state.item(State.MISSIONS[i].target[0]).file))
  button("Provador",Vector2(20,1170),Vector2(330,66),func(): open_wardrobe(-1))
  button("Economia",Vector2(370,1170),Vector2(330,66),economy_view)
 
@@ -1155,6 +1354,19 @@ func arena_preview(i: int):
   last_result = {"text":result.text,"points":state.score(i),"mission":i,"detail":state.score_details(i),"arena":true}
   result_view())
  button("Voltar à arena",Vector2(30,1170),Vector2(660,66),arena_view)
+
+func events_view():
+ begin_view("events","EVENTOS","Calendário semanal · horário UTC")
+ var list = scroll_list()
+ var now = int(Time.get_unix_time_from_system())
+ for id in State.EVENTS:
+  var event = State.EVENTS[id]
+  var elapsed = posmod(now-int(event.epoch),int(event.period))
+  var active = state.event_active(id,now)
+  var seconds = maxi(0,int(event.epoch)-now) if now < int(event.epoch) else (int(event.duration)-elapsed if active else int(event.period)-elapsed)
+  var status = "Ativo" if active else "Próximo início"
+  row(list,str(event.name)+"\n"+status+" · %d h %d min" % [int(seconds/3600),int(seconds%3600/60)],"Mercado",special_view)
+ button("Mercados especiais",Vector2(30,1170),Vector2(660,66),special_view)
 
 func special_view():
  gallery_view("special")

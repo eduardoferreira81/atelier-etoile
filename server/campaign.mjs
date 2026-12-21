@@ -76,6 +76,7 @@ export class Campaign {
     const first=!s.cleared.includes(mission);
     if(first){
      this.db.prepare('INSERT INTO campaign_clears VALUES(?,?)').run(id,mission);
+     this.onFirstClear?.(id,mission,now);
      this.db.prepare('UPDATE campaign_rewards SET petals=petals+5,gems=gems+? WHERE account=?')
       .run((s.cleared.length+1)%3===0?10:0,id);
      if(i===1)this.db.prepare('INSERT OR IGNORE INTO campaign_items VALUES(?,?)').run(id,'garden');

@@ -36,3 +36,10 @@ assert(elements.app.innerHTML.includes("Lina"));
 run("storyStep(100)");assert(run("storyPage===DATA.missions[0].dialogue.length-1"));
 assert(run("DATA.missions.every(m=>m.dialogue.length>=2)"));
 console.log('Story navigation passed');
+assert(run("game.homeApply('portrait') && game.s.homeLayout.wall==='portrait'"));
+assert(run("game.homeApply('portrait') && game.s.homeOwned.length===1"));
+run("go('home')");assert(elements.app.innerHTML.includes("Casa"));
+run("previewDress('rose'); confirmDress()");assert(run("dressPreview===''"));
+run("game.s.coins=100")
+assert(run("game.dye('rose',2)"));
+console.log('Home, preview and garment dye passed');

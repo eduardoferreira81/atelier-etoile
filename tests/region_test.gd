@@ -57,7 +57,7 @@ func run_checks():
  assert(not s.load_look(99))
  var balance = s.coins
  assert(s.dye("lilac",2) and s.coins == balance-15)
- assert(not s.dye("lilac",2) and not s.dye("rose",1))
+ assert(not s.dye("lilac",2) and not s.dye("none",1))
  assert(s.activate_dye("lilac",-1) and s.activate_dye("lilac",2))
  assert(is_equal_approx(s.item_hue("lilac"),0.33))
  var e = State.new()

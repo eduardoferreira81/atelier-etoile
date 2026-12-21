@@ -17,6 +17,9 @@ const MISSION_IDS = Content.MISSION_IDS
 const MISSION_GATES = Content.MISSION_GATES
 const REGIONS = Content.REGIONS
 const EVENTS = Content.EVENTS
+const HOME = Content.HOME
+var home_owned: Array = []
+var home_layout: Dictionary = {}
 var unknown_mission_ids: Array = []
 var unknown_owned: Array = []
 var extra_game: Dictionary = {}
@@ -339,7 +342,7 @@ func delete_look(index: int) -> bool:
 
 func dye(id: String, color_index: int) -> bool:
  var entry = item(id)
- if entry.is_empty() or not owned.has(id) or entry.cat not in [1,2] or color_index < 0 or color_index >= DYE_COLORS.size():
+ if entry.is_empty() or not owned.has(id) or entry.cat not in [0,1,2,6,7,8] or entry.file == "" or color_index < 0 or color_index >= DYE_COLORS.size():
   return false
  var variants: Array = dyes.get(id, [])
  if variants.has(color_index) or coins < 15:
@@ -362,10 +365,28 @@ func activate_dye(id: String, color_index: int) -> bool:
  dyes["active_"+id] = DYE_COLORS[color_index]
  return true
 
+func home_item(id: String) -> Dictionary:
+ for entry in HOME:
+  if entry.id == id: return entry
+ return {}
+
+func home_apply(id: String) -> bool:
+ var entry = home_item(id)
+ if entry.is_empty(): return false
+ if not home_owned.has(id):
+  if coins < entry.price: return false
+  coins -= entry.price
+  home_owned.append(id)
+ home_layout[entry.slot] = id
+ return true
+
+func home_remove(slot: String) -> void:
+ home_layout.erase(slot)
+
 func to_config() -> ConfigFile:
  var cfg = ConfigFile.new()
  cfg.set_value("game","version",5)
- for key in ["gems","seals","ribbons","petals","blueprints","arena_day","arena_plays","quest_day","quest_wins","quest_claimed","coins","energy","fabric","flowers","owned","equipped","cleared","energy_time","last_claim","favorites","looks","dyes"]:
+ for key in ["gems","seals","ribbons","petals","blueprints","arena_day","arena_plays","quest_day","quest_wins","quest_claimed","coins","energy","fabric","flowers","owned","equipped","cleared","energy_time","last_claim","favorites","looks","dyes","home_owned","home_layout"]:
   cfg.set_value("game",key,get(key))
  var ids = unknown_mission_ids.duplicate()
  for i in cleared:
@@ -384,6 +405,17 @@ func restore(path: String = SAVE_PATH) -> bool:
  load_status = result.status
  if load_status not in ["ok","recovered","legacy"]: return false
  var cfg: ConfigFile = result.config
+ home_owned = []
+ home_layout = {}
+ var saved_home = cfg.get_value("game","home_owned",[])
+ if saved_home is Array:
+  for id in saved_home:
+   if id is String and not home_item(id).is_empty() and not home_owned.has(id): home_owned.append(id)
+ var layout = cfg.get_value("game","home_layout",{})
+ if layout is Dictionary:
+  for slot in ["wall","table","floor"]:
+   var id = str(layout.get(slot,""))
+   if home_owned.has(id) and home_item(id).get("slot","") == slot: home_layout[slot] = id
  for key in ["gems","seals","ribbons","petals","arena_plays","quest_wins"]:
   set(key,maxi(0,int(cfg.get_value("game",key,0))))
  arena_plays = mini(arena_plays,ECONOMY.arena_limit)
@@ -402,7 +434,7 @@ func restore(path: String = SAVE_PATH) -> bool:
  energy_time = int(cfg.get_value("game","energy_time",Time.get_unix_time_from_system()))
  last_claim = int(cfg.get_value("game","last_claim",-1))
  extra_game = {}
- var known = ["version","gems","seals","ribbons","petals","blueprints","arena_day","arena_plays","quest_day","quest_wins","quest_claimed","coins","energy","fabric","flowers","owned","equipped","cleared","cleared_ids","energy_time","last_claim","favorites","looks","dyes"]
+ var known = ["version","gems","seals","ribbons","petals","blueprints","arena_day","arena_plays","quest_day","quest_wins","quest_claimed","coins","energy","fabric","flowers","owned","equipped","cleared","cleared_ids","energy_time","last_claim","favorites","looks","dyes","home_owned","home_layout"]
  for key in cfg.get_section_keys("game"):
   if not known.has(key): extra_game[key] = cfg.get_value("game",key)
  unknown_owned = []
@@ -456,7 +488,7 @@ func restore(path: String = SAVE_PATH) -> bool:
  if sd is Dictionary:
   for id in owned:
    var entry = item(id)
-   if entry.cat not in [1,2]: continue
+   if entry.cat not in [0,1,2,6,7,8] or entry.file == "": continue
    var variants = sd.get(id,[])
    if variants is Array:
     var clean = []

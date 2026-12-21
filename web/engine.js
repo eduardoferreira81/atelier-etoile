@@ -2,7 +2,7 @@ const DYE_COLORS=[0,0.17,0.33,0.50,0.67,0.83];
 class Atelier {
  constructor(data, saved=null) {
   this.data=data; this.catalog=Object.fromEntries(data.catalog.map(x=>[x.id,x]));
-  this.s={gems:0,seals:0,ribbons:0,petals:0,blueprints:[],arenaDay:-1,arenaPlays:0,questDay:-1,questWins:0,questClaimed:false,coins:100,energy:30,fabric:0,flowers:0,owned:["rose","lilac","classic","none","palace","empty"],equipped:["rose","lilac","classic","none","palace","empty","none_top","none_bottom","none_outer","none_makeup","none_head","none_hosiery","none_hand"],cleared:[],time:Date.now(),daily:-1,favorites:[],looks:[],dyes:{},activeDyes:{}};
+  this.s={gems:0,seals:0,ribbons:0,petals:0,blueprints:[],arenaDay:-1,arenaPlays:0,questDay:-1,questWins:0,questClaimed:false,coins:100,energy:30,fabric:0,flowers:0,owned:["rose","lilac","classic","none","palace","empty"],equipped:["rose","lilac","classic","none","palace","empty","none_top","none_bottom","none_outer","none_makeup","none_head","none_hosiery","none_hand"],cleared:[],time:Date.now(),daily:-1,favorites:[],looks:[],dyes:{},activeDyes:{},homeOwned:[],homeLayout:{}};
   if(saved && Array.isArray(saved.owned) && Array.isArray(saved.equipped) && [5,6,13].includes(saved.equipped.length)) this.s={...this.s,...saved};
   const defaults=["none_top","none_bottom","none_outer","none_makeup","none_head","none_hosiery","none_hand"];
   const starters=["separates",...defaults,"top_rose","bottom_rose"];
@@ -22,6 +22,15 @@ class Atelier {
  }
  exportState(){let s=this.s;return {...s,clearedIds:[...new Set([...s.extraClearedIds,...s.cleared.map(i=>this.data.missionIds[i]).filter(Boolean)])]}}
 
+ homeApply(id){
+  const i=this.data.home.find(x=>x.id===id),s=this.s;
+  if(!i)return false;
+  if(!Array.isArray(s.homeOwned))s.homeOwned=[];
+  if(!s.homeLayout||typeof s.homeLayout!=="object")s.homeLayout={};
+  if(!s.homeOwned.includes(id)){if(s.coins<i.price)return false;s.coins-=i.price;s.homeOwned.push(id)}
+  s.homeLayout[i.slot]=id;return true;
+ }
+ homeRemove(slot){if(this.s.homeLayout&&["wall","table","floor"].includes(slot))delete this.s.homeLayout[slot]}
  favorite(id){
   if(!this.s.owned.includes(id))return false;
   let f=this.s.favorites;if(f.includes(id))f.splice(f.indexOf(id),1);else f.push(id);return true;
@@ -31,7 +40,7 @@ class Atelier {
  loadLook(i){let a=this.s.looks[i];if(!this.validLook(a))return false;this.s.equipped=[...a];return true}
  deleteLook(i){if(!Number.isInteger(i)||i<0||i>=this.s.looks.length)return false;this.s.looks.splice(i,1);return true}
  dye(id,n){let s=this.s,i=this.catalog[id],a=s.dyes[id]||[];
-  if(!i||!s.owned.includes(id)||![1,2].includes(i.cat)||!Number.isInteger(n)||n<0||n>=6||a.includes(n)||s.coins<15)return false;
+  if(!i||!s.owned.includes(id)||![0,1,2,6,7,8].includes(i.cat)||!i.file||!Number.isInteger(n)||n<0||n>=6||a.includes(n)||s.coins<15)return false;
   s.coins-=15;s.dyes[id]=[...a,n];s.activeDyes[id]=n;return true;
  }
  activateDye(id,n){if(n===-1&&this.s.owned.includes(id)){delete this.s.activeDyes[id];return true}

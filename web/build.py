@@ -5,7 +5,7 @@ sys.path.insert(0,str(Path('tools').resolve()))
 from build_content import load,validate
 content=load()
 validate(content)
-data=dict(slots=content['STYLE_SLOTS'],economy=content['ECONOMY'],catalog=content['CATALOG'],recipes=content['RECIPES'],missions=content['MISSIONS'],required=content['REQUIRED'],sets=content['SETS'],legacyMissionIds=content['LEGACY_MISSION_IDS'],missionIds=content['MISSION_IDS'],gates=content['MISSION_GATES'],regions=content['REGIONS'],events=content['EVENTS'])
+data=dict(slots=content['STYLE_SLOTS'],economy=content['ECONOMY'],catalog=content['CATALOG'],recipes=content['RECIPES'],missions=content['MISSIONS'],required=content['REQUIRED'],sets=content['SETS'],legacyMissionIds=content['LEGACY_MISSION_IDS'],missionIds=content['MISSION_IDS'],gates=content['MISSION_GATES'],regions=content['REGIONS'],events=content['EVENTS'],home=content['HOME'])
 def encode(path, size=None, mask=False):
  cmd=['convert',str(path)]
  if mask:cmd+=['-channel','A','-level','58%,88%','+channel']
@@ -16,6 +16,9 @@ def encode(path, size=None, mask=False):
 assets={'map':encode(Path('art/world/lumen.png'),'700x1050')}
 assets.update({key:encode(Path('art/world/'+file),'700x1050') for key,file in [('world','world.webp')]})
 assets.update({r['id']:encode(Path(r['art']),'700x1050') for r in content['REGIONS']})
+assets['home']=encode(Path('art/world/private-atelier.webp'),'700x1050')
+for item in content['HOME']:
+ assets['home_'+item['id']]='data:image/svg+xml;base64,'+base64.b64encode(Path(item['art']).read_bytes()).decode()
 thumbs={}
 for f in sorted(Path('art/layers').rglob('*.png')):
  rel=str(f.relative_to('art/layers'))
