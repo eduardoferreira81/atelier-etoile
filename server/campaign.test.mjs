@@ -257,3 +257,22 @@ test('online gathering spends energy atomically and isolates accounts',()=>{
  assert.equal(restored.energy,0);assert.equal(restored.flowers,2);
  s.db.close();
 });
+test('campaign and arena attempts replay without charging energy twice',()=>{
+ const s=new Store(':memory:','x'.repeat(32),null);s.provision('a');s.provision('b');
+ const c=new Campaign(s),now=Date.UTC(2026,0,5),key='a'.repeat(32),arenaKey='b'.repeat(32);
+ const first=c.play('a','invitation',look,now,key);
+ const replay=c.play('a','invitation',look,now,key);
+ assert.equal(first.points,replay.points);
+ assert.equal(first.state.energy,replay.state.energy);
+ assert.equal(first.state.coins,replay.state.coins);
+ assert.throws(()=>c.play('a','sapphire_night',look,now,key),/mismatch/);
+ assert.throws(()=>c.arena('a','invitation',look,now,[],null,key),/mismatch/);
+ const duel=c.arena('a','invitation',look,now,[],null,arenaKey);
+ const again=c.arena('a','invitation',look,now,[],null,arenaKey);
+ assert.equal(duel.state.energy,again.state.energy);
+ assert.equal(duel.state.arenaRemaining,again.state.arenaRemaining);
+ assert.equal(duel.state.seals,again.state.seals);
+ assert.equal(c.play('b','invitation',look,now,key).state.energy,27);
+ assert.throws(()=>c.play('a','invitation',look,now,'invalid'),/identifier/);
+ s.db.close();
+});

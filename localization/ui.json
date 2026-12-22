@@ -2533,5 +2533,35 @@
     "legacy": "Ver coleção",
     "pt-BR": "Ver coleção",
     "en": "View collection"
+  },
+  "extra.507": {
+    "legacy": "TENTATIVAS PENDENTES",
+    "pt-BR": "TENTATIVAS PENDENTES",
+    "en": "PENDING ATTEMPTS"
+  },
+  "extra.508": {
+    "legacy": "Recupere uma prova ou duelo interrompido",
+    "pt-BR": "Recupere uma prova ou duelo interrompido",
+    "en": "Recover an interrupted challenge or duel"
+  },
+  "extra.509": {
+    "legacy": "Nenhuma tentativa pendente.",
+    "pt-BR": "Nenhuma tentativa pendente.",
+    "en": "No pending attempts."
+  },
+  "extra.510": {
+    "legacy": "Retomar",
+    "pt-BR": "Retomar",
+    "en": "Resume"
+  },
+  "extra.511": {
+    "legacy": "Não foi possível recuperar a tentativa.",
+    "pt-BR": "Não foi possível recuperar a tentativa.",
+    "en": "Could not recover the attempt."
+  },
+  "extra.512": {
+    "legacy": "Tentativas pendentes · %d",
+    "pt-BR": "Tentativas pendentes · %d",
+    "en": "Pending attempts · %d"
   }
 }

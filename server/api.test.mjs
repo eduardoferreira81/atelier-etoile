@@ -25,7 +25,9 @@ test('HTTP account, campaign and cloud recovery end to end',{timeout:20000},asyn
  const b=(await request('/api/account/register',null,{})).data;
  assert.equal((await request('/api/campaign',null)).status,401);
  const look=['rose','lilac','classic','none','palace','empty','none_top','none_bottom','none_outer','none_makeup','none_head','none_hosiery','none_hand','none_hair_ornament','none_earrings','none_neck','none_face','none_waist','none_left_hand','none_right_hand','none_back'];
- assert.equal((await request('/api/campaign/play',a.token,{mission:'invitation',look})).data.points,100);
+ assert.equal((await request('/api/campaign/play',a.token,{mission:'invitation',look,requestId:'a'.repeat(32)})).data.points,100);
+ const replayPlay=await request('/api/campaign/play',a.token,{mission:'invitation',look,requestId:'a'.repeat(32)});
+ assert.equal(replayPlay.data.state.energy,27);
  assert.equal((await request('/api/campaign',b.token)).data.cleared.length,0);
  const gather={action:'gather',item:'flowers',requestId:'0123456789abcdef0123456789abcdef'};
  const gathered=await request('/api/campaign/reward',a.token,gather);

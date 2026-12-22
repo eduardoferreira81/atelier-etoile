@@ -69,6 +69,7 @@ var online_mission_id = ""
 var online_dye_id = ""
 var online_dye_color = -1
 var online_dye_busy = false
+var online_attempt_busy = false
 var online_offer_busy = false
 var campaign_offers = preload("res://campaign_offers.gd").new()
 var online_gather_busy = false
@@ -191,6 +192,7 @@ func navigate_back():
   "connect": economy_view()
   "cloud", "online", "online_campaign", "competition", "arena", "daily": economy_view()
   "online_gather": online_campaign()
+  "online_pending": online_campaign()
   "online_item": online_view()
   "online_offer": gallery_view("online_offers")
   "online_offers": online_campaign()
@@ -1844,6 +1846,9 @@ func online_campaign():
   row(list,"Peças desta conta no provador online.","Provador",func(): open_wardrobe(-1,"online_campaign"))
   row(list,"%d diamantes · %d selos · %d fitas · %d pétalas" % [int(data.gems),int(data.seals),int(data.ribbons),int(data.petals)])
   row(list,"Coleta · materiais online","Abrir",online_gather_view)
+  var pending = gather_pending.read_attempts(account)
+  if not pending.is_empty():
+   row(list,"Tentativas pendentes · %d" % pending.size(),"Recuperar",online_pending_view)
   if data.dailyAvailable:
    row(list,"Presente diário · 20 moedas","Resgatar",func(): online_reward("daily"))
   for event_id in data.get("eventChallenges",{}):
@@ -2060,8 +2065,67 @@ func online_arena():
   row(list,State.MISSIONS[i].name,"Ver duelo",func(): arena_preview(n,true))
  button("Campanha online",Vector2(30,1170),Vector2(660,66),online_campaign)
 
+func online_pending_view():
+ begin_view("online_pending","TENTATIVAS PENDENTES","Recupere uma prova ou duelo interrompido")
+ var account = str(play_store.wallet.get("accountId",""))
+ var list = scroll_list()
+ var pending = gather_pending.read_attempts(account)
+ if pending.is_empty(): row(list,"Nenhuma tentativa pendente.")
+ for record in pending:
+  var mission = str(record.body.get("mission",""))
+  var kind = "Duelo" if record.path == "/api/campaign/arena" else "Prova"
+  row(list,kind+" · "+mission,"Retomar",func(): online_pending_resume(record))
+ button("Campanha online",Vector2(30,1170),Vector2(660,66),online_campaign)
+
+func online_pending_resume(record: Dictionary):
+ if online_attempt_busy: return
+ var path = str(record.path)
+ if path not in ["/api/campaign/play","/api/campaign/arena"]: return
+ var account = str(play_store.wallet.get("accountId",""))
+ var result = await online_attempt_request(path,record.body)
+ if account != str(play_store.wallet.get("accountId","")) or screen != "online_pending": return
+ if result.is_empty():
+  notify("Não foi possível recuperar a tentativa.")
+  return
+ online_campaign_data = result.state
+ set_online_inventory(result.state)
+ var mission = str(record.body.mission)
+ var arena = path == "/api/campaign/arena"
+ last_result = {"points":int(result.points),"mission":State.MISSION_IDS.find(mission),"look":record.body.look,
+  "online_campaign":not arena,"online_arena":arena,"arena":arena,
+  "text":"Prova online · %d/100 pontos" % int(result.points)}
+ if arena:
+  last_result.merge({"text":"%s · %d contra %d" % ["Vitória" if result.won else "Derrota",int(result.points),int(result.opponent)],
+   "base":result.base,"opponent":result.opponent,"won":result.won,"activations":result.get("activations",[])},true)
+ result_view()
+
+func online_attempt_request(path: String, body: Dictionary) -> Dictionary:
+ if online_attempt_busy: return {}
+ var account = str(play_store.wallet.get("accountId",""))
+ if account.is_empty(): return {}
+ var key = "attempt_"+(path+JSON.stringify(body)).sha256_text()
+ var stored = JSON.parse_string(gather_pending.read_key(account,key))
+ var request_id = str(stored.get("id","")) if stored is Dictionary else ""
+ if request_id.is_empty():
+  request_id = Crypto.new().generate_random_bytes(16).hex_encode()
+  var record = JSON.stringify({"id":request_id,"path":path,"body":body})
+  if not gather_pending.write(account,key,record):
+   notify("Não foi possível salvar a solicitação. Tente novamente.")
+   return {}
+ online_attempt_busy = true
+ var request = body.duplicate(true)
+ request.requestId = request_id
+ var result = await play_store.request_api(path,request)
+ online_attempt_busy = false
+ if not result.is_empty(): gather_pending.write(account,key,"")
+ return result
+
 func online_arena_play(id: String):
- var result = await play_store.request_api("/api/campaign/arena",{"mission":id,"look":online_loadout.look,"skills":arena_skills,"rounds":arena_rounds})
+ if online_attempt_busy: return
+ var look = online_loadout.look.duplicate()
+ var account = str(play_store.wallet.get("accountId",""))
+ var result = await online_attempt_request("/api/campaign/arena",{"mission":id,"look":look,"skills":arena_skills.duplicate(),"rounds":arena_rounds.duplicate()})
+ if account != str(play_store.wallet.get("accountId","")): return
  if screen != "arena_preview": return
  arena_online = false
  if result.is_empty():
@@ -2072,7 +2136,7 @@ func online_arena_play(id: String):
  set_online_inventory(result.state)
  last_result = {"points":int(result.points),"mission":State.MISSION_IDS.find(id),"arena":true,"online_arena":true,
   "text":"%s · %d contra %d" % ["Vitória" if result.won else "Derrota",int(result.points),int(result.opponent)],
-  "look":online_loadout.look.duplicate(),"base":result.get("base",int(result.points)-int(result.bonus)),"opponent":result.opponent,"won":result.won,"activations":result.get("activations",[])}
+  "look":look,"base":result.get("base",int(result.points)-int(result.bonus)),"opponent":result.opponent,"won":result.won,"activations":result.get("activations",[])}
  result_view()
 
 func online_mission(id: String):
@@ -2085,14 +2149,18 @@ func online_mission(id: String):
  button("Campanha online",Vector2(30,1170),Vector2(660,66),online_campaign)
 
 func online_play(id: String):
- var result = await play_store.request_api("/api/campaign/play",{"mission":id,"look":online_loadout.look})
+ if online_attempt_busy: return
+ var look = online_loadout.look.duplicate()
+ var account = str(play_store.wallet.get("accountId",""))
+ var result = await online_attempt_request("/api/campaign/play",{"mission":id,"look":look})
+ if account != str(play_store.wallet.get("accountId","")): return
  if screen != "online_mission": return
  if result.is_empty():
   notify("Prova recusada. Confira energia, requisitos e peças online.")
   return
  online_campaign_data = result.state
  set_online_inventory(result.state)
- last_result = {"points":int(result.points),"mission":State.MISSION_IDS.find(id),"online_campaign":true,"look":online_loadout.look.duplicate(),
+ last_result = {"points":int(result.points),"mission":State.MISSION_IDS.find(id),"online_campaign":true,"look":look,
   "text":"Prova online · %d/100 pontos" % int(result.points)}
  result_view()
 

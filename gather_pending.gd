@@ -17,8 +17,29 @@ func read(account: String, path: String = PATH) -> Dictionary:
    result[kind] = str(config.get_value(account,kind))
  return result
 
+func valid_key(kind: String) -> bool:
+ if kind in ["flowers","fabric"]: return true
+ if not kind.begins_with("attempt_") or kind.length() != 72: return false
+ return kind.trim_prefix("attempt_").is_valid_hex_number(false)
+
+func read_key(account: String, kind: String, path: String = PATH) -> String:
+ var config = load_config(path)
+ if config == null or not valid_key(kind): return ""
+ return str(config.get_value(account,kind,""))
+
+func read_attempts(account: String, path: String = PATH) -> Array:
+ var config = load_config(path)
+ var result = []
+ if config == null or not config.has_section(account): return result
+ for key in config.get_section_keys(account):
+  if not valid_key(key) or not key.begins_with("attempt_"): continue
+  var value = JSON.parse_string(str(config.get_value(account,key,"")))
+  if value is Dictionary and value.has("id") and value.has("path") and value.get("body") is Dictionary:
+   result.append(value)
+ return result
+
 func write(account: String, kind: String, request_id: String, path: String = PATH) -> bool:
- if account.is_empty() or kind not in ["flowers","fabric"]: return false
+ if account.is_empty() or not valid_key(kind): return false
  var config = load_config(path)
  if config == null: return false
  if request_id.is_empty():

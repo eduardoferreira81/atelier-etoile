@@ -1,5 +1,6 @@
 import {expandLoadout,legacySlotMatch,requiredSatisfied} from './loadout.mjs';
 import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 const data=JSON.parse(readFileSync(new URL('../content/game.json',import.meta.url)));
 const catalog=new Map(data.CATALOG.map(x=>[x.id,x]));
 const starter=data.CATALOG.filter(x=>x.source==='starter').map(x=>x.id);
@@ -23,6 +24,7 @@ export class Campaign {
    CREATE TABLE IF NOT EXISTS campaign_active_dyes(account TEXT NOT NULL,item TEXT NOT NULL,color INTEGER NOT NULL,PRIMARY KEY(account,item));
    CREATE TABLE IF NOT EXISTS campaign_loadouts(account TEXT PRIMARY KEY,look TEXT NOT NULL,revision INTEGER NOT NULL);
    CREATE TABLE IF NOT EXISTS campaign_separates(account TEXT PRIMARY KEY,memory TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS campaign_attempts(account TEXT NOT NULL,request_id TEXT NOT NULL,kind TEXT NOT NULL,payload_hash TEXT NOT NULL,result TEXT NOT NULL,PRIMARY KEY(account,request_id));
   CREATE TABLE IF NOT EXISTS campaign_gathers(account TEXT NOT NULL,request_id TEXT NOT NULL,kind TEXT NOT NULL,PRIMARY KEY(account,request_id));`);
  }
  ensure(id,now){
@@ -119,8 +121,23 @@ export class Campaign {
   }
   return points;
  }
- play(id,mission,look,now=Date.now()){
+ attempt(id,requestId,kind,payload,now,operation){
+  if(requestId===null||requestId===undefined)return this.store.transaction(operation);
+  if(typeof requestId!=='string'||!/^[a-f0-9]{32}$/.test(requestId))throw Error('Invalid attempt identifier');
+  const hash=createHash('sha256').update(JSON.stringify(payload)).digest('hex');
   return this.store.transaction(()=>{
+   const previous=this.db.prepare('SELECT kind,payload_hash,result FROM campaign_attempts WHERE account=? AND request_id=?').get(id,requestId);
+   if(previous){
+    if(previous.kind!==kind||previous.payload_hash!==hash)throw Error('Attempt identifier mismatch');
+    return {...JSON.parse(previous.result),state:this.state(id,now)};
+   }
+   const result=operation(),{state,...details}=result;
+   this.db.prepare('INSERT INTO campaign_attempts VALUES(?,?,?,?,?)').run(id,requestId,kind,hash,JSON.stringify(details));
+   return result;
+  });
+ }
+ play(id,mission,look,now=Date.now(),requestId=null){
+  return this.attempt(id,requestId,'play',[mission,look],now,()=>{
    const s=this.state(id,now),i=data.MISSION_IDS.indexOf(mission),m=data.MISSIONS[i];
    if(!m||!this.available(m,s.cleared)||s.energy<3||!this.validLook(id,look,now))throw Error('Invalid campaign attempt');
    const required=m.required??data.REQUIRED[i];
@@ -164,8 +181,8 @@ export class Campaign {
    return this.state(id,now);
   });
  }
- arena(id,mission,look,now=Date.now(),skills=[],rounds=null){
-  return this.store.transaction(()=>{
+ arena(id,mission,look,now=Date.now(),skills=[],rounds=null,requestId=null){
+  return this.attempt(id,requestId,'arena',[mission,look,skills,rounds],now,()=>{
    const s=this.state(id,now),m=data.MISSIONS[data.MISSION_IDS.indexOf(mission)];
    if(!m||s.energy<2||s.arenaRemaining<1||!this.validLook(id,look,now))throw Error('Invalid arena attempt');
    if(!Array.isArray(skills)||skills.length>2||new Set(skills).size!==skills.length)throw Error('Invalid skills');
