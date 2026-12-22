@@ -5,6 +5,8 @@ const LookRenderer = preload("res://look_renderer.gd")
 const SlotIcon = preload("res://slot_icon.gd")
 const CloudTransfer = preload("res://cloud_transfer.gd")
 const OnlineLoadout = preload("res://online_loadout.gd")
+const WardrobeIndex = preload("res://wardrobe_index.gd")
+var wardrobe_index
 var online_loadout = OnlineLoadout.new()
 const SpriteShader = preload("res://style_sprite.gdshader")
 const ROOT = "res://art/layers/"
@@ -87,6 +89,7 @@ var style_cache: Dictionary = {}
 
 func _ready():
  localizer.load_settings()
+ wardrobe_index = WardrobeIndex.new(State.CATALOG,State.CATEGORIES,localizer)
  get_tree().quit_on_go_back = false
  state.restore()
  add_child(play_store)
@@ -543,34 +546,12 @@ func online_look_conflict(account: String):
  button("Cancelar",Vector2(30,1170),Vector2(660,66),wardrobe_view)
 
 func wardrobe_normalize(value: String) -> String:
- var text = value.to_lower().strip_edges()
- for pair in [["áàâãä","a"],["éèêë","e"],["íìîï","i"],["óòôõö","o"],["úùûü","u"],["ç","c"]]:
-  for letter in pair[0]: text = text.replace(letter,pair[1])
- return text
-
-func wardrobe_tag_text(entry: Dictionary) -> String:
- var tags = PackedStringArray()
- for tag in entry.get("tags",[]):
-  tags.append(str(tag))
-  tags.append(localizer.text(str(tag)))
- return " ".join(tags)
+ return WardrobeIndex.normalize(value)
 
 func wardrobe_filtered_items() -> Array:
  var online = wardrobe_is_online()
- var owned = {}
- var favorites = {}
- for id in (online_loadout.owned if online else state.owned): owned[id] = true
- for id in state.favorites: favorites[id] = true
- var result: Array = []
- var query = wardrobe_normalize(wardrobe_query)
- for entry in State.CATALOG:
-  if entry.cat != category or not owned.has(entry.id): continue
-  if favorites_only and not online and not favorites.has(entry.id): continue
-  if query != "" and not wardrobe_normalize(localizer.text(str(entry.name))+" "+str(entry.name)+" "+localizer.text(State.CATEGORIES[category])+" "+wardrobe_tag_text(entry)).contains(query): continue
-  result.append(entry)
- if wardrobe_sort == 1:
-  result.sort_custom(func(a,b): return str(a.name).naturalnocasecmp_to(str(b.name)) < 0)
- return result
+ var owned = online_loadout.owned if online else state.owned
+ return wardrobe_index.search(category,wardrobe_query,owned,state.favorites,favorites_only and not online,wardrobe_sort == 1)
 
 func wardrobe_remember_scroll():
  if is_instance_valid(wardrobe_items_scroll) and wardrobe_rendered_category >= 0:

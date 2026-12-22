@@ -89,6 +89,10 @@ assert(run(`(()=>{
  let old=new Atelier(DATA).s;old.equipped=old.equipped.slice(0,13);old.looks=[old.equipped.slice()];old.coins=321;
  let g=new Atelier(DATA,old);return g.s.equipped.length===21&&g.validLook(g.s.looks[0])&&g.s.coins===321;
 })()`));
+assert(run("wardrobeIndexes.has('en') && wardrobeNormalize('Romântico')==='romantico'"));
+run("setLocale('pt-BR');wardrobeList()");
+assert(run("wardrobeIndexes.has('pt-BR')"));
+run("setLocale('en')");
 console.log('Wardrobe navigation, independent slots and migration passed');
 assert(run(`(()=>{
  let g=new Atelier(DATA);

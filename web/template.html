@@ -375,10 +375,22 @@ function wardrobeRail(){
   '<button aria-pressed="'+(i===cat)+'" class="'+(i===cat?'selected':'')+'" onclick="category('+i+')"><span aria-hidden="true" class="category-art" style="background-image:url('+ASSETS.wardrobe_icons+');background-position:'+(i%5)*25+'% '+Math.floor(i/5)*25+'%"></span><span>'+esc(uiText(catNames[i]))+'</span></button>').join('')).join('');
 }
 function wardrobeNormalize(s){return String(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim()}
+const wardrobeIndexes=new Map();
+function wardrobeIndex(){
+ if(wardrobeIndexes.has(locale))return wardrobeIndexes.get(locale);
+ const groups=DATA.slots.map(()=>[]);
+ for(const i of DATA.catalog){
+  if(!groups[i.cat])continue;
+  const name=uiText(i.name),terms=wardrobeNormalize(i.name+" "+name+" "+uiText(DATA.slots[i.cat].name)+" "+(i.tags||[]).map(t=>t+" "+uiText(t)).join(" "));
+  groups[i.cat].push({item:i,name,terms});
+ }
+ const indexed=groups.map(rows=>({catalog:rows,name:[...rows].sort((a,b)=>a.name.localeCompare(b.name,locale,{numeric:true,sensitivity:"base"})||a.item.id.localeCompare(b.item.id))}));
+ wardrobeIndexes.set(locale,indexed);return indexed;
+}
 function wardrobeList(){
- let q=wardrobeNormalize(wardrobeQuery),owned=new Set(game.s.owned),favorites=new Set(game.s.favorites);
- let list=DATA.catalog.filter(i=>i.cat===cat&&owned.has(i.id)&&(!favOnly||favorites.has(i.id))&&(!q||wardrobeNormalize(i.name+" "+uiText(i.name)+" "+uiText(DATA.slots[i.cat].name)+" "+(i.tags||[]).map(t=>t+" "+uiText(t)).join(" ")).includes(q)));
- return wardrobeSort?list.sort((a,b)=>uiText(a.name).localeCompare(uiText(b.name),locale)):list;
+ const q=wardrobeNormalize(wardrobeQuery),owned=new Set(game.s.owned),favorites=new Set(game.s.favorites);
+ const group=wardrobeIndex()[cat];if(!group)return [];
+ return (wardrobeSort?group.name:group.catalog).filter(r=>owned.has(r.item.id)&&(!favOnly||favorites.has(r.item.id))&&(!q||r.terms.includes(q))).map(r=>r.item);
 }
 function wardrobeSearch(input){
  let pos=input.selectionStart;wardrobeQuery=input.value;wardrobeLimit=48;wardrobeLimits[cat]=48;wardrobeScroll[cat]=0;wardrobeResetScroll=true;
