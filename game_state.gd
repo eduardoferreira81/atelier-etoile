@@ -43,6 +43,7 @@ var fabric = 0
 var flowers = 0
 var owned = ["rose","lilac","classic","none","palace","empty","separates","none_top","none_bottom","none_outer","none_makeup","none_head","none_hosiery","none_hand","top_rose","bottom_rose"]
 var equipped = ["rose","lilac","classic","none","palace","empty","none_top","none_bottom","none_outer","none_makeup","none_head","none_hosiery","none_hand"]
+var separate_memory: Dictionary = {"top":"top_rose","bottom":"bottom_rose"}
 var cleared: Array = []
 var favorites: Array = []
 var looks: Array = []
@@ -130,11 +131,30 @@ func craft(id: String) -> bool:
  owned.append(id)
  return true
 
+# Remember only owned pieces in their proper slots. Preview never changes memory.
+func remember_separates(look: Array, memory: Dictionary, available: Array) -> void:
+ if look.size() != STYLE_SLOTS.size() or look[0] != "separates": return
+ for pair in [[6,"top","none_top"],[7,"bottom","none_bottom"]]:
+  var id = str(look[pair[0]])
+  if id != pair[2] and available.has(id) and item(id).get("cat",-1) == pair[0]:
+   memory[pair[1]] = id
+
+func remembered_piece(memory: Dictionary, key: String, slot: int, available: Array) -> String:
+ var fallback = "top_rose" if slot == 6 else "bottom_rose"
+ var id = str(memory.get(key,fallback))
+ if available.has(id) and item(id).get("cat",-1) == slot and id != STYLE_SLOTS[slot].empty: return id
+ if available.has(fallback): return fallback
+ return str(STYLE_SLOTS[slot].empty)
+
 # Build a preview without changing ownership or the current outfit.
-func outfit_with(id: String, original: Array = []) -> Array:
+func outfit_with(id: String, original: Array = [], memory: Dictionary = {}, available: Array = []) -> Array:
  var entry = item(id)
  var next = equipped.duplicate() if original.is_empty() else original.duplicate()
  if entry.is_empty() or next.size() != STYLE_SLOTS.size(): return next
+ var remembered = separate_memory if memory.is_empty() else memory
+ var allowed = owned if available.is_empty() else available
+ var top = remembered_piece(remembered,"top",6,allowed)
+ var bottom = remembered_piece(remembered,"bottom",7,allowed)
  var c: int = entry.cat
  if c == 0 and id != "separates":
   next[6] = "none_top"
@@ -142,11 +162,11 @@ func outfit_with(id: String, original: Array = []) -> Array:
  elif c in [6,7] and id not in ["none_top","none_bottom"]:
   if next[0] != "separates":
    next[0] = "separates"
-   next[6] = "top_rose"
-   next[7] = "bottom_rose"
+   next[6] = top
+   next[7] = bottom
  elif c == 0 and id == "separates" and next[0] != "separates":
-  next[6] = "top_rose"
-  next[7] = "bottom_rose"
+  next[6] = top
+  next[7] = bottom
  elif id in ["none_top","none_bottom"] and next[0] == "separates":
   next[0] = "rose"
   next[6] = "none_top"
@@ -156,7 +176,9 @@ func outfit_with(id: String, original: Array = []) -> Array:
 
 func equip(id: String) -> bool:
  if item(id).is_empty() or not owned.has(id): return false
+ remember_separates(equipped,separate_memory,owned)
  equipped = outfit_with(id)
+ remember_separates(equipped,separate_memory,owned)
  return true
 
 # Optional weighted criteria for new challenges. Each criterion has a slot, tag and weight.
@@ -397,6 +419,7 @@ func load_look(index: int) -> bool:
  if not valid_look(pieces):
   return false
  equipped = pieces.duplicate()
+ remember_separates(equipped,separate_memory,owned)
  return true
 
 func valid_look(pieces) -> bool:
@@ -459,8 +482,8 @@ func home_remove(slot: String) -> void:
 
 func to_config() -> ConfigFile:
  var cfg = ConfigFile.new()
- cfg.set_value("game","version",6)
- for key in ["gems","seals","ribbons","petals","blueprints","arena_day","arena_plays","quest_day","quest_wins","quest_claimed","coins","energy","fabric","flowers","owned","equipped","cleared","energy_time","last_claim","favorites","looks","dyes","home_owned","home_layout","makeup_custom","event_progress","story_choices"]:
+ cfg.set_value("game","version",7)
+ for key in ["gems","seals","ribbons","petals","blueprints","arena_day","arena_plays","quest_day","quest_wins","quest_claimed","coins","energy","fabric","flowers","owned","equipped","cleared","energy_time","last_claim","favorites","looks","dyes","home_owned","home_layout","makeup_custom","event_progress","story_choices","separate_memory"]:
   cfg.set_value("game",key,get(key))
  var ids = unknown_mission_ids.duplicate()
  for i in cleared:
@@ -508,7 +531,7 @@ func restore(path: String = SAVE_PATH) -> bool:
  energy_time = int(cfg.get_value("game","energy_time",Time.get_unix_time_from_system()))
  last_claim = int(cfg.get_value("game","last_claim",-1))
  extra_game = {}
- var known = ["version","gems","seals","ribbons","petals","blueprints","arena_day","arena_plays","quest_day","quest_wins","quest_claimed","coins","energy","fabric","flowers","owned","equipped","cleared","cleared_ids","energy_time","last_claim","favorites","looks","dyes","home_owned","home_layout","makeup_custom","event_progress","story_choices"]
+ var known = ["version","gems","seals","ribbons","petals","blueprints","arena_day","arena_plays","quest_day","quest_wins","quest_claimed","coins","energy","fabric","flowers","owned","equipped","cleared","cleared_ids","energy_time","last_claim","favorites","looks","dyes","home_owned","home_layout","makeup_custom","event_progress","story_choices","separate_memory"]
  for key in cfg.get_section_keys("game"):
   if not known.has(key): extra_game[key] = cfg.get_value("game",key)
  unknown_owned = []
@@ -556,6 +579,12 @@ func restore(path: String = SAVE_PATH) -> bool:
    var entry = item(str(saved_equipped[c]))
    if not entry.is_empty() and entry.cat == c and owned.has(entry.id):
     equipped[c] = entry.id
+ separate_memory = {"top":"top_rose","bottom":"bottom_rose"}
+ var saved_memory = cfg.get_value("game","separate_memory",{})
+ if saved_memory is Dictionary:
+  separate_memory["top"] = remembered_piece(saved_memory,"top",6,owned)
+  separate_memory["bottom"] = remembered_piece(saved_memory,"bottom",7,owned)
+ remember_separates(equipped,separate_memory,owned)
  cleared = []
  unknown_mission_ids = []
  var saved_ids = cfg.get_value("game","cleared_ids") if cfg.has_section_key("game","cleared_ids") else null

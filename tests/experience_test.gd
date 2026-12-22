@@ -106,7 +106,7 @@ func run():
    break
  assert(scene.arena_skills == ["focus"])
  for b in scene.find_children("*","Button",true,false):
-  if b.text == "Próxima etapa":
+  if b.text == scene.localizer.text("Próxima etapa"):
    b.pressed.emit()
    break
  assert(scene.arena_phase == 1)

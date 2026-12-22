@@ -1507,6 +1507,158 @@
       "source": "starter",
       "price": 0,
       "tags": []
+    },
+    {
+      "id": "barrette_rose",
+      "name": "Presilha de Rosas",
+      "cat": 13,
+      "file": "accessories/barrette.png",
+      "source": "shop",
+      "price": 45,
+      "tags": [
+        "romântico",
+        "gala"
+      ],
+      "anchor": [
+        0.425,
+        0.004,
+        0.19,
+        0.065
+      ],
+      "fit": "contain"
+    },
+    {
+      "id": "earrings_sapphire",
+      "name": "Brincos Safira",
+      "cat": 14,
+      "file": "accessories/earrings.png",
+      "source": "shop",
+      "price": 50,
+      "tags": [
+        "celestial",
+        "gala"
+      ],
+      "anchor": [
+        0.445,
+        0.084,
+        0.14,
+        0.075
+      ],
+      "fit": "contain"
+    },
+    {
+      "id": "belt_rose",
+      "name": "Cinto de Rosas",
+      "cat": 17,
+      "file": "accessories/belt.png",
+      "source": "shop",
+      "price": 55,
+      "tags": [
+        "romântico",
+        "gala"
+      ],
+      "anchor": [
+        0.355,
+        0.28,
+        0.32,
+        0.1
+      ],
+      "fit": "contain"
+    },
+    {
+      "id": "bracelet_left",
+      "name": "Pulseira de Rosas",
+      "cat": 18,
+      "file": "accessories/bracelet_left.png",
+      "source": "shop",
+      "price": 35,
+      "tags": [
+        "romântico",
+        "gala"
+      ],
+      "anchor": [
+        0.18,
+        0.34,
+        0.11,
+        0.065
+      ],
+      "fit": "contain"
+    },
+    {
+      "id": "bracelet_right",
+      "name": "Pulseira de Pérolas",
+      "cat": 19,
+      "file": "accessories/bracelet_right.png",
+      "source": "shop",
+      "price": 35,
+      "tags": [
+        "elegante",
+        "gala"
+      ],
+      "anchor": [
+        0.72,
+        0.34,
+        0.11,
+        0.065
+      ],
+      "fit": "contain"
+    },
+    {
+      "id": "wings_moon",
+      "name": "Asas Lunares",
+      "cat": 20,
+      "file": "accessories/wings.png",
+      "source": "shop",
+      "price": 95,
+      "tags": [
+        "celestial",
+        "gala"
+      ],
+      "anchor": [
+        0.025,
+        0.1,
+        0.95,
+        0.52
+      ],
+      "fit": "contain"
+    },
+    {
+      "id": "mask_rose",
+      "name": "Máscara de Rosas",
+      "cat": 16,
+      "file": "accessories/mask.png",
+      "source": "shop",
+      "price": 60,
+      "tags": [
+        "romântico",
+        "gala"
+      ],
+      "anchor": [
+        0.44,
+        0.042,
+        0.17,
+        0.07
+      ],
+      "fit": "contain"
+    },
+    {
+      "id": "fan_sapphire",
+      "name": "Leque Safira",
+      "cat": 5,
+      "file": "accessories/fan.png",
+      "source": "shop",
+      "price": 40,
+      "tags": [
+        "celestial",
+        "gala"
+      ],
+      "anchor": [
+        0.72,
+        0.3,
+        0.24,
+        0.19
+      ],
+      "fit": "contain"
     }
   ],
   "RECIPES": {

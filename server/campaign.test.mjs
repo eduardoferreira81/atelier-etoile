@@ -4,6 +4,19 @@ import {Store} from './store.mjs';
 import {Campaign} from './campaign.mjs';
 import {Competition} from './competition.mjs';
 const look=['rose','lilac','classic','none','palace','empty','none_top','none_bottom','none_outer','none_makeup','none_head','none_hosiery','none_hand','none_hair_ornament','none_earrings','none_neck','none_face','none_waist','none_left_hand','none_right_hand','none_back'];
+test('independent accessory purchases require ownership and do not duplicate debits',()=>{
+ const s=new Store(':memory:','x'.repeat(32),null);s.provision('a');s.provision('b');
+ const c=new Campaign(s),now=Date.UTC(2026,0,5);
+ const before=c.state('a',now).coins;
+ c.acquire('a','earrings_sapphire',now);
+ c.acquire('a','barrette_rose',now);
+ const after=c.acquire('a','earrings_sapphire',now);
+ assert.equal(after.coins,before-95);
+ const styled=[...look];styled[13]='barrette_rose';styled[14]='earrings_sapphire';
+ assert.equal(c.validLook('a',styled,now),true);
+ assert.equal(c.validLook('b',styled,now),false);
+ s.db.close();
+});
 test('server campaign gates, resource spending, ownership and competition',()=>{
  const s=new Store(':memory:','x'.repeat(32),null);s.provision('a');s.provision('b');
  const c=new Campaign(s),now=Date.UTC(2026,0,5);
@@ -126,4 +139,20 @@ test('legacy loadouts expand without changing existing pieces or balances',()=>{
  assert.equal(c.state('a',now).coins,before);
  const invalid=[...saved.look];invalid[14]=invalid[15];
  assert.equal(c.validLook('a',invalid,now),false);
+});
+test('separates memory follows the loadout revision and cannot grant ownership',()=>{
+ const s=new Store(':memory:','x'.repeat(32),null);s.provision('a');s.provision('b');
+ const c=new Campaign(s),now=Date.UTC(2026,0,5);
+ c.acquire('a','top_sapphire',now);c.acquire('a','bottom_sapphire',now);
+ const memory={top:'top_sapphire',bottom:'bottom_sapphire'};
+ assert.throws(()=>c.saveLook('b',look,0,now,memory));
+ assert.throws(()=>c.saveLook('a',look,0,now,{top:'rose',bottom:'bottom_sapphire'}));
+ assert.deepEqual(c.saveLook('a',look,0,now,memory).separateMemory,memory);
+ assert.deepEqual(c.state('a',now).separateMemory,memory);
+ assert.equal(c.state('b',now).separateMemory,null);
+ assert.equal(c.saveLook('a',look,0,now,{top:'top_rose',bottom:'bottom_rose'}).conflict,true);
+ assert.deepEqual(c.state('a',now).separateMemory,memory);
+ c.saveLook('a',look,1,now);
+ assert.deepEqual(c.state('a',now).separateMemory,memory);
+ s.db.close();
 });

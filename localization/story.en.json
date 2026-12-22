@@ -1,0 +1,86 @@
+{
+  "invitation": {
+    "name": "The Invitation",
+    "text": "The curator welcomes Lina to the opening ball. Create a romantic look for the reception.",
+    "dialogue": ["Lina, welcome to the hall. This invitation opened the door, but your creation will tell the first story.", "I'll begin with the roses. I want the reception to feel like an embrace."],
+    "choices": [["Highlight the roses", "Celeste smiles. The roses will guide the guests' gaze."], ["Showcase the setting", "Celeste agrees. The hall is part of the composition too."]]
+  },
+  "sapphire_night": {
+    "name": "Sapphire Night",
+    "text": "The court celebrates the stars. The curator requests a celestial look. The shop sells the sapphire dress.",
+    "dialogue": ["We'll open the windows when the first star appears. We need a shimmer to match the sky.", "Sapphire blue will come alive under these lights."],
+    "choices": [["Listen to the gardener", "She explains how flowers change color at dawn."], ["Observe the garden", "Lina notices that the shadows trace new paths."]]
+  },
+  "secret_garden": {
+    "name": "The Secret Garden",
+    "text": "The show honors the flowers. Craft the emerald dress in the workshop and choose a botanical background.",
+    "dialogue": ["I brought seeds to the hall. Before planting them, I want to see our flowers in silk.", "I'll craft the dress and bring the garden to the runway."]
+  },
+  "rose_crown": {
+    "name": "The Rose Crown",
+    "text": "Prepare the crown in the workshop for the spring presentation.",
+    "dialogue": ["Spring arrived early. A crown of roses could mark the garden's opening.", "I'll prepare the crown with care. Today's flowers deserve to be remembered."]
+  },
+  "grand_runway": {
+    "name": "The Grand Runway",
+    "text": "The final show blends street fashion with the Lunar Garden. The curator requests an urban look with dark hair.",
+    "dialogue": ["The city's young people designed this runway. They want to see the streets beside the Lunar Garden.", "I'll bring movement to the look and let the dark hair draw the eye."],
+    "choices": [["Follow the music", "The rhythm reveals a passage between the stalls."], ["Examine the fabrics", "A golden seam catches Lina's eye."]]
+  },
+  "onyx_night": {
+    "name": "Onyx Night",
+    "text": "A gothic presentation calls for dark velvet and onyx details.",
+    "dialogue": ["We'll dim the hall's lights tonight. The collection should reveal its details gradually.", "Onyx velvet will hold its shimmer until the final step."]
+  },
+  "solar_orbit": {
+    "name": "Solar Orbit",
+    "text": "The technological runway welcomes Lumen's futuristic collection.",
+    "dialogue": ["We installed little lights along the runway. Each responds to the movement of the person walking by.", "Then I'll choose a composition that seems to travel in orbit."]
+  },
+  "snow_festival": {
+    "name": "Snow Festival",
+    "text": "The curator is preparing a winter festival with pale fabrics.",
+    "dialogue": ["Snow covered the garden paths. We can still open the festival beneath the arches.", "Pale fabrics will echo the white of the trees."]
+  },
+  "street_circuit": {
+    "name": "Street Circuit",
+    "text": "A sporty presentation celebrates the energy of the streets.",
+    "dialogue": ["Today the square welcomes the city's athletes. The clothes should celebrate movement.", "I'll look for a light silhouette with enough color to highlight every step."]
+  },
+  "jade_petals": {
+    "name": "Jade Petals",
+    "text": "The court ends the journey with crimson silk and historic embroidery.",
+    "dialogue": ["I kept a sample of Jade's historic silk. Its embroidery tells the story of the seasons.", "I'll close the journey with a crimson composition worthy of that history."]
+  },
+  "rose_invitation": {
+    "name": "A Rose Invitation",
+    "text": "The botanist Amelia invites you to the greenhouse opening. Choose a delicate look.",
+    "dialogue": ["The greenhouse is ready for visitors. I left a rose on the table for you.", "I'll choose a delicate look to open the doors with you."],
+    "choices": [["Ask the artisan", "The artisan explains that every stitch holds a memory."], ["Study the embroidery", "The threads form a map visible only in the light."]]
+  },
+  "dawn_petals": {
+    "name": "Petals at Dawn",
+    "text": "Amelia requests a botanical look for the show among the rose bushes.",
+    "dialogue": ["Before sunrise, the petals seem to hold their own light. Shall we start the show now?", "I want the green and the flowers to guide the eye to the end of the greenhouse."]
+  },
+  "greenhouse_ball": {
+    "name": "Greenhouse Ball",
+    "text": "Curator Celeste prepares a floral show with luminous details.",
+    "dialogue": ["The greenhouse party will have reflections in every pane. The look should echo them.", "I'll add a luminous detail without losing the flowers' delicacy."]
+  },
+  "jade_bridge": {
+    "name": "Jade Bridge",
+    "text": "Artisan Mei welcomes you to the bridge and requests a historically inspired look.",
+    "dialogue": ["This bridge connects the looms to Jade's hall. Each arch repeats an ancient design.", "I'll find a composition that respects this historic embroidery."]
+  },
+  "silk_wind": {
+    "name": "Silk in the Wind",
+    "text": "Mei introduces the valley's looms. Choose a silk piece for the workshop.",
+    "dialogue": ["Listen to the valley's looms. Their rhythm changes when the wind crosses the windows.", "I'll choose the silk and let the piece tell that story."]
+  },
+  "lantern_festival": {
+    "name": "Lantern Festival",
+    "text": "Master Tao gathers the stylists for an evening show.",
+    "dialogue": ["The lanterns are lit. I gathered the stylists for the evening's final show.", "Now every region has brought a memory. Let's bring them together on the runway."]
+  }
+}

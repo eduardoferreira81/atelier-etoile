@@ -1,0 +1,1267 @@
+{
+  "slot.outfit": {
+    "en": "Dress",
+    "pt-BR": "Vestido",
+    "legacy": "Vestido"
+  },
+  "slot.hair": {
+    "en": "Hair",
+    "pt-BR": "Cabelo",
+    "legacy": "Cabelo"
+  },
+  "slot.shoes": {
+    "en": "Shoes",
+    "pt-BR": "Calçado",
+    "legacy": "Calçado"
+  },
+  "slot.jewelry": {
+    "en": "Jewelry",
+    "pt-BR": "Joia",
+    "legacy": "Joia"
+  },
+  "slot.background": {
+    "en": "Background",
+    "pt-BR": "Cenário",
+    "legacy": "Cenário"
+  },
+  "slot.prop": {
+    "en": "Prop",
+    "pt-BR": "Objeto",
+    "legacy": "Objeto"
+  },
+  "slot.top": {
+    "en": "Top",
+    "pt-BR": "Blusa",
+    "legacy": "Blusa"
+  },
+  "slot.bottom": {
+    "en": "Bottoms",
+    "pt-BR": "Parte de baixo",
+    "legacy": "Parte de baixo"
+  },
+  "slot.outer": {
+    "en": "Coat",
+    "pt-BR": "Casaco",
+    "legacy": "Casaco"
+  },
+  "slot.makeup": {
+    "en": "Makeup",
+    "pt-BR": "Maquiagem",
+    "legacy": "Maquiagem"
+  },
+  "slot.head": {
+    "en": "Headwear",
+    "pt-BR": "Cabeça",
+    "legacy": "Cabeça"
+  },
+  "slot.hosiery": {
+    "en": "Hosiery",
+    "pt-BR": "Meias",
+    "legacy": "Meias"
+  },
+  "slot.hand": {
+    "en": "Hands",
+    "pt-BR": "Mãos",
+    "legacy": "Mãos"
+  },
+  "slot.hair_ornament": {
+    "en": "Hair ornament",
+    "pt-BR": "Acessório de cabelo",
+    "legacy": "Acessório de cabelo"
+  },
+  "slot.earrings": {
+    "en": "Earrings",
+    "pt-BR": "Brincos",
+    "legacy": "Brincos"
+  },
+  "slot.neck": {
+    "en": "Necklace",
+    "pt-BR": "Colar",
+    "legacy": "Colar"
+  },
+  "slot.face": {
+    "en": "Face",
+    "pt-BR": "Rosto",
+    "legacy": "Rosto"
+  },
+  "slot.waist": {
+    "en": "Waist",
+    "pt-BR": "Cintura",
+    "legacy": "Cintura"
+  },
+  "slot.left_hand": {
+    "en": "Left hand",
+    "pt-BR": "Mão esquerda",
+    "legacy": "Mão esquerda"
+  },
+  "slot.right_hand": {
+    "en": "Right hand",
+    "pt-BR": "Mão direita",
+    "legacy": "Mão direita"
+  },
+  "slot.back": {
+    "en": "Back",
+    "pt-BR": "Costas",
+    "legacy": "Costas"
+  },
+  "ui.world": {
+    "en": "WORLD",
+    "pt-BR": "MUNDO",
+    "legacy": "MUNDO"
+  },
+  "ui.regions": {
+    "en": "Atelier Étoile regions",
+    "pt-BR": "Regiões de Atelier Étoile",
+    "legacy": "Regiões de Atelier Étoile"
+  },
+  "ui.wardrobe": {
+    "en": "Wardrobe",
+    "pt-BR": "Provador",
+    "legacy": "Provador"
+  },
+  "ui.workshop": {
+    "en": "Workshop",
+    "pt-BR": "Oficina",
+    "legacy": "Oficina"
+  },
+  "ui.inventory": {
+    "en": "Inventory",
+    "pt-BR": "Inventário",
+    "legacy": "Inventário"
+  },
+  "ui.shop": {
+    "en": "Shop",
+    "pt-BR": "Loja",
+    "legacy": "Loja"
+  },
+  "ui.sets": {
+    "en": "Sets",
+    "pt-BR": "Conjuntos",
+    "legacy": "Conjuntos"
+  },
+  "ui.economy": {
+    "en": "Economy",
+    "pt-BR": "Economia",
+    "legacy": "Economia"
+  },
+  "ui.clothes": {
+    "en": "Clothes",
+    "pt-BR": "Roupas",
+    "legacy": "Roupas"
+  },
+  "ui.hair_face": {
+    "en": "Hair and face",
+    "pt-BR": "Cabelo e rosto",
+    "legacy": "Cabelo e rosto"
+  },
+  "ui.accessories": {
+    "en": "Accessories",
+    "pt-BR": "Acessórios",
+    "legacy": "Acessórios"
+  },
+  "ui.search_category": {
+    "en": "Search this category",
+    "pt-BR": "Buscar nesta categoria",
+    "legacy": "Buscar nesta categoria"
+  },
+  "ui.name": {
+    "en": "Name",
+    "pt-BR": "Nome",
+    "legacy": "Nome"
+  },
+  "ui.default": {
+    "en": "Default",
+    "pt-BR": "Padrão",
+    "legacy": "Padrão"
+  },
+  "ui.favorites": {
+    "en": "Favorites",
+    "pt-BR": "Favoritos",
+    "legacy": "Favoritos"
+  },
+  "ui.filter": {
+    "en": "★ Filter",
+    "pt-BR": "★ Filtrar",
+    "legacy": "★ Filtrar"
+  },
+  "ui.all": {
+    "en": "★ All",
+    "pt-BR": "★ Todos",
+    "legacy": "★ Todos"
+  },
+  "ui.zoom": {
+    "en": "Zoom",
+    "pt-BR": "Ampliar",
+    "legacy": "Ampliar"
+  },
+  "ui.layers": {
+    "en": "Layers",
+    "pt-BR": "Camadas",
+    "legacy": "Camadas"
+  },
+  "ui.wear": {
+    "en": "Wear",
+    "pt-BR": "Vestir",
+    "legacy": "Vestir"
+  },
+  "ui.favorite": {
+    "en": "Favorite",
+    "pt-BR": "Favorito",
+    "legacy": "Favorito"
+  },
+  "ui.cancel_preview": {
+    "en": "Cancel preview",
+    "pt-BR": "Cancelar prévia",
+    "legacy": "Cancelar prévia"
+  },
+  "ui.save": {
+    "en": "Save",
+    "pt-BR": "Salvar",
+    "legacy": "Salvar"
+  },
+  "ui.looks": {
+    "en": "Looks",
+    "pt-BR": "Visuais",
+    "legacy": "Visuais"
+  },
+  "ui.edit_makeup": {
+    "en": "Edit makeup",
+    "pt-BR": "Editar maquiagem",
+    "legacy": "Editar maquiagem"
+  },
+  "ui.compare": {
+    "en": "Compare looks",
+    "pt-BR": "Comparar visuais",
+    "legacy": "Comparar visuais"
+  },
+  "ui.map": {
+    "en": "Map",
+    "pt-BR": "Mapa",
+    "legacy": "Mapa"
+  },
+  "ui.mission": {
+    "en": "Challenge",
+    "pt-BR": "Prova",
+    "legacy": "Prova"
+  },
+  "ui.duel": {
+    "en": "Duel",
+    "pt-BR": "Duelo",
+    "legacy": "Duelo"
+  },
+  "ui.evaluate": {
+    "en": "Evaluate look",
+    "pt-BR": "Avaliar visual",
+    "legacy": "Avaliar visual"
+  },
+  "ui.free": {
+    "en": "Free styling",
+    "pt-BR": "Visual livre",
+    "legacy": "Visual livre"
+  },
+  "ui.pieces": {
+    "en": "Items",
+    "pt-BR": "Peças",
+    "legacy": "Peças"
+  },
+  "ui.preview": {
+    "en": "Preview",
+    "pt-BR": "Prévia",
+    "legacy": "Prévia"
+  },
+  "ui.equipped": {
+    "en": "Equipped",
+    "pt-BR": "Em uso",
+    "legacy": "Em uso"
+  },
+  "ui.language": {
+    "en": "Language",
+    "pt-BR": "Idioma",
+    "legacy": "Idioma"
+  },
+  "ui.english": {
+    "en": "English",
+    "pt-BR": "English",
+    "legacy": "English"
+  },
+  "ui.portuguese": {
+    "en": "Brazilian Portuguese",
+    "pt-BR": "Português brasileiro",
+    "legacy": "Português brasileiro"
+  },
+  "ui.saved_looks": {
+    "en": "Saved looks",
+    "pt-BR": "Visuais salvos",
+    "legacy": "Visuais salvos"
+  },
+  "ui.wear_preview": {
+    "en": "Wear preview",
+    "pt-BR": "Vestir prévia",
+    "legacy": "Vestir prévia"
+  },
+  "ui.no_results": {
+    "en": "No results",
+    "pt-BR": "Nenhum resultado",
+    "legacy": "Nenhum resultado"
+  },
+  "tag.botanical": {
+    "en": "botanical",
+    "pt-BR": "botânico",
+    "legacy": "botânico"
+  },
+  "tag.celestial": {
+    "en": "celestial",
+    "pt-BR": "celestial",
+    "legacy": "celestial"
+  },
+  "tag.classic": {
+    "en": "classic",
+    "pt-BR": "clássico",
+    "legacy": "clássico"
+  },
+  "tag.elegant": {
+    "en": "elegant",
+    "pt-BR": "elegante",
+    "legacy": "elegante"
+  },
+  "tag.sporty": {
+    "en": "sporty",
+    "pt-BR": "esportivo",
+    "legacy": "esportivo"
+  },
+  "tag.formal": {
+    "en": "formal",
+    "pt-BR": "formal",
+    "legacy": "formal"
+  },
+  "tag.futuristic": {
+    "en": "futuristic",
+    "pt-BR": "futurista",
+    "legacy": "futurista"
+  },
+  "tag.gala": {
+    "en": "gala",
+    "pt-BR": "gala",
+    "legacy": "gala"
+  },
+  "tag.gothic": {
+    "en": "gothic",
+    "pt-BR": "gótico",
+    "legacy": "gótico"
+  },
+  "tag.historical": {
+    "en": "historical",
+    "pt-BR": "histórico",
+    "legacy": "histórico"
+  },
+  "tag.winter": {
+    "en": "winter",
+    "pt-BR": "inverno",
+    "legacy": "inverno"
+  },
+  "tag.modern": {
+    "en": "modern",
+    "pt-BR": "moderno",
+    "legacy": "moderno"
+  },
+  "tag.romantic": {
+    "en": "romantic",
+    "pt-BR": "romântico",
+    "legacy": "romântico"
+  },
+  "tag.simple": {
+    "en": "simple",
+    "pt-BR": "simples",
+    "legacy": "simples"
+  },
+  "tag.urban": {
+    "en": "urban",
+    "pt-BR": "urbano",
+    "legacy": "urbano"
+  },
+  "ui.read_story": {
+    "en": "Read story",
+    "pt-BR": "Ler história",
+    "legacy": "Ler história"
+  },
+  "ui.build_look": {
+    "en": "Create look",
+    "pt-BR": "Montar visual",
+    "legacy": "Montar visual"
+  },
+  "ui.back_location": {
+    "en": "Back to location",
+    "pt-BR": "Voltar ao local",
+    "legacy": "Voltar ao local"
+  },
+  "ui.previous": {
+    "en": "Previous",
+    "pt-BR": "Anterior",
+    "legacy": "Anterior"
+  },
+  "ui.next": {
+    "en": "Next",
+    "pt-BR": "Próxima",
+    "legacy": "Próxima"
+  },
+  "ui.choose": {
+    "en": "Choose",
+    "pt-BR": "Escolher",
+    "legacy": "Escolher"
+  },
+  "ui.change_choice": {
+    "en": "Change choice",
+    "pt-BR": "Alterar escolha",
+    "legacy": "Alterar escolha"
+  },
+  "ui.back_challenge": {
+    "en": "Back to challenge",
+    "pt-BR": "Voltar à prova",
+    "legacy": "Voltar à prova"
+  },
+  "ui.back": {
+    "en": "Back",
+    "pt-BR": "Voltar",
+    "legacy": "Voltar"
+  },
+  "ui.compare_short": {
+    "en": "Compare",
+    "pt-BR": "Comparar",
+    "legacy": "Comparar"
+  },
+  "ui.details": {
+    "en": "Look details",
+    "pt-BR": "Detalhe do visual",
+    "legacy": "Detalhe do visual"
+  },
+  "ui.saved": {
+    "en": "Look saved.",
+    "pt-BR": "Visual salvo.",
+    "legacy": "Visual salvo."
+  },
+  "ui.save_look": {
+    "en": "Save look",
+    "pt-BR": "Salvar visual",
+    "legacy": "Salvar visual"
+  },
+  "ui.edit_layers": {
+    "en": "Layers and zoom",
+    "pt-BR": "Camadas e zoom",
+    "legacy": "Camadas e zoom"
+  },
+  "ui.toggle_favorite": {
+    "en": "Toggle favorite",
+    "pt-BR": "Alternar favorito",
+    "legacy": "Alternar favorito"
+  },
+  "ui.zoom_look": {
+    "en": "Zoom in",
+    "pt-BR": "Ampliar visual",
+    "legacy": "Ampliar visual"
+  },
+  "ui.story": {
+    "en": "Story",
+    "pt-BR": "História",
+    "legacy": "História"
+  },
+  "ui.challenge": {
+    "en": "Regional challenge",
+    "pt-BR": "Prova regional",
+    "legacy": "Prova regional"
+  },
+  "ui.choice": {
+    "en": "CHOICE",
+    "pt-BR": "ESCOLHA",
+    "legacy": "ESCOLHA"
+  },
+  "ui.choose_response": {
+    "en": "Your response changes the next line",
+    "pt-BR": "Sua resposta altera a próxima fala",
+    "legacy": "Sua resposta altera a próxima fala"
+  },
+  "ui.shop_open": {
+    "en": "Open shop",
+    "pt-BR": "Abrir loja",
+    "legacy": "Abrir loja"
+  },
+  "ui.region_map": {
+    "en": "World map",
+    "pt-BR": "Mapa do mundo",
+    "legacy": "Mapa do mundo"
+  },
+  "ui.result": {
+    "en": "Result",
+    "pt-BR": "Resultado",
+    "legacy": "Resultado"
+  },
+  "ui.free_style": {
+    "en": "Free styling",
+    "pt-BR": "Visual livre",
+    "legacy": "Visual livre"
+  },
+  "ui.favorites_plural": {
+    "en": "Favorites",
+    "pt-BR": "Favoritos",
+    "legacy": "Favoritos"
+  },
+  "ui.search_item": {
+    "en": "Search items",
+    "pt-BR": "Buscar peça",
+    "legacy": "Buscar peça"
+  },
+  "ui.no_energy": {
+    "en": "Not enough energy.",
+    "pt-BR": "Energia insuficiente.",
+    "legacy": "Energia insuficiente."
+  },
+  "ui.home": {
+    "en": "Home",
+    "pt-BR": "Casa",
+    "legacy": "Casa"
+  },
+  "ui.events": {
+    "en": "Events",
+    "pt-BR": "Eventos",
+    "legacy": "Eventos"
+  },
+  "ui.association": {
+    "en": "Association",
+    "pt-BR": "Associação",
+    "legacy": "Associação"
+  },
+  "ui.arena": {
+    "en": "Arena",
+    "pt-BR": "Arena",
+    "legacy": "Arena"
+  },
+  "ui.competition": {
+    "en": "Competition",
+    "pt-BR": "Competição",
+    "legacy": "Competição"
+  },
+  "ui.dye": {
+    "en": "Dye studio",
+    "pt-BR": "Tinturaria",
+    "legacy": "Tinturaria"
+  },
+  "ui.daily": {
+    "en": "Daily",
+    "pt-BR": "Diário",
+    "legacy": "Diário"
+  },
+  "ui.chapters": {
+    "en": "Chapters",
+    "pt-BR": "Capítulos",
+    "legacy": "Capítulos"
+  },
+  "ui.view": {
+    "en": "View",
+    "pt-BR": "Ver",
+    "legacy": "Ver"
+  },
+  "ui.owned": {
+    "en": "Owned",
+    "pt-BR": "Adquirido",
+    "legacy": "Adquirido"
+  },
+  "ui.confirm": {
+    "en": "Confirm",
+    "pt-BR": "Confirmar",
+    "legacy": "Confirmar"
+  },
+  "ui.cancel": {
+    "en": "Cancel",
+    "pt-BR": "Cancelar",
+    "legacy": "Cancelar"
+  },
+  "ui.close": {
+    "en": "Close",
+    "pt-BR": "Fechar",
+    "legacy": "Fechar"
+  },
+  "ui.complete": {
+    "en": "Complete",
+    "pt-BR": "Completo",
+    "legacy": "Completo"
+  },
+  "ui.back_map": {
+    "en": "Back to map",
+    "pt-BR": "Voltar ao mapa",
+    "legacy": "Voltar ao mapa"
+  },
+  "ui.back_wardrobe": {
+    "en": "Back to wardrobe",
+    "pt-BR": "Voltar ao provador",
+    "legacy": "Voltar ao provador"
+  },
+  "ui.save_account": {
+    "en": "Save to account",
+    "pt-BR": "Salvar na conta",
+    "legacy": "Salvar na conta"
+  },
+  "ui.back_account": {
+    "en": "Back to account",
+    "pt-BR": "Voltar à conta",
+    "legacy": "Voltar à conta"
+  },
+  "ui.home_area": {
+    "en": "Personal home",
+    "pt-BR": "Casa personalizável",
+    "legacy": "Casa personalizável"
+  },
+  "ui.main_map": {
+    "en": "World map",
+    "pt-BR": "Mapa do mundo",
+    "legacy": "Mapa do mundo"
+  },
+  "ui.story_next": {
+    "en": "Next page",
+    "pt-BR": "Próxima página",
+    "legacy": "Próxima página"
+  },
+  "ui.collection": {
+    "en": "Regional collection",
+    "pt-BR": "Coleção regional",
+    "legacy": "Coleção regional"
+  },
+  "ui.market": {
+    "en": "Market",
+    "pt-BR": "Mercado",
+    "legacy": "Mercado"
+  },
+  "ui.palace": {
+    "en": "Palace",
+    "pt-BR": "Palácio",
+    "legacy": "Palácio"
+  },
+  "ui.garden": {
+    "en": "Garden",
+    "pt-BR": "Jardim",
+    "legacy": "Jardim"
+  },
+  "ui.start": {
+    "en": "Start",
+    "pt-BR": "Início",
+    "legacy": "Início"
+  },
+  "ui.play": {
+    "en": "Play",
+    "pt-BR": "Jogar",
+    "legacy": "Jogar"
+  },
+  "ui.continue": {
+    "en": "Continue",
+    "pt-BR": "Continuar",
+    "legacy": "Continuar"
+  },
+  "ui.results": {
+    "en": "Results",
+    "pt-BR": "Resultados",
+    "legacy": "Resultados"
+  },
+  "ui.previous_results": {
+    "en": "Previous results",
+    "pt-BR": "Resultados anteriores",
+    "legacy": "Resultados anteriores"
+  },
+  "ui.current": {
+    "en": "Current",
+    "pt-BR": "Atual",
+    "legacy": "Atual"
+  },
+  "ui.reference": {
+    "en": "Reference",
+    "pt-BR": "Referência",
+    "legacy": "Referência"
+  },
+  "ui.your_look": {
+    "en": "Your look",
+    "pt-BR": "Seu visual",
+    "legacy": "Seu visual"
+  },
+  "ui.your_preview": {
+    "en": "Your preview",
+    "pt-BR": "Sua prévia",
+    "legacy": "Sua prévia"
+  },
+  "ui.full_look": {
+    "en": "Full look",
+    "pt-BR": "Visual inteiro",
+    "legacy": "Visual inteiro"
+  },
+  "ui.adjust": {
+    "en": "Adjust look",
+    "pt-BR": "Ajustar visual",
+    "legacy": "Ajustar visual"
+  },
+  "ui.apply": {
+    "en": "Apply",
+    "pt-BR": "Aplicar",
+    "legacy": "Aplicar"
+  },
+  "ui.apply_color": {
+    "en": "Apply color",
+    "pt-BR": "Aplicar cor",
+    "legacy": "Aplicar cor"
+  },
+  "ui.base_color": {
+    "en": "Base color",
+    "pt-BR": "Cor base",
+    "legacy": "Cor base"
+  },
+  "ui.intensity": {
+    "en": "Intensity",
+    "pt-BR": "Intensidade",
+    "legacy": "Intensidade"
+  },
+  "ui.lips": {
+    "en": "Lips",
+    "pt-BR": "Lábios",
+    "legacy": "Lábios"
+  },
+  "ui.show_all": {
+    "en": "Show all",
+    "pt-BR": "Mostrar todas",
+    "legacy": "Mostrar todas"
+  },
+  "ui.restore_preset": {
+    "en": "Restore preset",
+    "pt-BR": "Restaurar preset",
+    "legacy": "Restaurar preset"
+  },
+  "ui.try_again": {
+    "en": "Try again",
+    "pt-BR": "Tentar novamente",
+    "legacy": "Tentar novamente"
+  },
+  "ui.delete": {
+    "en": "Delete",
+    "pt-BR": "Excluir",
+    "legacy": "Excluir"
+  },
+  "ui.remove": {
+    "en": "Remove",
+    "pt-BR": "Retirar",
+    "legacy": "Retirar"
+  },
+  "ui.place": {
+    "en": "Place",
+    "pt-BR": "Colocar",
+    "legacy": "Colocar"
+  },
+  "ui.enter": {
+    "en": "Join",
+    "pt-BR": "Entrar",
+    "legacy": "Entrar"
+  },
+  "ui.connect": {
+    "en": "Connect",
+    "pt-BR": "Conectar",
+    "legacy": "Conectar"
+  },
+  "ui.connect_account": {
+    "en": "Connect account",
+    "pt-BR": "Conectar conta",
+    "legacy": "Conectar conta"
+  },
+  "ui.account": {
+    "en": "Account",
+    "pt-BR": "Conta",
+    "legacy": "Conta"
+  },
+  "ui.create_account": {
+    "en": "Create account",
+    "pt-BR": "Criar conta",
+    "legacy": "Criar conta"
+  },
+  "ui.recover": {
+    "en": "Recover",
+    "pt-BR": "Recuperar",
+    "legacy": "Recuperar"
+  },
+  "ui.recover_account": {
+    "en": "Recover account",
+    "pt-BR": "Recuperar conta",
+    "legacy": "Recuperar conta"
+  },
+  "ui.copy_code": {
+    "en": "Copy code",
+    "pt-BR": "Copiar código",
+    "legacy": "Copiar código"
+  },
+  "ui.copy_invite": {
+    "en": "Copy invite",
+    "pt-BR": "Copiar convite",
+    "legacy": "Copiar convite"
+  },
+  "ui.create_association": {
+    "en": "Create association",
+    "pt-BR": "Criar associação",
+    "legacy": "Criar associação"
+  },
+  "ui.leave_association": {
+    "en": "Leave association",
+    "pt-BR": "Sair da associação",
+    "legacy": "Sair da associação"
+  },
+  "ui.report": {
+    "en": "Report look",
+    "pt-BR": "Denunciar visual",
+    "legacy": "Denunciar visual"
+  },
+  "ui.report_abuse": {
+    "en": "Abuse or fraud",
+    "pt-BR": "Abuso ou fraude",
+    "legacy": "Abuso ou fraude"
+  },
+  "ui.report_content": {
+    "en": "Inappropriate content",
+    "pt-BR": "Conteúdo inadequado",
+    "legacy": "Conteúdo inadequado"
+  },
+  "ui.report_other": {
+    "en": "Other reason",
+    "pt-BR": "Outro motivo",
+    "legacy": "Outro motivo"
+  },
+  "ui.report_done": {
+    "en": "Report submitted for review.",
+    "pt-BR": "Denúncia registrada para revisão.",
+    "legacy": "Denúncia registrada para revisão."
+  },
+  "ui.invite_copied": {
+    "en": "Invite copied.",
+    "pt-BR": "Convite copiado.",
+    "legacy": "Convite copiado."
+  },
+  "ui.code_copied": {
+    "en": "Code copied.",
+    "pt-BR": "Código copiado.",
+    "legacy": "Código copiado."
+  },
+  "ui.campaign": {
+    "en": "Campaign",
+    "pt-BR": "Campanha",
+    "legacy": "Campanha"
+  },
+  "ui.online_campaign": {
+    "en": "Online campaign",
+    "pt-BR": "Campanha online",
+    "legacy": "Campanha online"
+  },
+  "ui.ranking": {
+    "en": "Leaderboard",
+    "pt-BR": "Classificação",
+    "legacy": "Classificação"
+  },
+  "ui.submit_update": {
+    "en": "Update submission",
+    "pt-BR": "Atualizar envio",
+    "legacy": "Atualizar envio"
+  },
+  "ui.submit_look": {
+    "en": "Confirm look",
+    "pt-BR": "Confirmar montagem",
+    "legacy": "Confirmar montagem"
+  },
+  "ui.vote": {
+    "en": "Vote for this look",
+    "pt-BR": "Votar neste visual",
+    "legacy": "Votar neste visual"
+  },
+  "ui.vote_done": {
+    "en": "Vote recorded.",
+    "pt-BR": "Voto registrado.",
+    "legacy": "Voto registrado."
+  },
+  "ui.previous_vote": {
+    "en": "Back to voting",
+    "pt-BR": "Voltar à votação",
+    "legacy": "Voltar à votação"
+  },
+  "ui.previous_result": {
+    "en": "Back to result",
+    "pt-BR": "Voltar ao resultado",
+    "legacy": "Voltar ao resultado"
+  },
+  "ui.previous_arena": {
+    "en": "Back to arena",
+    "pt-BR": "Voltar à arena",
+    "legacy": "Voltar à arena"
+  },
+  "ui.previous_story": {
+    "en": "Back to story",
+    "pt-BR": "Voltar à história",
+    "legacy": "Voltar à história"
+  },
+  "ui.previous_cloud": {
+    "en": "Back to cloud",
+    "pt-BR": "Voltar à nuvem",
+    "legacy": "Voltar à nuvem"
+  },
+  "ui.previous_recipe": {
+    "en": "Back to recipe",
+    "pt-BR": "Voltar à receita",
+    "legacy": "Voltar à receita"
+  },
+  "ui.previous_region": {
+    "en": "Back to region",
+    "pt-BR": "Voltar à região",
+    "legacy": "Voltar à região"
+  },
+  "ui.previous_dye": {
+    "en": "Back to dye studio",
+    "pt-BR": "Voltar à tinturaria",
+    "legacy": "Voltar à tinturaria"
+  },
+  "ui.previous_collection": {
+    "en": "Back to collection",
+    "pt-BR": "Voltar à coleção",
+    "legacy": "Voltar à coleção"
+  },
+  "ui.first_page": {
+    "en": "Back to first page",
+    "pt-BR": "Voltar à primeira página",
+    "legacy": "Voltar à primeira página"
+  },
+  "ui.next_looks": {
+    "en": "Next looks",
+    "pt-BR": "Próximos visuais",
+    "legacy": "Próximos visuais"
+  },
+  "ui.next_step": {
+    "en": "Next step",
+    "pt-BR": "Próxima etapa",
+    "legacy": "Próxima etapa"
+  },
+  "ui.previous_step": {
+    "en": "Previous step",
+    "pt-BR": "Etapa anterior",
+    "legacy": "Etapa anterior"
+  },
+  "ui.workshop_craft": {
+    "en": "Crafting workshop",
+    "pt-BR": "Oficina de criação",
+    "legacy": "Oficina de criação"
+  },
+  "ui.special_shops": {
+    "en": "Special shops",
+    "pt-BR": "Mercados especiais",
+    "legacy": "Mercados especiais"
+  },
+  "ui.collect_flowers": {
+    "en": "Collect flowers",
+    "pt-BR": "Coletar flores",
+    "legacy": "Coletar flores"
+  },
+  "ui.collect_fabric": {
+    "en": "Collect fabric",
+    "pt-BR": "Coletar tecido",
+    "legacy": "Coletar tecido"
+  },
+  "ui.claim_ribbons": {
+    "en": "Claim reward · 3 ribbons",
+    "pt-BR": "Resgatar recompensa · 3 fitas",
+    "legacy": "Resgatar recompensa · 3 fitas"
+  },
+  "ui.trade_ribbons": {
+    "en": "Exchange for ribbons",
+    "pt-BR": "Trocar por fitas",
+    "legacy": "Trocar por fitas"
+  },
+  "ui.tasks": {
+    "en": "Tasks and rewards",
+    "pt-BR": "Tarefas e recompensas",
+    "legacy": "Tarefas e recompensas"
+  },
+  "ui.skills_choose": {
+    "en": "Choose up to two skills.",
+    "pt-BR": "Escolha até duas habilidades.",
+    "legacy": "Escolha até duas habilidades."
+  },
+  "ui.compete": {
+    "en": "Compete",
+    "pt-BR": "Disputar",
+    "legacy": "Disputar"
+  },
+  "ui.battle_ready": {
+    "en": "Proceed to the final step to compete.",
+    "pt-BR": "Avance até a finalização para disputar.",
+    "legacy": "Avance até a finalização para disputar."
+  },
+  "ui.theme_compare": {
+    "en": "Compare with theme",
+    "pt-BR": "Comparar com o tema",
+    "legacy": "Comparar com o tema"
+  },
+  "ui.compare_colors": {
+    "en": "Compare colors",
+    "pt-BR": "Comparar cores",
+    "legacy": "Comparar cores"
+  },
+  "ui.compare_diff": {
+    "en": "Compare differences",
+    "pt-BR": "Comparar diferenças",
+    "legacy": "Comparar diferenças"
+  },
+  "ui.opponent": {
+    "en": "Opponent",
+    "pt-BR": "Oponente",
+    "legacy": "Oponente"
+  },
+  "ui.skill": {
+    "en": "Skills",
+    "pt-BR": "Habilidades",
+    "legacy": "Habilidades"
+  },
+  "ui.training": {
+    "en": "Practice · theme",
+    "pt-BR": "Treino · tema",
+    "legacy": "Treino · tema"
+  },
+  "ui.victory": {
+    "en": "Victory",
+    "pt-BR": "Vitória",
+    "legacy": "Vitória"
+  },
+  "ui.reward_updated": {
+    "en": "Reward updated.",
+    "pt-BR": "Recompensa atualizada.",
+    "legacy": "Recompensa atualizada."
+  },
+  "ui.operation_done": {
+    "en": "Operation completed.",
+    "pt-BR": "Operação concluída.",
+    "legacy": "Operação concluída."
+  },
+  "ui.operation_denied": {
+    "en": "Operation unavailable or code invalid.",
+    "pt-BR": "Operação indisponível ou código inválido.",
+    "legacy": "Operação indisponível ou código inválido."
+  },
+  "ui.not_enough_coins": {
+    "en": "Not enough coins.",
+    "pt-BR": "Moedas insuficientes.",
+    "legacy": "Moedas insuficientes."
+  },
+  "ui.material_collected": {
+    "en": "Material collected.",
+    "pt-BR": "Material coletado.",
+    "legacy": "Material coletado."
+  },
+  "ui.item_crafted": {
+    "en": "Item crafted.",
+    "pt-BR": "Peça criada.",
+    "legacy": "Peça criada."
+  },
+  "ui.item_bought": {
+    "en": "Online item acquired.",
+    "pt-BR": "Peça online adquirida.",
+    "legacy": "Peça online adquirida."
+  },
+  "ui.item_unavailable": {
+    "en": "Item unavailable on this account.",
+    "pt-BR": "Peça indisponível nesta conta.",
+    "legacy": "Peça indisponível nesta conta."
+  },
+  "ui.gems_received": {
+    "en": "Diamonds received.",
+    "pt-BR": "Diamantes recebidos.",
+    "legacy": "Diamantes recebidos."
+  },
+  "ui.petals_received": {
+    "en": "Received 10 petals.",
+    "pt-BR": "10 pétalas recebidas.",
+    "legacy": "10 pétalas recebidas."
+  },
+  "ui.progress_synced": {
+    "en": "Progress synced.",
+    "pt-BR": "Progresso sincronizado.",
+    "legacy": "Progresso sincronizado."
+  },
+  "ui.look_saved": {
+    "en": "Look saved to account.",
+    "pt-BR": "Visual salvo na conta.",
+    "legacy": "Visual salvo na conta."
+  },
+  "ui.look_sent": {
+    "en": "Look submitted.",
+    "pt-BR": "Visual enviado.",
+    "legacy": "Visual enviado."
+  },
+  "ui.color_applied": {
+    "en": "Online color applied.",
+    "pt-BR": "Cor online aplicada.",
+    "legacy": "Cor online aplicada."
+  },
+  "ui.save_failed": {
+    "en": "Could not save the online look.",
+    "pt-BR": "Não foi possível salvar o visual online.",
+    "legacy": "Não foi possível salvar o visual online."
+  },
+  "ui.server_unavailable": {
+    "en": "Server unavailable.",
+    "pt-BR": "Servidor indisponível.",
+    "legacy": "Servidor indisponível."
+  },
+  "ui.server_query": {
+    "en": "Could not query the server.",
+    "pt-BR": "Não foi possível consultar o servidor.",
+    "legacy": "Não foi possível consultar o servidor."
+  },
+  "ui.account_query": {
+    "en": "Could not retrieve the account look. Try again.",
+    "pt-BR": "Não foi possível consultar o visual da conta. Tente novamente.",
+    "legacy": "Não foi possível consultar o visual da conta. Tente novamente."
+  },
+  "ui.cloud_loading": {
+    "en": "Checking the cloud copy…",
+    "pt-BR": "Consultando a cópia online…",
+    "legacy": "Consultando a cópia online…"
+  },
+  "ui.cloud_corrupt": {
+    "en": "The cloud copy is damaged. A previous generation may be available.",
+    "pt-BR": "A cópia online está danificada. A geração anterior pode estar disponível.",
+    "legacy": "A cópia online está danificada. A geração anterior pode estar disponível."
+  },
+  "ui.cloud_conflict": {
+    "en": "Another device changed the cloud copy. Compare versions before choosing again.",
+    "pt-BR": "Outro aparelho alterou a cópia online. Compare as versões antes de escolher novamente.",
+    "legacy": "Outro aparelho alterou a cópia online. Compare as versões antes de escolher novamente."
+  },
+  "ui.cloud_choose": {
+    "en": "Choose which progress to keep. The previous generation is retained.",
+    "pt-BR": "Escolha qual progresso preservar. A geração anterior fica guardada.",
+    "legacy": "Escolha qual progresso preservar. A geração anterior fica guardada."
+  },
+  "ui.cloud_send": {
+    "en": "Upload progress from this device",
+    "pt-BR": "Enviar progresso deste aparelho",
+    "legacy": "Enviar progresso deste aparelho"
+  },
+  "ui.cloud_restore": {
+    "en": "Restore cloud copy",
+    "pt-BR": "Restaurar cópia online",
+    "legacy": "Restaurar cópia online"
+  },
+  "ui.cloud_previous": {
+    "en": "Recover previous cloud generation",
+    "pt-BR": "Recuperar geração anterior na nuvem",
+    "legacy": "Recuperar geração anterior na nuvem"
+  },
+  "ui.cloud_recovered": {
+    "en": "Previous cloud generation recovered.",
+    "pt-BR": "Geração anterior recuperada na nuvem.",
+    "legacy": "Geração anterior recuperada na nuvem."
+  },
+  "ui.cloud_no_backup": {
+    "en": "No valid previous generation. Preserve your local save and contact support.",
+    "pt-BR": "Sem geração anterior válida. Preserve o save local e procure suporte.",
+    "legacy": "Sem geração anterior válida. Preserve o save local e procure suporte."
+  },
+  "ui.cloud_keep": {
+    "en": "Keep my preview",
+    "pt-BR": "Manter minha prévia",
+    "legacy": "Manter minha prévia"
+  },
+  "ui.cloud_code": {
+    "en": "Enter the recovery code.",
+    "pt-BR": "Informe o código de recuperação.",
+    "legacy": "Informe o código de recuperação."
+  },
+  "ui.cloud_url": {
+    "en": "Enter the server HTTPS URL.",
+    "pt-BR": "Informe a URL HTTPS do servidor.",
+    "legacy": "Informe a URL HTTPS do servidor."
+  },
+  "ui.cloud_code_save": {
+    "en": "Store the recovery code safely after creating the account.",
+    "pt-BR": "Guarde o código de recuperação em local seguro após criar a conta.",
+    "legacy": "Guarde o código de recuperação em local seguro após criar a conta."
+  },
+  "ui.cloud_code_rotate": {
+    "en": "The previous code stops working after recovery.",
+    "pt-BR": "O código anterior deixa de funcionar após a recuperação.",
+    "legacy": "O código anterior deixa de funcionar após a recuperação."
+  },
+  "ui.cloud_upload": {
+    "en": "Previous version saved. Save again to send your changes.",
+    "pt-BR": "Versão anterior salva. Salve novamente para enviar as alterações.",
+    "legacy": "Versão anterior salva. Salve novamente para enviar as alterações."
+  },
+  "ui.save_unsafe": {
+    "en": "Your save was preserved. Update the game or restore a backup before saving.",
+    "pt-BR": "O save foi preservado. Atualize o jogo ou restaure uma cópia antes de salvar.",
+    "legacy": "O save foi preservado. Atualize o jogo ou restaure uma cópia antes de salvar."
+  },
+  "ui.save_unavailable": {
+    "en": "The existing save was preserved or storage is unavailable. Do not uninstall the game.",
+    "pt-BR": "O save existente foi preservado ou o armazenamento está indisponível. Não desinstale o jogo.",
+    "legacy": "O save existente foi preservado ou o armazenamento está indisponível. Não desinstale o jogo."
+  },
+  "ui.save_recovered": {
+    "en": "Progress was recovered from the backup.",
+    "pt-BR": "O progresso foi recuperado da cópia de segurança.",
+    "legacy": "O progresso foi recuperado da cópia de segurança."
+  },
+  "ui.no_saved_looks": {
+    "en": "Save a look in the wardrobe to see it here.",
+    "pt-BR": "Salve um visual no provador para vê-lo aqui.",
+    "legacy": "Salve um visual no provador para vê-lo aqui."
+  },
+  "ui.makeup_buy": {
+    "en": "Acquire makeup in the shop to customize it.",
+    "pt-BR": "Adquira uma maquiagem na loja para personalizá-la.",
+    "legacy": "Adquira uma maquiagem na loja para personalizá-la."
+  },
+  "ui.skill_explain": {
+    "en": "Skills activate when the look has the required attribute.",
+    "pt-BR": "As habilidades ativam quando o visual possui a característica exigida.",
+    "legacy": "As habilidades ativam quando o visual possui a característica exigida."
+  },
+  "ui.reference_explain": {
+    "en": "The reference shows the theme's pieces. Similar attributes also score.",
+    "pt-BR": "A referência mostra as peças do tema. Tags semelhantes também pontuam.",
+    "legacy": "A referência mostra as peças do tema. Tags semelhantes também pontuam."
+  },
+  "ui.online_inventory": {
+    "en": "Online inventory unavailable.",
+    "pt-BR": "Inventário online indisponível.",
+    "legacy": "Inventário online indisponível."
+  },
+  "ui.online_connect": {
+    "en": "Connect your account to participate.",
+    "pt-BR": "Conecte sua conta para participar.",
+    "legacy": "Conecte sua conta para participar."
+  },
+  "ui.online_two": {
+    "en": "Complete two online challenges to participate.",
+    "pt-BR": "Conclua duas provas online para participar.",
+    "legacy": "Conclua duas provas online para participar."
+  },
+  "ui.online_play": {
+    "en": "Uses your current look and 3 online energy.",
+    "pt-BR": "Usa o visual atual e 3 de energia online.",
+    "legacy": "Usa o visual atual e 3 de energia online."
+  },
+  "ui.online_use": {
+    "en": "Use account look",
+    "pt-BR": "Usar visual da conta",
+    "legacy": "Usar visual da conta"
+  },
+  "ui.online_pieces": {
+    "en": "Use online items. Your makeup colors will be submitted.",
+    "pt-BR": "Use peças online. Suas cores de maquiagem serão enviadas.",
+    "legacy": "Use peças online. Suas cores de maquiagem serão enviadas."
+  },
+  "ui.online_reward": {
+    "en": "You received 20 coins.",
+    "pt-BR": "Você recebeu 20 moedas.",
+    "legacy": "Você recebeu 20 moedas."
+  },
+  "ui.online_copied": {
+    "en": "Progress synced.",
+    "pt-BR": "Progresso sincronizado.",
+    "legacy": "Progresso sincronizado."
+  }
+}

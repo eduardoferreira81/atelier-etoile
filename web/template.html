@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Atelier Étoile — Lúmen</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Atelier Étoile — Lúmen</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#21162e;color:#ffe6f2;font:16px system-ui,sans-serif}main{max-width:720px;margin:auto;padding:12px 12px 32px}header{position:sticky;top:0;z-index:5;background:#21162e;padding:8px 0;border-bottom:1px solid #785c85;display:flex;justify-content:space-between;align-items:center;gap:8px}h1{font: bold 23px Georgia,serif;margin:0;color:#ffe2ee}h2{font: bold 24px Georgia,serif}small,.muted{color:#d3b9d8}.wallet{font-size:13px;color:#ffe0a1;text-align:right}button{font:inherit;color:#ffe6f2;background:#493357;border:1px solid #b58cad;border-radius:13px;padding:11px 9px;cursor:pointer;touch-action:manipulation}button:active,.selected{background:#805575;border-color:#ffd6e9}button:disabled{opacity:.45}nav,.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.map{position:relative;aspect-ratio:2/3;background-size:cover;border-radius:18px;overflow:hidden}.map button{position:absolute;padding:8px 13px;box-shadow:0 3px 12px #24162c99}.stage{position:relative;aspect-ratio:1.03;background-size:cover;background-position:center;border-radius:16px;overflow:hidden}.figure{position:absolute;left:18%;top:1%;width:64%;height:98%}.figure img{position:absolute;object-fit:fill;width:100%;height:100%;pointer-events:none}.figure img.jewel{left:42.6%;top:.6%;width:16%;height:7%;object-fit:contain}.figure img.prop{left:79%;top:31%;width:20%;height:17%;object-fit:contain}.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.card{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;font-size:13px;padding:7px;gap:5px}.card img{height:105px;width:100%;object-fit:contain}.list{display:grid;gap:9px}.row{background:#352440;border:1px solid #795a83;border-radius:13px;padding:12px;display:flex;align-items:center;gap:10px}.row img{width:60px;height:80px;object-fit:contain}.row div{flex:1}.notice{padding:12px;background:#4a3155;border:1px solid #d6a6c8;border-radius:12px;margin:9px 0;white-space:pre-line}.bar{display:flex;gap:8px;margin:10px 0}.bar button{flex:1}p{line-height:1.45}dialog{background:#352440;color:#ffe6f2;border:1px solid #c795bb;border-radius:16px;max-width:90%}
 .figure .sprite{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.figure .cosmetics{position:absolute;inset:0;pointer-events:none}.figure img.head{left:42.6%;top:.6%;width:16%;height:7%;object-fit:contain}.figure img.hand{left:79%;top:31%;width:20%;height:17%;object-fit:contain}.tabs{grid-template-columns:repeat(4,1fr)}.tabs button{font-size:13px}.gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.gallery .card{min-height:180px}.gallery .card img{height:135px}.result{font: bold 26px Georgia;color:#ffe0a1}.duel{display:grid;grid-template-columns:1fr 1fr;gap:8px}.duel .stage{aspect-ratio:2/3}.duel .figure{left:0;width:100%;height:100%}
@@ -26,12 +26,30 @@ button{min-height:44px}input,select{min-height:44px;max-width:100%;background:#3
 .wardrobe-tools{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
 .wardrobe-tools input{flex:1;min-width:120px}
 @media(max-width:430px){.wardrobe-layout{grid-template-columns:minmax(0,1.45fr) minmax(86px,.8fr) minmax(0,.85fr);gap:4px}.wardrobe-items{grid-template-columns:1fr}.wardrobe-rail button,.wardrobe-items .card{font-size:12px}.wardrobe-rail .category-art{width:28px;height:28px}.wardrobe-items .card img{height:48px}}
-</style></head><body><main><header><div><h1>Atelier Étoile</h1><small>Lúmen</small></div><div class="wallet" id="wallet"></div></header><section id="app"></section></main><dialog id="modal" aria-labelledby="message"><p id="message"></p><button onclick="document.getElementById('modal').close()">OK</button></dialog>
-<script>const DATA=__DATA__;const ASSETS=__ASSETS__;const THUMBS=__THUMBS__;</script>
+</style></head><body><main><header><div><h1>Atelier Étoile</h1><small>Lúmen</small></div><div class="wallet" id="wallet"></div><select aria-label="Language" id="locale" onchange="setLocale(this.value)"><option value="en">English</option><option value="pt-BR">Português brasileiro</option></select></header><section id="app"></section></main><dialog id="modal" aria-labelledby="message"><p id="message"></p><button onclick="document.getElementById('modal').close()">OK</button></dialog>
+<script>const DATA=__DATA__;const ASSETS=__ASSETS__;const THUMBS=__THUMBS__;const UI_CATALOG=__UI_CATALOG__;const STORY_EN=__STORY_EN__;const ITEMS_EN=__ITEMS_EN__;</script>
 <script>__SAVE_STORE__</script>
 <script>__ENGINE__</script>
 <script>
 let loaded=AtelierSave.read(localStorage);
+const uiAliases=Object.fromEntries(Object.entries(UI_CATALOG).map(([key,v])=>[v.legacy,key]));
+const storyAliases=new Map();
+DATA.catalog.forEach(item=>{if(ITEMS_EN[item.id])storyAliases.set(item.name,ITEMS_EN[item.id])});
+DATA.missionIds.forEach((id,i)=>{
+ let src=DATA.missions[i],en=STORY_EN[id];if(!en)return;
+ storyAliases.set(src.name,en.name);storyAliases.set(src.text,en.text);
+ (src.dialogue||[]).forEach((line,n)=>{if(en.dialogue[n])storyAliases.set(line.text,en.dialogue[n])});
+ (src.choices||[]).forEach((choice,n)=>{if(en.choices?.[n]){storyAliases.set(choice.text,en.choices[n][0]);storyAliases.set(choice.response,en.choices[n][1])}});
+});
+let locale="en";
+try{let savedLocale=localStorage.getItem("atelier-ui-locale");if(["en","pt-BR"].includes(savedLocale))locale=savedLocale}catch{}
+function uiText(value){if(locale==="en"&&storyAliases.has(value))return storyAliases.get(value);let key=UI_CATALOG[value]?value:uiAliases[value];return key?(UI_CATALOG[key][locale]||UI_CATALOG[key].en):value}
+function setLocale(value){
+ if(!["en","pt-BR"].includes(value))return;
+ locale=value;
+ try{localStorage.setItem("atelier-ui-locale",value)}catch{}
+ render();
+}
 let game=new Atelier(DATA,loaded.data||null);
 let arenaMission=0,arenaSkills=[],arenaRounds=[null,null,null],arenaPhase=0,dyePreview=-1,zoomLevel=1.8,zoomX=.54,zoomY=.13;
 const zoomPointers=new Map();
@@ -39,7 +57,7 @@ let makeupId="",makeupDraft={},dressPreview="",homeSlot="wall",homePreview="port
 let wardrobeQuery="",wardrobeSort=0,wardrobeLimit=48,wardrobeScroll={},wardrobeRailTop=0,wardrobeRenderedCat=-1,wardrobeResetScroll=false,wardrobeLimits={};
 let view="world",cat=0,mission=-1,page=0,place="palace",favOnly=false,dyeId="lilac",storyPage=0;
 const app=document.getElementById("app"), catNames=DATA.slots.map(s=>s.name);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const esc=s=>String(uiText(s)).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function save(){if(!AtelierSave.write(localStorage,game.exportState()))msg("Não foi possível salvar. O progresso existente foi preservado.")}
 function msg(t){document.getElementById("message").textContent=t;document.getElementById("modal").showModal()}
 function image(file,cls="",hue=0,full=false){let src=full?ASSETS[file]:(THUMBS[file]||ASSETS[file]);return file&&src?'<img alt="" class="'+cls+'" style="filter:hue-rotate('+Math.round(hue*360)+'deg)" src="'+src+'">':""}
@@ -47,7 +65,7 @@ function lookStage(look,override=null,hues={},zoom=false){
  let eq=look.map(id=>game.catalog[id]),bg=ASSETS[eq[4]?.file]||ASSETS['palace.png'];
  function sprite(i,cls="",slot=-1){if(!i||!i.file||!ASSETS[i.file])return "";
   let cut=i.slice,clip=cut?'clip-path:inset('+Math.round(cut[0]*100)+'% 0 '+Math.round((1-cut[1])*100)+'% 0);':"";
-  let a=i.anchor||(slot>=13?DATA.slots[slot].anchor:null),position=a?'left:'+a[0]*100+'%;top:'+a[1]*100+'%;width:'+a[2]*100+'%;height:'+a[3]*100+'%;object-fit:fill;':"";
+  let a=i.anchor||(slot>=13?DATA.slots[slot].anchor:null),position=a?'left:'+a[0]*100+'%;top:'+a[1]*100+'%;width:'+a[2]*100+'%;height:'+a[3]*100+'%;object-fit:'+(i.fit==='contain'?'contain':'fill')+';':"";
   return '<img alt="" class="'+(a?"":cls)+'" style="'+position+clip+'filter:hue-rotate('+Math.round((hues[i.id]??game.hue(i.id))*360)+'deg)" src="'+ASSETS[i.file]+'">';
  }
  let m=override||game.makeupFor(look[9]),cos="";
@@ -75,7 +93,7 @@ function detailAct(currency=""){
  else if(DATA.economy.ribbon_shop[id])ok=game.specialBuy(id,"ribbons");
  detailNotice=ok?"Operação concluída.":"Recursos insuficientes.";save();render();
 }
-function btn(t,action,cls=""){return '<button class="'+cls+'" onclick="'+action+'">'+esc(t)+'</button>'}
+function btn(t,action,cls=""){return '<button class="'+cls+'" onclick="'+action+'">'+esc(uiText(t))+'</button>'}
 function go(v){view=v;page=0;if(v==="map")mission=-1;render();if(typeof window!=="undefined")window.scrollTo(0,0)}
 function draw(){
  game.tick();
@@ -118,14 +136,14 @@ function draw(){
  }else if(view==="storyChoice"){
   h='<h2>Escolha</h2>'+DATA.missions[mission].choices.map((c,n)=>btn(c.text,"chooseStory("+n+")")).join("")+btn("Voltar","go('story')");
  }else if(view==="dress"){
-  h='<h2>Provador</h2>';
+  h='<h2>'+esc(uiText("ui.wardrobe"))+'</h2>';
   let list=wardrobeList();
-  h+='<div class="wardrobe-tools"><input id="wardrobe-search" aria-label="Buscar nesta categoria" placeholder="Buscar nesta categoria" value="'+esc(wardrobeQuery)+'" oninput="wardrobeSearch(this)">'+btn(wardrobeSort?"Nome":"Padrão","wardrobeSortToggle()")+btn(favOnly?"Todos":"Favoritos","filterFav()")+'</div>';
+  h+='<div class="wardrobe-tools"><input id="wardrobe-search" aria-label="'+esc(uiText("ui.search_category"))+'" placeholder="'+esc(uiText("ui.search_category"))+'" value="'+esc(wardrobeQuery)+'" oninput="wardrobeSearch(this)">'+btn(wardrobeSort?"Nome":"Padrão","wardrobeSortToggle()")+btn(favOnly?"★ Todos":"★ Filtrar","filterFav()")+'</div>';
   h+='<div class="wardrobe-layout">'+lookStage(dressPreview?game.outfitWith(dressPreview):game.s.equipped);
   h+='<div class="wardrobe-rail" id="wardrobe-rail" aria-label="Categorias">'+wardrobeRail()+'</div>';
-  h+='<div><small>'+esc(catNames[cat])+' · '+list.length+'</small><div class="wardrobe-items" id="wardrobe-items" aria-label="Peças">';
+  h+='<div><small>'+esc(uiText(catNames[cat]))+' · '+list.length+'</small><div class="wardrobe-items" id="wardrobe-items" aria-label="'+esc(uiText("ui.pieces"))+'">';
   h+=list.slice(0,wardrobeLimit).map(i=>'<button class="card '+((game.s.equipped[cat]===i.id||dressPreview===i.id)?"selected":"")+'" onclick="previewDress(\''+i.id+'\')">'+(image(i.file,"",game.hue(i.id))||'<span>✦</span>')+'<span>'+esc((dressPreview===i.id?"Prévia · ":game.s.equipped[cat]===i.id?"Em uso · ":"")+(game.s.favorites.includes(i.id)?"★ ":"")+i.name)+'</span></button>').join('');
-  h+=list.length===0?'<small>Nenhum resultado</small>':'';
+  h+=list.length===0?'<small>'+esc(uiText("ui.no_results"))+'</small>':'';
   h+='</div>'+(list.length>wardrobeLimit?btn("Carregar mais","wardrobeMore()"):'')+'</div></div>';
   h+='<div class="bar">'+btn("Salvar visual","saveLook()")+btn("Camadas e zoom","go(\'zoom\')")+'</div>';
   h+='<div class="bar">'+btn("Mapa","go('map')")+btn("Loja","go('shop')")+btn("Oficina","go('workshop')")+'</div>';
@@ -235,6 +253,8 @@ function draw(){
  app.innerHTML=h;game.tick();document.getElementById("wallet").textContent=game.s.coins+" M · "+game.s.energy+" E · "+game.s.gems+" D";
 }
 function render(){
+ if(typeof document.documentElement!=="undefined")document.documentElement.lang=locale;
+ let selector=document.getElementById("locale");if(selector)selector.value=locale;
  if(view==="dress"&&wardrobeRenderedCat>=0){
   let list=document.getElementById("wardrobe-items"),rail=document.getElementById("wardrobe-rail");
   if(list&&!wardrobeResetScroll)wardrobeScroll[wardrobeRenderedCat]=list.scrollTop;
@@ -325,14 +345,14 @@ function homeApply(){let ok=game.homeApply(homePreview);if(ok)homeShowPreview=fa
 function homeRemove(){game.homeRemove(homeSlot);homeShowPreview=false;save();render()}
 function wardrobeRail(){
  const groups=[["Roupas",[0,6,7,8,11,2]],["Cabelo e rosto",[1,13,9,16,14,10]],["Acessórios",[15,3,17,12,18,19,5,20,4]]];
- return groups.map(([name,slots])=>'<div class="category-heading">'+esc(name)+'</div>'+slots.map(i=>
-  '<button aria-pressed="'+(i===cat)+'" class="'+(i===cat?'selected':'')+'" onclick="category('+i+')"><span aria-hidden="true" class="category-art" style="background-image:url('+ASSETS.wardrobe_icons+');background-position:'+(i%5)*25+'% '+Math.floor(i/5)*25+'%"></span><span>'+esc(catNames[i])+'</span></button>').join('')).join('');
+ return groups.map(([name,slots])=>'<div class="category-heading">'+esc(uiText(name))+'</div>'+slots.map(i=>
+  '<button aria-pressed="'+(i===cat)+'" class="'+(i===cat?'selected':'')+'" onclick="category('+i+')"><span aria-hidden="true" class="category-art" style="background-image:url('+ASSETS.wardrobe_icons+');background-position:'+(i%5)*25+'% '+Math.floor(i/5)*25+'%"></span><span>'+esc(uiText(catNames[i]))+'</span></button>').join('')).join('');
 }
 function wardrobeNormalize(s){return String(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim()}
 function wardrobeList(){
  let q=wardrobeNormalize(wardrobeQuery),owned=new Set(game.s.owned),favorites=new Set(game.s.favorites);
- let list=DATA.catalog.filter(i=>i.cat===cat&&owned.has(i.id)&&(!favOnly||favorites.has(i.id))&&(!q||wardrobeNormalize(i.name+" "+(i.tags||[]).join(" ")).includes(q)));
- return wardrobeSort?list.sort((a,b)=>a.name.localeCompare(b.name,"pt-BR")):list;
+ let list=DATA.catalog.filter(i=>i.cat===cat&&owned.has(i.id)&&(!favOnly||favorites.has(i.id))&&(!q||wardrobeNormalize(i.name+" "+uiText(i.name)+" "+uiText(DATA.slots[i.cat].name)+" "+(i.tags||[]).map(t=>t+" "+uiText(t)).join(" ")).includes(q)));
+ return wardrobeSort?list.sort((a,b)=>uiText(a.name).localeCompare(uiText(b.name),locale)):list;
 }
 function wardrobeSearch(input){
  let pos=input.selectionStart;wardrobeQuery=input.value;wardrobeLimit=48;wardrobeLimits[cat]=48;wardrobeScroll[cat]=0;wardrobeResetScroll=true;

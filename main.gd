@@ -9,6 +9,7 @@ var online_loadout = OnlineLoadout.new()
 const SpriteShader = preload("res://style_sprite.gdshader")
 const ROOT = "res://art/layers/"
 var state = State.new()
+var localizer = preload("res://localization/localizer.gd").new()
 var play_store = preload("res://play_store.gd").new()
 var page: Control
 var dialog: AcceptDialog
@@ -85,6 +86,7 @@ var matte: ShaderMaterial
 var style_cache: Dictionary = {}
 
 func _ready():
+ localizer.load_settings()
  get_tree().quit_on_go_back = false
  state.restore()
  add_child(play_store)
@@ -190,7 +192,7 @@ func put(n: Control, pos: Vector2, extent: Vector2, parent: Node = null):
 
 func label_at(t: String, pos: Vector2, extent: Vector2, fs: int, color: Color = Color("#ffe3ed"), parent: Node = null) -> Label:
  var l = Label.new()
- l.text = t
+ l.text = localizer.text(t)
  l.add_theme_font_size_override("font_size",fs)
  l.add_theme_color_override("font_color",color)
  l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -199,8 +201,8 @@ func label_at(t: String, pos: Vector2, extent: Vector2, fs: int, color: Color = 
 
 func button(t: String, pos: Vector2, extent: Vector2, callback: Callable, parent: Node = null) -> Button:
  var b = Button.new()
- b.text = t
- b.accessibility_name = t
+ b.text = localizer.text(t)
+ b.accessibility_name = b.text
  b.add_theme_font_size_override("font_size",20)
  b.add_theme_stylebox_override("normal",style(Color("#423052"),Color("#a27e9f")))
  b.add_theme_stylebox_override("hover",style(Color("#67466d"),Color("#f5d5e7")))
@@ -254,9 +256,9 @@ func begin_view(name: String, title: String, subtitle: String):
  move_child(dialog,get_child_count()-1)
 
 func notify(message: String, title: String = "Atelier Étoile"):
- dialog.title = title
+ dialog.title = localizer.text(title)
  dialog.get_ok_button().text = "OK"
- dialog.dialog_text = message
+ dialog.dialog_text = localizer.text(message)
  dialog.popup_centered(Vector2i(570,380))
 
 func persist():
@@ -280,6 +282,10 @@ func map_view():
  button("Loja",Vector2(20,1072),Vector2(218,70),shop_view)
  button("Conjuntos",Vector2(250,1072),Vector2(218,70),sets_view)
  button("Economia",Vector2(480,1072),Vector2(218,70),economy_view)
+ button("Language · English" if localizer.locale == "en" else "Idioma · Português brasileiro",Vector2(20,1154),Vector2(340,60),func():
+  var next = "pt-BR" if localizer.locale == "en" else "en"
+  localizer.set_locale(next)
+  map_view())
 
 func region_background(place_name: String) -> String:
  var region = state.region(place_name)
@@ -304,7 +310,7 @@ func region_view(place_name: String):
   var index = i
   var title = ("✓ " if state.cleared.has(i) else "")+State.MISSIONS[i].name
   var b = Button.new()
-  b.text = title
+  b.text = localizer.text(title)
   b.custom_minimum_size = Vector2(630,64)
   b.disabled = not unlocked or not state.available_mission(i)
   list.add_child(b)
@@ -476,6 +482,11 @@ func wardrobe_is_online() -> bool:
 func wardrobe_base() -> Array:
  return online_loadout.look if wardrobe_is_online() and not online_loadout.look.is_empty() else state.equipped
 
+func wardrobe_outfit(id: String, base: Array) -> Array:
+ if wardrobe_is_online():
+  return state.outfit_with(id,base,online_loadout.separate_memory,online_loadout.owned)
+ return state.outfit_with(id,base)
+
 func wardrobe_wear(id: String) -> bool:
  if wardrobe_is_online(): return online_loadout.equip(id,state)
  var ok = state.equip(id)
@@ -490,7 +501,8 @@ func save_online_look():
  online_look_busy = true
  var account = online_loadout.account
  var submitted = online_loadout.look.duplicate()
- var result = await play_store.request_api("/api/campaign/look",{"look":submitted,"revision":online_loadout.revision})
+ var submitted_memory = online_loadout.separate_memory.duplicate()
+ var result = await play_store.request_api("/api/campaign/look",{"look":submitted,"revision":online_loadout.revision,"separateMemory":submitted_memory})
  online_look_busy = false
  if screen == "wardrobe" and account == online_loadout.account:
   if result.get("conflict",false):
@@ -498,7 +510,7 @@ func save_online_look():
   elif result.is_empty(): notify("Não foi possível salvar o visual online.")
   else:
    online_loadout.revision = int(result.revision)
-   online_loadout.dirty = submitted != online_loadout.look
+   online_loadout.dirty = submitted != online_loadout.look or submitted_memory != online_loadout.separate_memory
    if online_loadout.dirty: notify("Versão anterior salva. Salve novamente para enviar as alterações.")
    else: notify("Visual salvo na conta.")
 
@@ -509,7 +521,7 @@ func online_look_conflict(account: String):
  if not remote is Array or not online_loadout.valid(remote):
   notify("Não foi possível consultar o visual da conta. Tente novamente.")
   return
- online_conflict_data = {"look":remote,"revision":int(data.get("loadoutRevision",0)),"account":account}
+ online_conflict_data = {"look":remote,"memory":data.get("separateMemory"),"revision":int(data.get("loadoutRevision",0)),"account":account}
  begin_view("online_look_conflict","CONFLITO DE VISUAL","Escolha qual versão preservar")
  label_at("Sua prévia",Vector2(30,115),Vector2(320,50),22)
  label_at("Conta",Vector2(370,115),Vector2(320,50),22)
@@ -524,6 +536,7 @@ func online_look_conflict(account: String):
  button("Usar visual da conta",Vector2(30,945),Vector2(660,65),func():
   if online_conflict_data.account != online_loadout.account: return
   online_loadout.look = online_conflict_data.look.duplicate()
+  online_loadout.apply_memory(online_conflict_data.memory)
   online_loadout.revision = online_conflict_data.revision
   online_loadout.dirty = false
   wardrobe_view())
@@ -534,6 +547,13 @@ func wardrobe_normalize(value: String) -> String:
  for pair in [["áàâãä","a"],["éèêë","e"],["íìîï","i"],["óòôõö","o"],["úùûü","u"],["ç","c"]]:
   for letter in pair[0]: text = text.replace(letter,pair[1])
  return text
+
+func wardrobe_tag_text(entry: Dictionary) -> String:
+ var tags = PackedStringArray()
+ for tag in entry.get("tags",[]):
+  tags.append(str(tag))
+  tags.append(localizer.text(str(tag)))
+ return " ".join(tags)
 
 func wardrobe_filtered_items() -> Array:
  var online = wardrobe_is_online()
@@ -546,7 +566,7 @@ func wardrobe_filtered_items() -> Array:
  for entry in State.CATALOG:
   if entry.cat != category or not owned.has(entry.id): continue
   if favorites_only and not online and not favorites.has(entry.id): continue
-  if query != "" and not wardrobe_normalize(str(entry.name)+" "+str(entry.get("tags",[]))).contains(query): continue
+  if query != "" and not wardrobe_normalize(localizer.text(str(entry.name))+" "+str(entry.name)+" "+localizer.text(State.CATEGORIES[category])+" "+wardrobe_tag_text(entry)).contains(query): continue
   result.append(entry)
  if wardrobe_sort == 1:
   result.sort_custom(func(a,b): return str(a.name).naturalnocasecmp_to(str(b.name)) < 0)
@@ -571,7 +591,7 @@ func wardrobe_fill():
  wardrobe_append(maxi(WARDROBE_BATCH,int(wardrobe_limits.get(category,0))))
  if wardrobe_results.is_empty():
   var empty = Label.new()
-  empty.text = "Nenhum resultado"
+  empty.text = localizer.text("ui.no_results")
   empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
   wardrobe_grid.add_child(empty)
 
@@ -587,7 +607,7 @@ func wardrobe_append(amount: int):
    wardrobe_preview = id
    wardrobe_view(),wardrobe_grid)
   card.custom_minimum_size = Vector2(92,132)
-  card.accessibility_name = str(entry.name)
+  card.accessibility_name = localizer.text(str(entry.name))
   if wardrobe_preview == id: card.add_theme_stylebox_override("normal",style(Color("#75506f"),Color("#ffe1a0")))
   elif base[category] == id: card.add_theme_stylebox_override("normal",style(Color("#493452"),Color("#c8a6cf")))
   if entry.file != "":
@@ -658,11 +678,11 @@ func wardrobe_view():
  var preview = wardrobe_preview if not wardrobe_preview.is_empty() and state.item(wardrobe_preview).get("cat",-1) == category else ""
  var online = wardrobe_is_online()
  var base = wardrobe_base()
- var look = state.outfit_with(preview,base) if preview != "" else base
+ var look = wardrobe_outfit(preview,base) if preview != "" else base
  var makeup = state.makeup_custom.get(str(look[9]),{}) if online else {}
  look_stage(Vector2(20,145),Vector2(320,650),look,null,competition_hues(online_campaign_data.get("activeDyes",{})) if online else {},makeup,online)
  var search = LineEdit.new()
- search.placeholder_text = "Buscar nesta categoria"
+ search.placeholder_text = localizer.text("ui.search_category")
  search.text = wardrobe_query
  put(search,Vector2(20,92),Vector2(320,45))
  search.text_changed.connect(wardrobe_search_changed)
@@ -683,7 +703,7 @@ func wardrobe_view():
   categories.add_child(rail)
   for group in WARDROBE_GROUPS:
    var heading = Label.new()
-   heading.text = str(group[0]).to_upper()
+   heading.text = localizer.text(str(group[0])).to_upper()
    heading.add_theme_font_size_override("font_size",12)
    heading.add_theme_color_override("font_color",Color("#587451"))
    heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -692,7 +712,7 @@ func wardrobe_view():
    for c in group[1]:
     var tab = button("",Vector2.ZERO,Vector2(132,48),func(): wardrobe_change_category(c),rail)
     tab.custom_minimum_size = Vector2(132,48)
-    tab.accessibility_name = State.CATEGORIES[c]
+    tab.accessibility_name = localizer.text(State.CATEGORIES[c])
     var flat = StyleBoxEmpty.new()
     for state_name in ["normal","hover","pressed","disabled"]:
      tab.add_theme_stylebox_override(state_name,flat)
@@ -741,7 +761,7 @@ func wardrobe_view():
  items_scroll.set_deferred("scroll_vertical",int(wardrobe_offsets.get(category,0)))
  button("Ampliar",Vector2(20,805),Vector2(155,48),zoom_open)
  button("Camadas",Vector2(185,805),Vector2(155,48),layers_open)
- label_at("Peças · "+State.CATEGORIES[category]+" · %d" % wardrobe_results.size(),Vector2(20,858),Vector2(660,45),18,Color("#ffe1a0"))
+ label_at(localizer.text("ui.pieces")+" · "+localizer.text(State.CATEGORIES[category])+" · %d" % wardrobe_results.size(),Vector2(20,858),Vector2(660,45),18,Color("#ffe1a0"))
  if not online and preview != "":
   button("★ Favoritar prévia" if not state.favorites.has(preview) else "★ Remover favorito",Vector2(28,920),Vector2(325,55),func():
    state.toggle_favorite(preview)
@@ -784,7 +804,7 @@ func wardrobe_view():
 
 func layers_open():
  begin_view("layers","CAMADAS","Oculte peças temporariamente para inspecionar a composição")
- var look = state.outfit_with(wardrobe_preview,wardrobe_base()) if wardrobe_preview != "" else wardrobe_base()
+ var look = wardrobe_outfit(wardrobe_preview,wardrobe_base()) if wardrobe_preview != "" else wardrobe_base()
  layers_stage = look_stage(Vector2(20,90),Vector2(680,510),look,null,competition_hues(online_campaign_data.get("activeDyes",{})) if wardrobe_is_online() else {},state.makeup_custom.get(str(look[9]),{}) if wardrobe_is_online() else {},wardrobe_is_online())
  for slot in hidden_layers:
   if hidden_layers[slot]: layers_stage.set_slot_visible(int(slot),false)
@@ -793,12 +813,12 @@ func layers_open():
  var list = VBoxContainer.new()
  list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
  scroll.add_child(list)
- for slot in [0,1,2,3,5,6,7,8,10,11,12]:
+ for slot in range(State.STYLE_SLOTS.size()):
   var entry = state.item(look[slot])
   if entry.get("file","") == "": continue
   var index = int(slot)
   var check = CheckButton.new()
-  check.text = State.CATEGORIES[index]+" · "+str(entry.name)
+  check.text = localizer.text(State.CATEGORIES[index])+" · "+str(entry.name)
   check.button_pressed = not hidden_layers.get(index,false)
   check.toggled.connect(func(enabled: bool):
    hidden_layers[index] = not enabled
@@ -813,7 +833,7 @@ func zoom_open():
  zoom_touches.clear()
  begin_view("zoom","DETALHE","Arraste para explorar o visual")
  var preview = wardrobe_preview if wardrobe_preview != "" else ""
- var look = state.outfit_with(preview,wardrobe_base()) if preview != "" else wardrobe_base()
+ var look = wardrobe_outfit(preview,wardrobe_base()) if preview != "" else wardrobe_base()
  zoom_stage = look_stage(Vector2(20,100),Vector2(680,850),look,null,competition_hues(online_campaign_data.get("activeDyes",{})) if wardrobe_is_online() else {},state.makeup_custom.get(str(look[9]),{}) if wardrobe_is_online() else {},wardrobe_is_online())
  zoom_stage.set_zoom_focus(zoom_level,zoom_focus)
  zoom_stage.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -868,7 +888,7 @@ func compare_view():
  label_at("Atual",Vector2(30,110),Vector2(320,50),22)
  label_at("Prévia",Vector2(370,110),Vector2(320,50),22)
  var base = wardrobe_base()
- var preview = state.outfit_with(wardrobe_preview,base)
+ var preview = wardrobe_outfit(wardrobe_preview,base)
  var hues = competition_hues(online_campaign_data.get("activeDyes",{})) if wardrobe_is_online() else {}
  look_stage(Vector2(20,165),Vector2(330,680),base,null,hues,state.makeup_custom.get(str(base[9]),{}) if wardrobe_is_online() else {},wardrobe_is_online())
  look_stage(Vector2(370,165),Vector2(330,680),preview,null,hues,state.makeup_custom.get(str(preview[9]),{}) if wardrobe_is_online() else {},wardrobe_is_online())
@@ -1380,7 +1400,7 @@ func sync_online():
  if screen == "online": online_view()
 
 func set_online_inventory(data: Dictionary) -> bool:
- return online_loadout.update(str(play_store.wallet.get("accountId","")),data.get("owned",[]),state.equipped,data.get("loadout"),int(data.get("loadoutRevision",0)))
+ return online_loadout.update(str(play_store.wallet.get("accountId","")),data.get("owned",[]),state.equipped,data.get("loadout"),int(data.get("loadoutRevision",0)),data.get("separateMemory"))
 
 
 func connect_online():

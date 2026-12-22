@@ -17,7 +17,9 @@ jobs:
         with:
           node-version: '24'
       - name: Test purchase ledger
-        run: node --test server/*.test.mjs
+        run: |
+          node --test server/*.test.mjs
+          python3 tools/check_localization.py
       - name: Install Android SDK
         run: |
           set -euo pipefail

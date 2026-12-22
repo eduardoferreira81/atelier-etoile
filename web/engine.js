@@ -18,6 +18,9 @@ class Atelier {
    if(this.s.equipped.length===6)this.s.equipped.push(...defaults);
   }
   this.s.equipped=expand(this.s.equipped);
+  this.s.separateMemory={top:"top_rose",bottom:"bottom_rose",...(this.s.separateMemory||{})};
+  for(const [key,slot] of [["top",6],["bottom",7]])this.s.separateMemory[key]=this.rememberedPiece(key,slot);
+  this.rememberSeparates();
   this.s.looks=this.s.looks.map(expand);
   this.s.extraClearedIds=Array.isArray(this.s.extraClearedIds)?this.s.extraClearedIds:[];
   if(saved){
@@ -57,7 +60,7 @@ class Atelier {
  }
  saveLook(){if(this.s.looks.length>=10)return false;this.s.looks.push([...this.s.equipped]);return true}
  validLook(a){return Array.isArray(a)&&a.length===this.data.slots.length&&a.every((id,c)=>this.s.owned.includes(id)&&this.catalog[id]?.cat===c)}
- loadLook(i){let a=this.s.looks[i];if(!this.validLook(a))return false;this.s.equipped=[...a];return true}
+ loadLook(i){let a=this.s.looks[i];if(!this.validLook(a))return false;this.rememberSeparates();this.s.equipped=[...a];this.rememberSeparates();return true}
  deleteLook(i){if(!Number.isInteger(i)||i<0||i>=this.s.looks.length)return false;this.s.looks.splice(i,1);return true}
  dye(id,n){let s=this.s,i=this.catalog[id],a=s.dyes[id]||[];
   if(!i||!s.owned.includes(id)||![0,1,2,6,7,8].includes(i.cat)||!i.file||!Number.isInteger(n)||n<0||n>=6||a.includes(n)||s.coins<15)return false;
@@ -83,19 +86,32 @@ class Atelier {
   if(!r || s.owned.includes(id) || s.coins<r.coins || s.fabric<r.fabric || s.flowers<r.flowers)return false;
   s.coins-=r.coins;s.fabric-=r.fabric;s.flowers-=r.flowers;s.owned.push(id);return true;
  }
+ rememberedPiece(key,slot){
+  let id=this.s.separateMemory?.[key],fallback=slot===6?"top_rose":"bottom_rose";
+  if(this.s.owned.includes(id)&&this.catalog[id]?.cat===slot&&id!==this.data.slots[slot].empty)return id;
+  return this.s.owned.includes(fallback)?fallback:this.data.slots[slot].empty;
+ }
+ rememberSeparates(){
+  let a=this.s.equipped;
+  if(a[0]!=="separates")return;
+  for(const [key,slot] of [["top",6],["bottom",7]]){
+   let id=a[slot];
+   if(this.s.owned.includes(id)&&this.catalog[id]?.cat===slot&&id!==this.data.slots[slot].empty)this.s.separateMemory[key]=id;
+  }
+ }
  outfitWith(id,original=this.s.equipped){
   let next=[...original],i=this.catalog[id];if(!i||next.length!==this.data.slots.length)return next;
   let c=i.cat;
   if(c===0&&id!=="separates"){next[6]="none_top";next[7]="none_bottom"}
   else if([6,7].includes(c)&&!["none_top","none_bottom"].includes(id)){
-   if(next[0]!=="separates"){next[0]="separates";next[6]="top_rose";next[7]="bottom_rose"}
-  }else if(c===0&&id==="separates"&&next[0]!=="separates"){next[6]="top_rose";next[7]="bottom_rose"}
+   if(next[0]!=="separates"){next[0]="separates";next[6]=this.rememberedPiece("top",6);next[7]=this.rememberedPiece("bottom",7)}
+  }else if(c===0&&id==="separates"&&next[0]!=="separates"){next[6]=this.rememberedPiece("top",6);next[7]=this.rememberedPiece("bottom",7)}
   else if(["none_top","none_bottom"].includes(id)&&next[0]==="separates"){next[0]="rose";next[6]="none_top";next[7]="none_bottom"}
   next[c]=id;return next;
  }
  equip(id){
   if(!this.catalog[id]||!this.s.owned.includes(id))return false;
-  this.s.equipped=this.outfitWith(id);return true;
+  this.rememberSeparates();this.s.equipped=this.outfitWith(id);this.rememberSeparates();return true;
  }
  scoreStyle(look,rules){
   let total=0,points=0;

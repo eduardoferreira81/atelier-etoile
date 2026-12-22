@@ -75,8 +75,9 @@ def render(look, size=(360, 520)):
         if anchor:
             x, y, aw, ah = anchor
             box = (max(1, round(fw*aw)), max(1, round(fh*ah)))
-            if c in (3, 5, 10, 12):
-                image.thumbnail(box, RESAMPLE)
+            if c in (3, 5, 10, 12) or item.get("fit") == "contain":
+                scale = min(box[0]/image.width, box[1]/image.height)
+                image = image.resize((max(1, round(image.width*scale)), max(1, round(image.height*scale))), RESAMPLE)
                 pos = (origin[0]+round(fw*x)+(box[0]-image.width)//2,
                        origin[1]+round(fh*y)+(box[1]-image.height)//2)
             else:

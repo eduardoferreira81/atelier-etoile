@@ -63,7 +63,7 @@ const server=createServer(async(req,res)=>{
   let body='';for await(const chunk of req){body+=chunk;if(Buffer.byteLength(body)>(req.url==='/api/cloud-save'?MAX_SNAPSHOT_BYTES*2:8192))return send(413,{error:'Too large'})}
   const j=JSON.parse(body);
   let result;
-  if(req.url==='/api/campaign/look'){result=campaign.saveLook(id,j.look,j.revision);if(result.conflict)return send(409,result);}
+  if(req.url==='/api/campaign/look'){result=campaign.saveLook(id,j.look,j.revision,Date.now(),j.separateMemory??null);if(result.conflict)return send(409,result);}
   else if(req.url==='/api/campaign/dye')result=campaign.dye(id,j.item,j.color);
   else if(req.url==='/api/association')result=association.change(id,j.action,j.value);
   else if(req.url==='/api/cloud-save'||req.url==='/api/cloud-save/recover'){result=req.url.endsWith('/recover')?cloud.recover(id,j.revision):cloud.write(id,j.revision,j.snapshot);if(result.conflict)return send(409,result);}

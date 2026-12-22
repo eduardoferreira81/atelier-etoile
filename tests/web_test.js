@@ -5,6 +5,11 @@ const elements={app:{innerHTML:''},wallet:{textContent:''},message:{textContent:
 const mem={};const context=vm.createContext({document:{getElementById:k=>elements[k]},localStorage:{getItem:k=>mem[k],setItem:(k,v)=>mem[k]=v},setInterval:()=>0,console,Date,structuredClone});
 for(let s of scripts)vm.runInContext(s,context);
 function run(s){return vm.runInContext(s,context)}
+assert(run("locale==='en' && uiText('Provador')==='Wardrobe' && uiText('Aurora de Rosas')==='Rose Dawn'"));
+assert(run("uiText(DATA.missions[0].name)==='The Invitation'"));
+run("setLocale('pt-BR')");
+assert(run("uiText('Provador')==='Provador' && uiText(DATA.missions[0].name)===DATA.missions[0].name"));
+run("setLocale('en')");
 for(let s of ["visit('palace')","selectMission(0)","go('dress')","category(5)","go('shop')","go('workshop')","go('inventory')","go('sets')","go('looks')","go('dye')","go('map')","visit('garden')"]){
  run(s);assert(elements.app.innerHTML.length>0);assert(!elements.app.innerHTML.includes('undefined'));
 }
@@ -59,7 +64,7 @@ console.log("Visual zoom rendering passed");
 run("arenaPreview(0); toggleSkill('focus'); arena(0,arenaSkills)");
 assert(run("view==='result' && lastWebResult.duel.activations.length===1"));
 assert(run("lastWebResult.duel.points===Math.min(100,lastWebResult.duel.base+lastWebResult.duel.bonus)"));
-assert(elements.app.innerHTML.includes("Oponente") && elements.app.innerHTML.includes("Foco"));
+assert(elements.app.innerHTML.includes("Opponent") && elements.app.innerHTML.includes("Foco"));
 console.log('Arena result breakdown passed');
 
 run("game.s.owned=[...new Set([...game.s.owned,...DATA.catalog.filter(i=>i.cat===0).map(i=>i.id)])]; go('dress'); category(0)");
@@ -79,6 +84,16 @@ assert(run(`(()=>{
  let g=new Atelier(DATA,old);return g.s.equipped.length===21&&g.validLook(g.s.looks[0])&&g.s.coins===321;
 })()`));
 console.log('Wardrobe navigation, independent slots and migration passed');
+assert(run(`(()=>{
+ let g=new Atelier(DATA);
+ g.s.owned.push("top_sapphire","bottom_sapphire");
+ if(!g.equip("top_sapphire")||!g.equip("bottom_sapphire")||!g.equip("rose"))return false;
+ let preview=g.outfitWith("separates");
+ if(preview[6]!=="top_sapphire"||preview[7]!=="bottom_sapphire"||g.s.equipped[0]!=="rose")return false;
+ let restored=new Atelier(DATA,g.exportState());
+ return restored.equip("separates")&&restored.s.equipped[6]==="top_sapphire"&&restored.s.equipped[7]==="bottom_sapphire";
+})()`));
+console.log('Separate outfit memory and restoration passed');
 
 run("arenaPreview(0); toggleSkill('focus'); arenaStep(1); toggleSkill('spark'); arenaStep(1); toggleSkill('bloom')");
 assert(run("arenaSkills.length===2 && arenaRounds[2]===null && arenaPhase===2"));

@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/android-debug.yml', 'project.godot', '*.gd', '*.gdshader', 'content/**', 'tools/**', 'export_presets.cfg', 'addons/**', 'server/**', 'web/**', 'tests/**', 'art/**']
+    paths: ['.github/workflows/android-debug.yml', 'project.godot', '*.gd', '*.gdshader', 'content/**', 'tools/**', 'export_presets.cfg', 'addons/**', 'server/**', 'web/**', 'tests/**', 'art/**', 'localization/**']
 permissions:
   contents: read
 jobs:
@@ -54,6 +54,7 @@ jobs:
           GODOT="$GODOT" bash tools/test_godot.sh
           node tests/save_store_test.js
           python3 tools/build_content.py --check
+          python3 tools/check_localization.py
           "$GODOT" --headless --install-android-build-template --export-debug Android "$PWD/build/Atelier-Etoile-debug.apk"
           test -s build/Atelier-Etoile-debug.apk
       - uses: actions/upload-artifact@v4

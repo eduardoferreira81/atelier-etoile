@@ -47,7 +47,8 @@ func tex(path: String, pos: Vector2, extent: Vector2, parent: Control, cover := 
 func sprite(entry: Dictionary, pos: Vector2, extent: Vector2, state):
  if entry.is_empty() or entry.file == "": return
  var t = tex(ROOT+entry.file,pos,extent,figure)
- if entry.cat in [3,5,10,12]: t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+ if entry.cat in [3,5,10,12] or entry.get("fit","") == "contain":
+  t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
  var mat = ShaderMaterial.new()
  mat.shader = SpriteShader
  mat.set_shader_parameter("hue_shift",float(hue_override.get(entry.id,float(entry.get("hue",0)) if use_catalog_makeup else state.item_hue(entry.id))))
