@@ -75,7 +75,7 @@ export class Store {
  obfuscated(id){return createHmac('sha256',this.secret).update(id).digest('hex')}
  wallet(id){
   const a=this.db.prepare('SELECT balance FROM accounts WHERE id=?').get(id);if(!a)throw Error('Unknown account');
-  return {revision:this.db.prepare('SELECT revision FROM wallet_versions WHERE account=?').get(id)?.revision||0,balance:a.balance,debt:this.db.prepare('SELECT amount FROM account_debt WHERE account=?').get(id)?.amount||0,accountId:this.obfuscated(id),items:this.db.prepare('SELECT item FROM inventory WHERE account=?').all(id).map(x=>x.item)};
+  return {storePrices:items,revision:this.db.prepare('SELECT revision FROM wallet_versions WHERE account=?').get(id)?.revision||0,balance:a.balance,debt:this.db.prepare('SELECT amount FROM account_debt WHERE account=?').get(id)?.amount||0,accountId:this.obfuscated(id),items:this.db.prepare('SELECT item FROM inventory WHERE account=?').all(id).map(x=>x.item)};
  }
  transaction(fn){this.db.exec('BEGIN IMMEDIATE');try{let r=fn();this.db.exec('COMMIT');return r}catch(e){this.db.exec('ROLLBACK');throw e}}
  async verify(id,sku,token){

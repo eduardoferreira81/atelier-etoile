@@ -1,7 +1,7 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const html=fs.readFileSync(process.argv[2] || 'Atelier-Etoile-Jogar.html','utf8');
 const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
-const elements={app:{innerHTML:''},wallet:{textContent:''},message:{textContent:''},modal:{showModal(){},close(){}}};
+const elements={app:{innerHTML:''},wallet:{textContent:''},message:{textContent:''},modal:{showModal(){},close(){}},'spend-modal':{showModal(){},close(){}},'spend-message':{},'spend-cancel':{},'spend-accept':{}};
 const mem={};const context=vm.createContext({document:{getElementById:k=>elements[k]},localStorage:{getItem:k=>mem[k],setItem:(k,v)=>mem[k]=v},setInterval:()=>0,console,Date,structuredClone});
 for(let s of scripts)vm.runInContext(s,context);
 function run(s){return vm.runInContext(s,context)}
@@ -16,6 +16,12 @@ run("setLocale('pt-BR')");
 assert(run("uiText('Provador')==='Provador' && uiText(DATA.missions[0].name)===DATA.missions[0].name"));
 assert(run("uiText('100 M · 30 E · 0 D')==='100 M · 30 E · 0 D'"));
 run("setLocale('en')");
+run("game.s.coins=500;preview('skirt_rose','shop');detailAct()");
+assert(run("!game.s.owned.includes('skirt_rose') && game.s.coins===500"));
+run("cancelSpend()");
+assert(run("!game.s.owned.includes('skirt_rose') && game.s.coins===500"));
+run("detailAct();acceptSpend()");
+assert(run("game.s.owned.includes('skirt_rose') && game.s.coins===435"));
 for(let s of ["visit('palace')","selectMission(0)","go('dress')","category(5)","go('shop')","go('workshop')","go('inventory')","go('sets')","go('looks')","go('dye')","go('map')","visit('garden')"]){
  run(s);assert(elements.app.innerHTML.length>0);assert(!elements.app.innerHTML.includes('undefined'));
 }

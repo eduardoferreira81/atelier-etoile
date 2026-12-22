@@ -27,7 +27,7 @@ button{min-height:44px}input,select{min-height:44px;max-width:100%;background:#3
 .wardrobe-tools{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
 .wardrobe-tools input{flex:1;min-width:120px}
 @media(max-width:430px){.wardrobe-layout{grid-template-columns:minmax(0,1.45fr) minmax(86px,.8fr) minmax(0,.85fr);gap:4px}.wardrobe-items{grid-template-columns:1fr}.wardrobe-rail button,.wardrobe-items .card{font-size:12px}.wardrobe-rail .category-art{width:28px;height:28px}.wardrobe-items .card img{height:48px}}
-</style></head><body><main><header><div><h1>Atelier Étoile</h1><small>Lúmen</small></div><div class="wallet" id="wallet"></div><select aria-label="Language" id="locale" onchange="setLocale(this.value)"><option value="en">English</option><option value="pt-BR">Português brasileiro</option></select></header><section id="app"></section></main><dialog id="modal" aria-labelledby="message"><p id="message"></p><button onclick="document.getElementById('modal').close()">OK</button></dialog>
+</style></head><body><main><header><div><h1>Atelier Étoile</h1><small>Lúmen</small></div><div class="wallet" id="wallet"></div><select aria-label="Language" id="locale" onchange="setLocale(this.value)"><option value="en">English</option><option value="pt-BR">Português brasileiro</option></select></header><section id="app"></section></main><dialog id="modal" aria-labelledby="message"><p id="message"></p><button onclick="document.getElementById('modal').close()">OK</button></dialog><dialog id="spend-modal" aria-labelledby="spend-message" oncancel="cancelSpend()"><p id="spend-message"></p><button id="spend-cancel" onclick="cancelSpend()">Cancel</button><button id="spend-accept" onclick="acceptSpend()">Confirm</button></dialog>
 <script>const DATA=__DATA__;const ASSETS=__ASSETS__;const THUMBS=__THUMBS__;const UI_CATALOG=__UI_CATALOG__;const STORY_EN=__STORY_EN__;const ITEMS_EN=__ITEMS_EN__;const UI_FORMATS=__UI_FORMATS__;const WORLD_EN=__WORLD_EN__;</script>
 <script>__SAVE_STORE__</script>
 <script>__ENGINE__</script>
@@ -102,8 +102,29 @@ function lookStage(look,override=null,hues={},zoom=false){
 function preview(id,origin){detailId=id;detailOrigin=origin;detailNotice="";view="detail";render()}
 let detailId="",detailOrigin="shop",detailNotice="";
 function detailCost(i){if(i.source==="event"&&!game.eventActive(i.eventId))return "Evento encerrado · retorna semanalmente";let r=DATA.recipes[i.id];if(r)return r.coins+" moedas · "+r.fabric+" tecidos · "+r.flowers+" flores";return i.price+" "+(i.source==="premium"?"diamantes":i.source==="event"?"pétalas":"moedas")}
-function detailAct(currency=""){
+let pendingSpend=null;
+function openSpend(name,cost,action){
+ pendingSpend=action;
+ document.getElementById("spend-cancel").textContent=uiText("Cancelar");
+ document.getElementById("spend-accept").textContent=uiText("Confirmar");
+ document.getElementById("spend-message").textContent=uiText("Confirmar aquisição")+" · "+uiText(name)+"\n"+uiText(cost);
+ document.getElementById("spend-modal").showModal();
+}
+function cancelSpend(){pendingSpend=null;document.getElementById("spend-modal").close()}
+function acceptSpend(){let action=pendingSpend;pendingSpend=null;document.getElementById("spend-modal").close();if(action)action()}
+function detailAct(currency="",confirmed=false){
  let i=game.catalog[detailId],id=i.id,ok=false;
+ if(!confirmed&&!game.s.owned.includes(id)&&currency!=="confirm"){
+  let cost=null;
+  if(currency==="ribbons"&&DATA.economy.ribbon_shop[id])cost=DATA.economy.ribbon_shop[id]+" fitas";
+  else if(DATA.recipes[id]){
+   if(DATA.economy.blueprints[id]&&!game.s.blueprints.includes(id))cost=DATA.economy.blueprints[id]+" selos";
+  }else if(i.source==="shop")cost=i.price+" moedas";
+  else if(i.source==="premium")cost=i.price+" diamantes";
+  else if(i.source==="event")cost=i.price+" pétalas";
+  else if(DATA.economy.ribbon_shop[id])cost=DATA.economy.ribbon_shop[id]+" fitas";
+  if(cost){openSpend(i.name,cost,()=>detailAct(currency,true));return}
+ }
  if(game.s.owned.includes(id)){wear(id);return}
  if(DATA.recipes[id]){
   if(DATA.economy.blueprints[id]&&!game.s.blueprints.includes(id))ok=game.unlockBlueprint(id);

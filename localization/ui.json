@@ -2468,5 +2468,15 @@
     "legacy": "Intensidade do blush",
     "pt-BR": "Intensidade do blush",
     "en": "Blush intensity"
+  },
+  "extra.494": {
+    "legacy": "Confirmar aquisição",
+    "pt-BR": "Confirmar aquisição",
+    "en": "Confirm acquisition"
+  },
+  "extra.495": {
+    "legacy": "Preço indisponível",
+    "pt-BR": "Preço indisponível",
+    "en": "Price unavailable"
   }
 }

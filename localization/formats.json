@@ -186,5 +186,25 @@
   {
     "pt": "%dº lugar · %d votos",
     "en": "Rank %d · %d votes"
+  },
+  {
+    "pt": "%d moedas",
+    "en": "%d coins"
+  },
+  {
+    "pt": "%d diamantes",
+    "en": "%d gems"
+  },
+  {
+    "pt": "%d selos",
+    "en": "%d seals"
+  },
+  {
+    "pt": "%d fitas",
+    "en": "%d ribbons"
+  },
+  {
+    "pt": "%d diamantes online",
+    "en": "%d online gems"
   }
 ]

@@ -174,6 +174,7 @@ func navigate_back():
   "account_code": online_view()
   "connect": economy_view()
   "cloud", "online", "online_campaign", "competition", "arena", "daily": economy_view()
+  "online_item": online_view()
   "online_look_conflict": wardrobe_view()
   "cloud_compare": cloud_view()
   "result":
@@ -1149,6 +1150,39 @@ func item_cost(id: String) -> String:
   return "%d pétalas" % entry.price
  return "%d moedas" % entry.price
 
+func confirm_spend(item_name: String, cost: String, action: Callable):
+ var prompt = ConfirmationDialog.new()
+ prompt.title = localizer.text("Confirmar aquisição")
+ prompt.dialog_text = localizer.text(item_name)+"\n"+localizer.text(cost)
+ prompt.get_ok_button().text = localizer.text("Confirmar")
+ prompt.get_cancel_button().text = localizer.text("Cancelar")
+ add_child(prompt)
+ prompt.confirmed.connect(func():
+  prompt.hide()
+  prompt.queue_free()
+  action.call())
+ prompt.canceled.connect(prompt.queue_free)
+ prompt.popup_centered(Vector2i(540,230))
+
+func detail_request(id: String, origin: String):
+ var entry = state.item(id)
+ if state.owned.has(id) or (State.RECIPES.has(id) and (not State.ECONOMY.blueprints.has(id) or state.blueprints.has(id))):
+  detail_action(id,origin)
+  return
+ var cost = item_cost(id)
+ if State.ECONOMY.blueprints.has(id) and not state.blueprints.has(id):
+  cost = "%d selos" % int(State.ECONOMY.blueprints[id])
+ confirm_spend(str(entry.name),cost,func(): detail_action(id,origin))
+
+func ribbon_request(id: String, origin: String):
+ if not State.ECONOMY.ribbon_shop.has(id): return
+ var cost = "%d fitas" % int(State.ECONOMY.ribbon_shop[id])
+ confirm_spend(str(state.item(id).name),cost,func():
+  var ok = state.special_buy(id,"ribbons")
+  if ok: persist()
+  item_detail(id,origin)
+  notify("Troca concluída." if ok else "Fitas insuficientes."))
+
 func item_detail(id: String, origin: String):
  detail_id = id
  detail_origin = origin
@@ -1163,15 +1197,11 @@ func item_detail(id: String, origin: String):
    label_at("Projeto · %d selos" % State.ECONOMY.blueprints[id],Vector2(30,815),Vector2(650,50),20)
  var action = "Vestir" if state.owned.has(id) else ("Criar" if State.RECIPES.has(id) else "Adquirir")
  if State.ECONOMY.blueprints.has(id) and not state.blueprints.has(id) and not state.owned.has(id): action = "Liberar projeto"
- var action_button = button(action,Vector2(30,945),Vector2(660,75),func(): detail_action(id,origin))
+ var action_button = button(action,Vector2(30,945),Vector2(660,75),func(): detail_request(id,origin))
  if entry.source == "event" and not state.owned.has(id):
   action_button.disabled = not state.event_active(str(entry.get("eventId","")),int(Time.get_unix_time_from_system()))
  if State.ECONOMY.ribbon_shop.has(id) and not state.owned.has(id):
-  button("Trocar por fitas",Vector2(30,1030),Vector2(660,65),func():
-   var ok = state.special_buy(id,"ribbons")
-   if ok: persist()
-   item_detail(id,origin)
-   notify("Troca concluída." if ok else "Fitas insuficientes."))
+  button("Trocar por fitas",Vector2(30,1030),Vector2(660,65),func(): ribbon_request(id,origin))
  button("Voltar à coleção",Vector2(30,1170),Vector2(660,66),func(): gallery_view(origin))
 
 func detail_action(id: String, origin: String):
@@ -1470,13 +1500,33 @@ func online_view():
     row(list,str(sku)+" · "+str(offer.get("formatted_price","")),"Comprar",func(): play_store.purchase(sku))
   if play_store.prices.is_empty(): row(list,"Google Play indisponível neste dispositivo ou build.")
   row(list,"Inventário da conta","Provador",online_campaign)
+  var prices = play_store.wallet.get("storePrices",{})
   for entry in State.CATALOG:
    if entry.source != "online": continue
    var id = entry.id
-   var cost = 180 if id == "store_solstice" else 240
-   if play_store.wallet.get("items",[]).has(id): row(list,entry.name+" · adquirido","",Callable(),entry.file,float(entry.hue))
-   else: row(list,entry.name+" · %d diamantes online" % cost,"Comprar",func(): await play_store.buy_item(id),entry.file,float(entry.hue))
+   var cost = int(prices.get(id,-1))
+   var status = "Adquirido" if play_store.wallet.get("items",[]).has(id) else ("%d diamantes online" % cost if cost >= 0 else "Preço indisponível")
+   row(list,localizer.text(str(entry.name))+" · "+localizer.text(status),"Prévia",func(): online_item_detail(id),entry.file,float(entry.hue))
  button("Economia",Vector2(30,1170),Vector2(660,66),economy_view)
+
+func online_item_detail(id: String):
+ var entry = state.item(id)
+ if entry.is_empty() or entry.source != "online": return
+ begin_view("online_item","LOJA ONLINE",str(entry.name))
+ look_stage(Vector2(20,90),Vector2(680,690),state.outfit_with(id),null,{}, {},true)
+ var wallet = play_store.wallet
+ var cost = int(wallet.get("storePrices",{}).get(id,-1))
+ var owned = wallet.get("items",[]).has(id)
+ label_at("Saldo online · %d diamantes" % int(wallet.get("balance",0)),Vector2(30,790),Vector2(660,55),22)
+ label_at("Adquirido" if owned else ("%d diamantes online" % cost if cost >= 0 else "Preço indisponível"),Vector2(30,850),Vector2(660,55),22,Color("#ffe1a0"))
+ if not owned and cost >= 0:
+  button("Comprar",Vector2(30,945),Vector2(660,75),func():
+   var account = str(play_store.wallet.get("accountId",""))
+   confirm_spend(str(entry.name),"%d diamantes online" % cost,func():
+    if account != str(play_store.wallet.get("accountId","")): return
+    await play_store.buy_item(id)
+    if screen == "online_item": online_item_detail(id)))
+ button("Voltar à coleção",Vector2(30,1170),Vector2(660,66),online_view)
 
 func economy_view():
  begin_view("economy","ECONOMIA","Carteira e atividades")

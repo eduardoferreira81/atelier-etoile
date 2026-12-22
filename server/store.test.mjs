@@ -75,6 +75,7 @@ test('wallet revisions track balance, inventory and refunds without replay incre
  const s=new Store(':memory:','x'.repeat(32),{verify:async()=>({purchaseState:0,quantity:1,obfuscatedExternalAccountId:s.obfuscated('alice')})});
  s.provision('alice');
  assert.equal(s.wallet('alice').revision,0);
+ assert.deepEqual(s.wallet('alice').storePrices,items);
  await s.verify('alice','gems_100','token-revision');
  const credited=s.wallet('alice');
  assert.ok(credited.revision>0);
