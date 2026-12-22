@@ -34,4 +34,17 @@ for group, source in [("regions", content["REGIONS"]), ("home", content["HOME"])
     assert {item["id"] for item in source} == set(world[group]), group
 assert set(content["EVENTS"]) == set(world["events"])
 assert {item["items"][0] for item in content["SETS"]} == set(world["sets"])
+# Check literal UI labels. Interpolated text and content names have separate checks.
+source = (root / "main.gd").read_text()
+known = {entry["legacy"].casefold() for entry in ui.values()}
+known.update(rule["pt"].casefold() for rule in formats)
+patterns = [
+    r'\b(?:button|label_at|notify)\(\s*"([^"\\]*)"\s*[,)]',
+    r'\brow\(\s*\w+\s*,\s*"([^"\\]*)"\s*[,)]',
+    r'\bbegin_view\(\s*"[^"]*"\s*,\s*"([^"\\]*)"\s*,\s*"([^"\\]*)"\s*\)',
+]
+missing = sorted({label for pattern in patterns for match in re.finditer(pattern, source)
+                  for label in match.groups()
+                  if len(label) > 2 and not label.startswith("ui.") and label.casefold() not in known})
+assert not missing, f"Untranslated literal UI labels: {missing}"
 print(f"Localization validated: {len(items)} items, {len(story)} stories, {len(ui)} UI entries")

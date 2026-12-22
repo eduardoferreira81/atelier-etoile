@@ -8,6 +8,8 @@ func run():
  assert(language.locale == "en")
  assert(language.text("Provador") == "Wardrobe")
  assert(language.text("PROVADOR") == "WARDROBE")
+ assert(language.text("Online · 123 moedas · 4 peças · 2 provas") == "Online · 123 coins · 4 items · 2 challenges")
+ assert(language.text("Tentativas pendentes · 2") == "Pending attempts · 2")
  assert(language.text("Nota S · 100/100") == "Grade S · 100/100")
  assert(language.text("100/100 pontos. +35 moedas, +1 tecido, +0 flores. Jardim desbloqueado.") == "100/100 points. +35 coins, +1 fabric, +0 flowers. Garden unlocked.")
  assert(language.text("Sua posição · 2º · 35 pontos") == "Your rank · 2 · 35 points")

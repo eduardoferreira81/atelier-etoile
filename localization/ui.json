@@ -2563,5 +2563,40 @@
     "legacy": "Tentativas pendentes · %d",
     "pt-BR": "Tentativas pendentes · %d",
     "en": "Pending attempts · %d"
+  },
+  "extra.513": {
+    "legacy": "Comprar",
+    "pt-BR": "Comprar",
+    "en": "Buy"
+  },
+  "extra.514": {
+    "legacy": "Atualizar",
+    "pt-BR": "Atualizar",
+    "en": "Refresh"
+  },
+  "extra.515": {
+    "legacy": "Loja online · Google Play",
+    "pt-BR": "Loja online · Google Play",
+    "en": "Online store · Google Play"
+  },
+  "extra.516": {
+    "legacy": "Tinturaria online · moedas verificadas",
+    "pt-BR": "Tinturaria online · moedas verificadas",
+    "en": "Online dye studio · verified coins"
+  },
+  "extra.517": {
+    "legacy": "Carteira e atividades",
+    "pt-BR": "Carteira e atividades",
+    "en": "Wallet and activities"
+  },
+  "extra.518": {
+    "legacy": "COLETA",
+    "pt-BR": "COLETA",
+    "en": "GATHERING"
+  },
+  "extra.519": {
+    "legacy": "Rodadas encerradas",
+    "pt-BR": "Rodadas encerradas",
+    "en": "Rounds ended"
   }
 }

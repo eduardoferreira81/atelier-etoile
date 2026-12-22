@@ -206,5 +206,17 @@
   {
     "pt": "%d diamantes online",
     "en": "%d online gems"
+  },
+  {
+    "pt": "%d energia · %d tecidos · %d flores",
+    "en": "%d energy · %d fabric · %d flowers"
+  },
+  {
+    "pt": "Tentativas pendentes · %d",
+    "en": "Pending attempts · %d"
+  },
+  {
+    "pt": "%d moedas · %d energia · %d tecidos · %d flores",
+    "en": "%d coins · %d energy · %d fabric · %d flowers"
   }
 ]

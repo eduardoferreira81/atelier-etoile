@@ -153,3 +153,5 @@ assert(run(`(()=>{let g=new Atelier(DATA);g.s.coins=1000;return g.buy("knit_ivor
 console.log('Independent knit top passed');
 assert(run(`(()=>{let g=new Atelier(DATA);g.s.coins=1000;return g.buy("boots_ivory")&&g.equip("boots_ivory")&&g.s.equipped[2]==="boots_ivory"})()`));
 console.log('Independent boots passed');
+
+assert(run("uiText('Tentativas pendentes · 2')==='Pending attempts · 2'"));
