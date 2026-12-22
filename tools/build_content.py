@@ -16,6 +16,15 @@ def validate(d):
   check(isinstance(c,int) and 0<=c<len(slots),f'{id}: invalid slot')
   check(isinstance(i.get('tags'),list),f'{id}: missing tags')
   if i['file']: check((ROOT/'art/layers'/i['file']).is_file(),f'{id}: missing asset {i["file"]}')
+  if 'frame' in i:
+   f=i['frame']
+   check(len(f)==4 and all(isinstance(v,int) for v in f) and 0<=f[0]<1024 and 0<=f[1]<1536 and 0<f[2]<=1024-f[0] and 0<f[3]<=1536-f[1],f'{id}: invalid frame')
+   check('anchor' not in i and 'slice' not in i,f'{id}: frame cannot be combined with anchor or slice')
+   path=ROOT/'art/layers'/i['file']
+   if path.is_file():
+    import struct
+    with path.open('rb') as image: header=image.read(24)
+    check(len(header)==24 and header[:8]==b'\x89PNG\r\n\x1a\n' and struct.unpack('>II',header[16:24])==tuple(f[2:]),f'{id}: frame dimensions differ from PNG')
   if 'slice' in i:
    a,b=i['slice'];check(0<=a<b<=1,f'{id}: invalid slice')
   if 'anchor' in i:

@@ -108,7 +108,11 @@ func setup(state, look: Array):
  slots.sort_custom(func(a,b): return state.STYLE_SLOTS[a].layer < state.STYLE_SLOTS[b].layer)
  for slot in slots:
   var entry = state.item(look[slot])
-  if anchors.has(slot) or (slot >= 13 and not entry.is_empty()):
+  if entry.has("frame"):
+   var frame = entry.frame
+   var unit = extent / Vector2(1024,1536)
+   layer_nodes[slot] = sprite(entry,origin+unit*Vector2(frame[0],frame[1]),unit*Vector2(frame[2],frame[3]),state)
+  elif anchors.has(slot) or (slot >= 13 and not entry.is_empty()):
    var fallback = anchors.get(slot,state.STYLE_SLOTS[slot].get("anchor",[0,0,1,1]))
    var a = entry.get("anchor",fallback)
    layer_nodes[slot] = sprite(entry,origin+extent*Vector2(a[0],a[1]),extent*Vector2(a[2],a[3]),state)

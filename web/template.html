@@ -89,7 +89,7 @@ function lookStage(look,override=null,hues={},zoom=false){
  let eq=look.map(id=>game.catalog[id]),bg=ASSETS[eq[4]?.file]||ASSETS['palace.png'];
  function sprite(i,cls="",slot=-1){if(!i||!i.file||!ASSETS[i.file])return "";
   let cut=i.slice,clip=cut?'clip-path:inset('+Math.round(cut[0]*100)+'% 0 '+Math.round((1-cut[1])*100)+'% 0);':"";
-  let a=i.anchor||(slot>=13?DATA.slots[slot].anchor:null),position=a?'left:'+a[0]*100+'%;top:'+a[1]*100+'%;width:'+a[2]*100+'%;height:'+a[3]*100+'%;object-fit:'+(i.fit==='contain'?'contain':'fill')+';':"";
+  let f=i.frame,a=f?[f[0]/1024,f[1]/1536,f[2]/1024,f[3]/1536]:(i.anchor||(slot>=13?DATA.slots[slot].anchor:null)),position=a?'left:'+a[0]*100+'%;top:'+a[1]*100+'%;width:'+a[2]*100+'%;height:'+a[3]*100+'%;object-fit:'+(i.fit==='contain'?'contain':'fill')+';':"";
   return '<img alt="" class="'+(a?"":cls)+'" style="'+position+clip+'filter:hue-rotate('+Math.round((hues[i.id]??game.hue(i.id))*360)+'deg)" src="'+ASSETS[i.file]+'">';
  }
  let m=override||game.makeupFor(look[9]),cos="";

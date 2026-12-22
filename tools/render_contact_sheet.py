@@ -101,8 +101,13 @@ def render(look, size=(360, 520), makeup_override=None):
         item = CATALOG[look[c]]
         if not item.get("file"): continue
         image = shade(Image.open(LAYER_DIR/item["file"]).convert("RGBA"), item)
+        frame = item.get("frame")
         anchor = item.get("anchor", ANCHORS.get(c))
-        if anchor:
+        if frame:
+            x, y, aw, ah = frame
+            image = image.resize((max(1, round(fw*aw/1024)), max(1, round(fh*ah/1536))), RESAMPLE)
+            pos = (origin[0]+round(fw*x/1024), origin[1]+round(fh*y/1536))
+        elif anchor:
             x, y, aw, ah = anchor
             box = (max(1, round(fw*aw)), max(1, round(fh*ah)))
             if c in (3, 5, 10, 12) or item.get("fit") == "contain":

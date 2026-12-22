@@ -37,6 +37,17 @@ func run():
  assert(r.equip("top_rose") and r.save(PATH)==OK)
  var t=State.new()
  assert(t.restore(PATH) and t.equipped==r.equipped and t.coins==321)
+ var renderer = preload("res://look_renderer.gd").new()
+ root.add_child(renderer)
+ renderer.size = Vector2(320,650)
+ renderer.setup(s,s.equipped)
+ var vest = renderer.layer_nodes[6]
+ var frame = s.item("waistcoat_teal").frame
+ var unit = renderer.figure_extent / Vector2(1024,1536)
+ assert(vest.texture.get_size() == Vector2(frame[2],frame[3]))
+ assert(vest.position.is_equal_approx(renderer.figure_origin + unit * Vector2(frame[0],frame[1])))
+ assert(vest.size.is_equal_approx(unit * Vector2(frame[2],frame[3])))
+ renderer.queue_free()
  var scene=load("res://Main.tscn").instantiate()
  root.add_child(scene)
  await process_frame
