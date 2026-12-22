@@ -118,3 +118,16 @@ test('closed competition rewards are claimed once and cannot change after settle
  assert.equal(c.claim('a',end).seals,0);
  s.db.close();
 });
+
+test('closed result pages cover every entry with stable ties',()=>{
+ const s=new Store(':memory:','x'.repeat(32),null),c=new Competition(s);
+ const start=Date.UTC(2026,0,5),end=start+7*86400000;
+ for(let i=0;i<55;i++){const id='player'+i;s.provision(id);c.submit(id,look,start);}
+ let page=c.results('player0',end)[0],ids=page.entries.map(e=>e.id);
+ assert.equal(ids.length,24);
+ while(page.next){page=c.resultPage('player0',page.round,page.next,end);ids.push(...page.entries.map(e=>e.id));}
+ assert.equal(ids.length,55);assert.equal(new Set(ids).size,55);
+ assert.throws(()=>c.resultPage('player0',page.round,{rank:-1,id:0},end));
+ assert.throws(()=>c.resultPage('player0',page.round+1,{rank:0,id:0},end));
+ s.db.close();
+});

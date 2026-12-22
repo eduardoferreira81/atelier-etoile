@@ -102,6 +102,9 @@ var dye_color = -1
 var active_mission = -1
 var competition_data: Dictionary = {}
 var competition_claim_busy = false
+var competition_result_round: Variant = null
+var competition_result_cursor: Dictionary = {}
+var competition_results_generation = 0
 var competition_entry: Dictionary = {}
 var story_page = 0
 var cloud_record: Dictionary = {}
@@ -2520,20 +2523,53 @@ func competition_leaderboard():
   if mine is Dictionary: row(list,"Sua posição · %dº · %d pontos" % [int(mine.rank),int(mine.points)])
  button("Competição",Vector2(30,1170),Vector2(660,66),competition_view)
 
-func competition_results():
+func competition_results(round_id: Variant = null, cursor: Dictionary = {}):
+ competition_results_generation += 1
+ var generation = competition_results_generation
+ if round_id == null:
+  round_id = competition_result_round
+  cursor = competition_result_cursor
  begin_view("competition_results","RESULTADOS","Rodadas encerradas")
  var data = await play_store.request_api("/api/competition/results")
- if screen != "competition_results": return
- var list = scroll_list()
- list.get_parent().size.y = 960
- # The API returns an array wrapped by the endpoint adapter.
+ if screen != "competition_results" or generation != competition_results_generation: return
  var rounds = data.get("rounds",[])
+ if rounds.is_empty():
+  label_at("Nenhuma rodada encerrada disponível." if not data.is_empty() else "Servidor indisponível.",Vector2(30,170),Vector2(660,70),22)
+  button("Competição",Vector2(30,1170),Vector2(660,66),competition_view)
+  return
+ var selected = 0
+ for i in range(rounds.size()):
+  if round_id != null and int(rounds[i].round) == int(round_id): selected = i
+ if round_id == null or int(rounds[selected].round) != int(round_id): cursor = {}
+ var page = rounds[selected]
+ if not cursor.is_empty():
+  var query = "/api/competition/results?round=%d&rank=%d&id=%d" % [int(page.round),int(cursor.rank),int(cursor.id)]
+  page = await play_store.request_api(query)
+  if screen != "competition_results" or generation != competition_results_generation: return
+  if page.is_empty():
+   button("Voltar à primeira página",Vector2(30,200),Vector2(660,70),func(): competition_results(rounds[selected].round,{}))
+   button("Competição",Vector2(30,1170),Vector2(660,66),competition_view)
+   return
+ competition_result_round = page.round
+ competition_result_cursor = cursor.duplicate()
+ var picker = OptionButton.new()
+ picker.accessibility_name = localizer.text("Rodada")
  for r in rounds:
-  row(list,localizer.text(str(r.theme))+" · "+localizer.text("Rodada")+" "+str(r.round))
-  for entry in r.entries:
-   var e = entry
-   row(list,"#%d · %dº · %d votos · %d pontos%s" % [int(e.id),int(e.rank),int(e.votes),int(e.award)," · seu visual" if e.mine else ""],"Ver",func(): competition_result_preview(e))
- if rounds.is_empty(): row(list,"Nenhuma rodada encerrada disponível.")
+  picker.add_item(localizer.text("Rodada")+" "+str(r.round)+" · "+localizer.text(str(r.theme)))
+ picker.select(selected)
+ put(picker,Vector2(30,100),Vector2(660,60))
+ picker.item_selected.connect(func(index): competition_results(rounds[index].round,{}))
+ var list = scroll_list()
+ list.get_parent().position.y = 170
+ list.get_parent().size.y = 800
+ for entry in page.entries:
+  var e = entry
+  row(list,"#%d · %dº · %d votos · %d pontos%s" % [int(e.id),int(e.rank),int(e.votes),int(e.award)," · seu visual" if e.mine else ""],"Ver",func(): competition_result_preview(e))
+ if not cursor.is_empty():
+  button("Voltar à primeira página",Vector2(30,995),Vector2(320,65),func(): competition_results(page.round,{}))
+ if page.get("next") is Dictionary:
+  var next = page.next
+  button("Próxima página",Vector2(370,995),Vector2(320,65),func(): competition_results(page.round,next))
  button("Resgatar recompensas",Vector2(30,1090),Vector2(660,66),competition_claim)
  button("Competição",Vector2(30,1170),Vector2(660,66),competition_view)
 

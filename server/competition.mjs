@@ -95,16 +95,24 @@ export class Competition {
    }
   });
  }
+ resultPage(id,round,cursor={rank:0,id:0},now=Date.now()){
+  if(!Number.isSafeInteger(round)||round>=roundAt(now).id||
+     !Number.isSafeInteger(cursor.rank)||cursor.rank<0||!Number.isSafeInteger(cursor.id)||cursor.id<0||
+     !this.db.prepare('SELECT 1 FROM competition_settled WHERE round=?').get(round))throw Error('Invalid results page');
+  const rows=this.db.prepare('SELECT a.*,e.look,e.makeup,e.dyes FROM competition_awards a JOIN competition_entries e ON e.id=a.entry WHERE a.round=? AND a.entry NOT IN (SELECT entry FROM competition_moderation WHERE hidden=1) AND (a.rank>? OR (a.rank=? AND a.entry>?)) ORDER BY a.rank,a.entry LIMIT 25')
+   .all(round,cursor.rank,cursor.rank,cursor.id);
+  const more=rows.length>24;
+  const entries=rows.slice(0,24).map(e=>({id:e.entry,look:expandLoadout(JSON.parse(e.look),content.STYLE_SLOTS),
+   makeup:this.readMakeup(e.makeup),dyes:e.dyes?JSON.parse(e.dyes):{},votes:e.votes,rank:e.rank,
+   mine:e.account===id,award:e.points,rewardSeals:e.points,claimed:!!e.claimed}));
+  const last=entries.at(-1);
+  return {round,theme:roundAt((epoch+round*WEEK)*1000).theme,entries,
+   next:more?{rank:last.rank,id:last.id}:null};
+ }
  results(id,now=Date.now()){
   this.settle(now);
   const rounds=this.db.prepare('SELECT round FROM competition_settled WHERE round<? ORDER BY round DESC LIMIT 8').all(roundAt(now).id);
-  return rounds.map(({round})=>{
-   const rows=this.db.prepare('SELECT a.*,e.look,e.makeup,e.dyes FROM competition_awards a JOIN competition_entries e ON e.id=a.entry WHERE a.round=? AND a.entry NOT IN (SELECT entry FROM competition_moderation WHERE hidden=1) ORDER BY a.rank,a.entry').all(round);
-   const entries=rows.map(e=>({id:e.entry,look:expandLoadout(JSON.parse(e.look),content.STYLE_SLOTS),
-    makeup:this.readMakeup(e.makeup),dyes:e.dyes?JSON.parse(e.dyes):{},votes:e.votes,rank:e.rank,
-    mine:e.account===id,award:e.points,rewardSeals:e.points,claimed:!!e.claimed}));
-   return {round,theme:roundAt((epoch+round*WEEK)*1000).theme,entries};
-  });
+  return rounds.map(({round})=>this.resultPage(id,round,undefined,now));
  }
  leaderboard(id,now=Date.now()){
   this.settle(now);

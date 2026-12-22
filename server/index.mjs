@@ -56,7 +56,15 @@ const server=createServer(async(req,res)=>{
    return send(200,competition.entries(id,Number(url.searchParams.get('round')),Number(url.searchParams.get('after'))));
   }
   if(req.method==='GET'&&req.url==='/api/competition/leaderboard')return send(200,competition.leaderboard(id));
-  if(req.method==='GET'&&req.url==='/api/competition/results')return send(200,{rounds:competition.results(id)});
+  if(req.method==='GET'&&url.pathname==='/api/competition/results'){
+   if(url.searchParams.has('round')){
+    competition.settle();
+    if(!url.searchParams.has('rank')||!url.searchParams.has('id'))throw Error('Missing cursor');
+    return send(200,competition.resultPage(id,Number(url.searchParams.get('round')),
+     {rank:Number(url.searchParams.get('rank')),id:Number(url.searchParams.get('id'))}));
+   }
+   return send(200,{rounds:competition.results(id)});
+  }
   if(req.method==='GET'&&req.url==='/api/competition')return send(200,competition.view(id));
   if(req.method==='GET'&&req.url==='/api/wallet')return send(200,store.wallet(id));
   if(req.method!=='POST'||!['/api/campaign/dye','/api/campaign/look','/api/association','/api/purchases/verify','/api/store/buy','/api/competition/submit','/api/competition/claim','/api/competition/vote','/api/cloud-save','/api/cloud-save/recover','/api/campaign/play','/api/campaign/acquire','/api/campaign/arena','/api/campaign/reward','/api/competition/report'].includes(req.url))return send(404,{error:'Not found'});
