@@ -1752,6 +1752,19 @@
         0.105
       ],
       "fit": "contain"
+    },
+    {
+      "id": "chestnut_bob",
+      "name": "Bob Castanho Ondulado",
+      "cat": 1,
+      "file": "hair_chestnut_bob.png",
+      "source": "shop",
+      "price": 70,
+      "tags": [
+        "clássico",
+        "urbano",
+        "elegante"
+      ]
     }
   ],
   "RECIPES": {

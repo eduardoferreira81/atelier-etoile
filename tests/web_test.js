@@ -145,3 +145,5 @@ assert(run(`(()=>{
  return g.buy("neck_emerald")&&g.equip("neck_emerald")&&g.s.equipped[15]==="neck_emerald";
 })()`));
 console.log('Independent necklace passed');
+assert(run(`(()=>{let g=new Atelier(DATA);g.s.coins=1000;return g.buy("chestnut_bob")&&g.equip("chestnut_bob")&&g.s.equipped[1]==="chestnut_bob"})()`));
+console.log('Independent hair shape passed');
