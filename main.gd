@@ -69,6 +69,9 @@ var online_mission_id = ""
 var online_dye_id = ""
 var online_dye_color = -1
 var online_dye_busy = false
+var online_gather_busy = false
+var online_gather_requests: Dictionary = {}
+var gather_pending = preload("res://gather_pending.gd").new()
 var zoom_level = 1.8
 var zoom_focus = Vector2(0.54,0.13)
 var zoom_stage
@@ -185,6 +188,7 @@ func navigate_back():
   "account_code": online_view()
   "connect": economy_view()
   "cloud", "online", "online_campaign", "competition", "arena", "daily": economy_view()
+  "online_gather": online_campaign()
   "online_item": online_view()
   "online_look_conflict": wardrobe_view()
   "cloud_compare": cloud_view()
@@ -1504,6 +1508,7 @@ func sync_online():
  if id != online_loadout.account:
   online_loadout.clear()
   online_campaign_data = {}
+  online_gather_requests = gather_pending.read(id) if not id.is_empty() else {}
  if screen == "online": online_view()
 
 func set_online_inventory(data: Dictionary) -> bool:
@@ -1826,6 +1831,7 @@ func online_campaign():
    return
   row(list,"Peças desta conta no provador online.","Provador",func(): open_wardrobe(-1,"online_campaign"))
   row(list,"%d diamantes · %d selos · %d fitas · %d pétalas" % [int(data.gems),int(data.seals),int(data.ribbons),int(data.petals)])
+  row(list,"Coleta · materiais online","Abrir",online_gather_view)
   if data.dailyAvailable:
    row(list,"Presente diário · 20 moedas","Resgatar",func(): online_reward("daily"))
   for event_id in data.get("eventChallenges",{}):
@@ -1959,6 +1965,55 @@ func online_dye_apply():
  if not result.is_empty(): online_dye_data = result
  online_dye_render()
  notify("Cor online aplicada." if not result.is_empty() else "Operação recusada. Confira o saldo e a peça.")
+
+func online_gather_view():
+ begin_view("online_gather","COLETA","Materiais da campanha online")
+ if online_campaign_data.is_empty():
+  button("Campanha online",Vector2(30,1170),Vector2(660,66),online_campaign)
+  return
+ var data = online_campaign_data
+ label_at("%d energia · %d tecidos · %d flores" % [int(data.energy),int(data.fabric),int(data.flowers)],Vector2(30,130),Vector2(660,70),22,Color("#ffe1a0"))
+ for n in range(2):
+  var kind = "flowers" if n == 0 else "fabric"
+  var b = button("Coletar flores · 2 energia" if n == 0 else "Coletar tecido · 2 energia",Vector2(30,240+n*90),Vector2(660,75),func(): online_gather(kind))
+  b.disabled = online_gather_busy or int(data.energy) < 2
+ button("Atualizar",Vector2(30,430),Vector2(660,70),online_gather_refresh).disabled = online_gather_busy
+ button("Campanha online",Vector2(30,1170),Vector2(660,66),online_campaign)
+
+func online_gather_refresh():
+ if online_gather_busy: return
+ online_gather_busy = true
+ var account = str(play_store.wallet.get("accountId",""))
+ var result = await play_store.request_api("/api/campaign")
+ online_gather_busy = false
+ if screen != "online_gather" or account != str(play_store.wallet.get("accountId","")): return
+ if not result.is_empty(): online_campaign_data = result
+ else: notify("Operação recusada. Confira recursos e conexão.")
+ online_gather_view()
+
+func online_gather(kind: String):
+ if online_gather_busy or kind not in ["flowers","fabric"]: return
+ online_gather_busy = true
+ var account = str(play_store.wallet.get("accountId",""))
+ if not online_gather_requests.has(kind):
+  var new_id = Crypto.new().generate_random_bytes(16).hex_encode()
+  if not gather_pending.write(account,kind,new_id):
+   online_gather_busy = false
+   notify("Não foi possível salvar a solicitação. Tente novamente.")
+   return
+  online_gather_requests[kind] = new_id
+ var request_id = str(online_gather_requests[kind])
+ var result = await play_store.request_api("/api/campaign/reward",{"action":"gather","item":kind,"currency":"","requestId":request_id})
+ online_gather_busy = false
+ if account != str(play_store.wallet.get("accountId","")): return
+ if not result.is_empty() and online_gather_requests.get(kind) == request_id:
+  if gather_pending.write(account,kind,""): online_gather_requests.erase(kind)
+ if screen != "online_gather": return
+ if result.is_empty():
+  notify("Operação recusada. Confira recursos e conexão.")
+ else:
+  online_campaign_data = result
+ online_gather_view()
 
 func online_reward(action: String, item_id: String = "", currency: String = ""):
  var result = await play_store.request_api("/api/campaign/reward",{"action":action,"item":item_id,"currency":currency})

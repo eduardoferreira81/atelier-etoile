@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Store} from './store.mjs';
@@ -185,5 +186,70 @@ test('separates memory follows the loadout revision and cannot grant ownership',
  assert.deepEqual(c.state('a',now).separateMemory,memory);
  c.saveLook('a',look,1,now);
  assert.deepEqual(c.state('a',now).separateMemory,memory);
+ s.db.close();
+});
+
+test('new online account completes all challenges with earned resources only',()=>{
+ const s=new Store(':memory:','x'.repeat(32),null);s.provision('new_player');
+ const c=new Campaign(s),data=JSON.parse(readFileSync(new URL('../content/game.json',import.meta.url)));
+ const catalog=new Map(data.CATALOG.map(i=>[i.id,i]));
+ let now=Date.UTC(2026,0,5),replays=0,gathers=0;
+ const requestId=()=>String(gathers+1).padStart(32,'0');
+ const state=()=>c.state('new_player',now);
+ function energy(n){if(state().energy<n){now+=30*300000;assert.ok(state().energy>=n)}}
+ function outfit(target){const out=[...look];target.forEach((id,slot)=>out[slot]=id);return out}
+ function coins(n){
+  while(state().coins<n){
+   energy(3);assert.equal(c.play('new_player',data.MISSION_IDS[0],outfit(data.MISSIONS[0].target),now).points,100);replays++;
+  }
+ }
+ function gather(kind,n){
+  while(state()[kind]<n){energy(2);c.reward('new_player','gather',kind,'',now,requestId());gathers++}
+ }
+ function acquire(id){
+  if(state().owned.includes(id))return;
+  const entry=catalog.get(id);
+  if(entry.source==='shop')coins(entry.price);
+  else if(data.RECIPES[id]){
+   const r=data.RECIPES[id];
+   if(data.ECONOMY.blueprints[id]){
+    while(state().seals<data.ECONOMY.blueprints[id]){
+     energy(2);c.arena('new_player',data.MISSION_IDS[0],outfit(data.MISSIONS[0].target),now);
+     if(state().arenaRemaining===0&&state().seals<data.ECONOMY.blueprints[id])now+=86400000;
+    }
+    c.reward('new_player','blueprint',id,'',now);
+   }
+   coins(r.coins);gather('fabric',r.fabric);gather('flowers',r.flowers);
+  }else assert.fail('Unavailable item '+id);
+  c.acquire('new_player',id,now);
+ }
+ assert.throws(()=>c.reward('new_player','gather','balance','',now,requestId()));
+ for(let i=0;i<data.MISSIONS.length;i++){
+  const mission=data.MISSIONS[i];
+  for(const id of mission.target)acquire(id);
+  energy(3);
+  assert.equal(c.play('new_player',data.MISSION_IDS[i],outfit(mission.target),now).points,100);
+ }
+ assert.equal(state().cleared.length,data.MISSIONS.length);
+ assert.equal(s.wallet('new_player').balance,0);
+ assert.deepEqual(s.wallet('new_player').items,[]);
+ assert.ok(replays>0&&gathers>0);
+ s.db.close();
+});
+
+test('online gathering spends energy atomically and isolates accounts',()=>{
+ const s=new Store(':memory:','x'.repeat(32),null);s.provision('a');s.provision('b');
+ const c=new Campaign(s),now=Date.UTC(2026,0,5);
+ const rid=n=>String(n).padStart(32,'0');
+ const first=c.reward('a','gather','flowers','',now,rid(1));
+ assert.equal(c.reward('a','gather','flowers','',now,rid(1)).energy,28);
+ assert.throws(()=>c.reward('a','gather','fabric','',now,rid(1)));
+ assert.equal(first.energy,28);assert.equal(first.flowers,1);
+ assert.equal(c.state('b',now).flowers,0);
+ for(let i=0;i<14;i++)c.reward('a','gather','fabric','',now,rid(i+2));
+ assert.throws(()=>c.reward('a','gather','flowers','',now,rid(99)));
+ assert.equal(c.state('a',now).flowers,1);assert.equal(c.state('a',now).energy,0);
+ const restored=c.reward('a','gather','flowers','',now+600000,rid(99));
+ assert.equal(restored.energy,0);assert.equal(restored.flowers,2);
  s.db.close();
 });

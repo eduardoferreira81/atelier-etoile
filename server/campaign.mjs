@@ -22,7 +22,8 @@ export class Campaign {
    CREATE TABLE IF NOT EXISTS campaign_dyes(account TEXT NOT NULL,item TEXT NOT NULL,color INTEGER NOT NULL,PRIMARY KEY(account,item,color));
    CREATE TABLE IF NOT EXISTS campaign_active_dyes(account TEXT NOT NULL,item TEXT NOT NULL,color INTEGER NOT NULL,PRIMARY KEY(account,item));
    CREATE TABLE IF NOT EXISTS campaign_loadouts(account TEXT PRIMARY KEY,look TEXT NOT NULL,revision INTEGER NOT NULL);
-   CREATE TABLE IF NOT EXISTS campaign_separates(account TEXT PRIMARY KEY,memory TEXT NOT NULL);`);
+   CREATE TABLE IF NOT EXISTS campaign_separates(account TEXT PRIMARY KEY,memory TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS campaign_gathers(account TEXT NOT NULL,request_id TEXT NOT NULL,kind TEXT NOT NULL,PRIMARY KEY(account,request_id));`);
  }
  ensure(id,now){
   this.db.prepare('INSERT OR IGNORE INTO campaign_state(account,energy_time) VALUES(?,?)').run(id,now);
@@ -189,7 +190,7 @@ export class Campaign {
    return {points,opponent,won,bonus,base,activations,state:this.state(id,now)};
   });
  }
- reward(id,action,item,currency,now=Date.now()){
+ reward(id,action,item,currency,now=Date.now(),requestId=null){
   return this.store.transaction(()=>{
    const s=this.state(id,now),entry=catalog.get(item),day=Math.floor(now/86400000);
    if(action==='event'){
@@ -198,6 +199,16 @@ export class Campaign {
     if(cycle===null||!challenge||challenge.wins<2||challenge.claimed)throw Error('Unavailable event reward');
     this.db.prepare('INSERT INTO campaign_event_claims VALUES(?,?,?)').run(id,item,cycle);
     this.db.prepare('UPDATE campaign_rewards SET petals=petals+10 WHERE account=?').run(id);
+   }else if(action==='gather'){
+    if(!['fabric','flowers'].includes(item)||typeof requestId!=='string'||!/^[a-f0-9]{32}$/.test(requestId))throw Error('Invalid gathering');
+    const previous=this.db.prepare('SELECT kind FROM campaign_gathers WHERE account=? AND request_id=?').get(id,requestId);
+    if(previous){
+     if(previous.kind!==item)throw Error('Gather request mismatch');
+     return s;
+    }
+    if(s.energy<2)throw Error('Insufficient energy');
+    this.db.prepare('INSERT INTO campaign_gathers VALUES(?,?,?)').run(id,requestId,item);
+    this.db.prepare('UPDATE campaign_state SET '+item+'='+item+'+1,energy=energy-2,energy_time=CASE WHEN energy=30 THEN ? ELSE energy_time END WHERE account=?').run(now,id);
    }else if(action==='daily'){
     if(!s.dailyAvailable)throw Error('Already claimed');
     this.db.prepare('UPDATE campaign_rewards SET daily=? WHERE account=?').run(day,id);

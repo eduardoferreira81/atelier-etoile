@@ -2488,5 +2488,25 @@
     "legacy": "Filtrar categoria",
     "pt-BR": "Filtrar categoria",
     "en": "Filter category"
+  },
+  "extra.498": {
+    "legacy": "Coletar",
+    "pt-BR": "Coletar",
+    "en": "Gather"
+  },
+  "extra.499": {
+    "legacy": "Coleta · materiais online",
+    "pt-BR": "Coleta · materiais online",
+    "en": "Gathering · online materials"
+  },
+  "extra.500": {
+    "legacy": "Materiais da campanha online",
+    "pt-BR": "Materiais da campanha online",
+    "en": "Online campaign materials"
+  },
+  "extra.501": {
+    "legacy": "Operação recusada. Confira recursos e conexão.",
+    "pt-BR": "Operação recusada. Confira recursos e conexão.",
+    "en": "Operation declined. Check resources and connection."
   }
 }

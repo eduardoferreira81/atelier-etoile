@@ -27,6 +27,15 @@ test('HTTP account, campaign and cloud recovery end to end',{timeout:20000},asyn
  const look=['rose','lilac','classic','none','palace','empty','none_top','none_bottom','none_outer','none_makeup','none_head','none_hosiery','none_hand','none_hair_ornament','none_earrings','none_neck','none_face','none_waist','none_left_hand','none_right_hand','none_back'];
  assert.equal((await request('/api/campaign/play',a.token,{mission:'invitation',look})).data.points,100);
  assert.equal((await request('/api/campaign',b.token)).data.cleared.length,0);
+ const gather={action:'gather',item:'flowers',requestId:'0123456789abcdef0123456789abcdef'};
+ const gathered=await request('/api/campaign/reward',a.token,gather);
+ assert.equal(gathered.status,200);
+ const replay=await request('/api/campaign/reward',a.token,gather);
+ assert.equal(replay.status,200);
+ assert.equal(replay.data.flowers,gathered.data.flowers);
+ assert.equal(replay.data.energy,gathered.data.energy);
+ assert.equal((await request('/api/campaign',b.token)).data.flowers,0);
+
  const payload='[game]\n\nversion=5\ncoins=123\n';
  const checksum=createHash('sha256').update(payload).digest('hex');
  const snapshot='[storage]\n\nformat=1\npayload="'+payload+'"\nsha256="'+checksum+'"\n';
