@@ -2508,5 +2508,20 @@
     "legacy": "Operação recusada. Confira recursos e conexão.",
     "pt-BR": "Operação recusada. Confira recursos e conexão.",
     "en": "Operation declined. Check resources and connection."
+  },
+  "extra.502": {
+    "legacy": "OFERTA ONLINE",
+    "pt-BR": "OFERTA ONLINE",
+    "en": "ONLINE OFFER"
+  },
+  "extra.503": {
+    "legacy": "Indisponível",
+    "pt-BR": "Indisponível",
+    "en": "Unavailable"
+  },
+  "extra.504": {
+    "legacy": "Não foi possível salvar a solicitação. Tente novamente.",
+    "pt-BR": "Não foi possível salvar a solicitação. Tente novamente.",
+    "en": "Could not save the request. Please try again."
   }
 }

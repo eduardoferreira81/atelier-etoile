@@ -69,6 +69,8 @@ var online_mission_id = ""
 var online_dye_id = ""
 var online_dye_color = -1
 var online_dye_busy = false
+var online_offer_busy = false
+var campaign_offers = preload("res://campaign_offers.gd").new()
 var online_gather_busy = false
 var online_gather_requests: Dictionary = {}
 var gather_pending = preload("res://gather_pending.gd").new()
@@ -1850,19 +1852,9 @@ func online_campaign():
    row(list,State.MISSIONS[i].name+(" · concluída" if data.cleared.has(id) else ""),"Jogar",func(): online_mission(mission_id))
   row(list,"Peças para adquirir")
   for entry in State.CATALOG:
-   if data.owned.has(entry.id): continue
-   var item_id = entry.id
-   if State.ECONOMY.blueprints.has(item_id) and not data.blueprints.has(item_id):
-    row(list,entry.name+" · projeto %d selos" % int(State.ECONOMY.blueprints[item_id]),"Desbloquear",func(): online_reward("blueprint",item_id))
-   elif entry.source in ["shop","craft","blueprint"]:
-    row(list,entry.name,"Adquirir",func(): online_acquire(item_id),entry.file,float(entry.hue))
-   elif entry.source == "premium":
-    row(list,entry.name+" · %d diamantes" % int(entry.price),"Adquirir",func(): online_reward("special",item_id,"gems"))
-    if State.ECONOMY.ribbon_shop.has(item_id):
-     row(list,entry.name+" · %d fitas" % int(State.ECONOMY.ribbon_shop[item_id]),"Adquirir",func(): online_reward("special",item_id,"ribbons"))
-   elif entry.source == "event":
-    var active = data.events.get(str(entry.get("eventId","")),false)
-    if active: row(list,entry.name+" · %d pétalas" % int(entry.price),"Adquirir",func(): online_reward("special",item_id,"petals"))
+   if campaign_offers.offers(entry,data).is_empty(): continue
+   var item_id = str(entry.id)
+   row(list,entry.name,"Prévia",func(): online_offer_detail(item_id),entry.file,float(entry.hue))
 
  button("Economia",Vector2(30,1170),Vector2(660,66),economy_view)
 
@@ -2015,6 +2007,39 @@ func online_gather(kind: String):
   online_campaign_data = result
  online_gather_view()
 
+func online_offer_detail(id: String):
+ var entry = state.item(id)
+ if entry.is_empty() or online_campaign_data.is_empty(): return
+ begin_view("online_offer","OFERTA ONLINE",str(entry.name))
+ var preview = state.outfit_with(id,online_loadout.look,online_loadout.separate_memory,online_loadout.owned)
+ look_stage(Vector2(20,90),Vector2(680,650),preview,null,competition_hues(online_campaign_data.get("activeDyes",{})),competition_local_makeup(),true)
+ var offers = campaign_offers.offers(entry,online_campaign_data)
+ for n in range(offers.size()):
+  var offer = offers[n]
+  label_at(str(offer.cost),Vector2(30,745+n*155),Vector2(660,45),20,Color("#ffe1a0"))
+  var b = button("Liberar projeto" if offer.action == "blueprint" else "Confirmar aquisição",Vector2(30,795+n*155),Vector2(660,65),func(): online_offer_confirm(id,offer))
+  b.disabled = not offer.ready or online_offer_busy
+ if offers.is_empty(): label_at("Indisponível",Vector2(30,760),Vector2(660,60),22)
+ button("Campanha online",Vector2(30,1170),Vector2(660,66),online_campaign)
+
+func online_offer_confirm(id: String, offer: Dictionary):
+ if online_offer_busy: return
+ var account = str(play_store.wallet.get("accountId",""))
+ confirm_spend(str(state.item(id).name),str(offer.cost),func():
+  if online_offer_busy or account.is_empty() or account != str(play_store.wallet.get("accountId","")): return
+  online_offer_busy = true
+  var result: Dictionary
+  if offer.action == "acquire":
+   result = await play_store.request_api("/api/campaign/acquire",{"item":id})
+  else:
+   result = await play_store.request_api("/api/campaign/reward",{"action":offer.action,"item":id,"currency":offer.currency})
+  online_offer_busy = false
+  if account != str(play_store.wallet.get("accountId","")): return
+  if not result.is_empty(): online_campaign_data = result
+  if screen == "online_offer":
+   online_offer_detail(id)
+   notify("Operação concluída." if not result.is_empty() else "Aquisição recusada. Confira seus recursos."))
+
 func online_reward(action: String, item_id: String = "", currency: String = ""):
  var result = await play_store.request_api("/api/campaign/reward",{"action":action,"item":item_id,"currency":currency})
  if screen != "online_campaign": return
@@ -2043,12 +2068,6 @@ func online_arena_play(id: String):
   "text":"%s · %d contra %d" % ["Vitória" if result.won else "Derrota",int(result.points),int(result.opponent)],
   "look":online_loadout.look.duplicate(),"base":result.get("base",int(result.points)-int(result.bonus)),"opponent":result.opponent,"won":result.won,"activations":result.get("activations",[])}
  result_view()
-
-func online_acquire(id: String):
- var result = await play_store.request_api("/api/campaign/acquire",{"item":id})
- if screen != "online_campaign": return
- online_campaign()
- notify("Peça online adquirida." if not result.is_empty() else "Aquisição recusada. Confira seus recursos.")
 
 func online_mission(id: String):
  online_mission_id = id
