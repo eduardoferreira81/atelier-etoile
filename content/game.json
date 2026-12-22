@@ -1800,6 +1800,19 @@
         "urbano",
         "elegante"
       ]
+    },
+    {
+      "id": "waistcoat_teal",
+      "name": "Colete de Seda Verde",
+      "cat": 6,
+      "file": "garments/waistcoat_teal.png",
+      "source": "shop",
+      "price": 65,
+      "tags": [
+        "clássico",
+        "elegante",
+        "urbano"
+      ]
     }
   ],
   "RECIPES": {

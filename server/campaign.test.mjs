@@ -296,3 +296,13 @@ test('result breakdown explains actual judged look and survives idempotent repla
  assert.equal(duel.base,first.points);
  s.db.close();
 });
+
+test('silk waistcoat is independently purchased and validated',()=>{
+ const s=new Store(':memory:','x'.repeat(32),null);s.provision('a');s.provision('b');
+ const c=new Campaign(s),now=Date.UTC(2026,0,5);
+ const before=c.state('a',now).coins;c.acquire('a','waistcoat_teal',now);
+ assert.equal(c.state('a',now).coins,before-65);
+ const outfit=[...look];outfit[0]='separates';outfit[6]='waistcoat_teal';outfit[7]='bottom_rose';
+ assert.equal(c.validLook('a',outfit,now),true);assert.equal(c.validLook('b',outfit,now),false);
+ s.db.close();
+});
