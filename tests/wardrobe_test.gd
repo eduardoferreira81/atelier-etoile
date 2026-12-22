@@ -48,6 +48,8 @@ func run():
  assert(s.equipped[7] == "skirt_rose" and s.valid_look(s.equipped))
  assert(s.buy("trousers_herbarium") and s.equip("trousers_herbarium"))
  assert(s.equipped[6] == "blouse_teal" and s.equipped[7] == "trousers_herbarium" and s.valid_look(s.equipped))
+ assert(s.buy("neck_emerald") and s.equip("neck_emerald"))
+ assert(s.equipped[15] == "neck_emerald" and s.equipped[7] == "trousers_herbarium" and s.valid_look(s.equipped))
  for id in ["barrette_rose","earrings_sapphire","belt_rose","bracelet_left","bracelet_right","wings_moon","mask_rose","fan_sapphire"]:
   assert(s.buy(id))
   assert(s.equip(id))

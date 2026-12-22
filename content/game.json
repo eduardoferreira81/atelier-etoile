@@ -1732,6 +1732,26 @@
         "elegante",
         "botânico"
       ]
+    },
+    {
+      "id": "neck_emerald",
+      "name": "Colar Esmeralda",
+      "cat": 15,
+      "file": "accessories/neck_emerald.png",
+      "source": "shop",
+      "price": 45,
+      "tags": [
+        "elegante",
+        "gala",
+        "celestial"
+      ],
+      "anchor": [
+        0.447,
+        0.13,
+        0.2,
+        0.105
+      ],
+      "fit": "contain"
     }
   ],
   "RECIPES": {

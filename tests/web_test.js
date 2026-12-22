@@ -140,3 +140,8 @@ assert(run("arenaSkills.length===2 && arenaRounds[2]===null && arenaPhase===2"))
 run("arenaStep(-1); toggleSkill('spark'); arenaStep(1); toggleSkill('bloom')");
 assert(run("arenaSkills.join(',')==='focus,bloom'"));
 console.log('Arena phases passed');
+assert(run(`(()=>{
+ let g=new Atelier(DATA);g.s.coins=1000;
+ return g.buy("neck_emerald")&&g.equip("neck_emerald")&&g.s.equipped[15]==="neck_emerald";
+})()`));
+console.log('Independent necklace passed');
