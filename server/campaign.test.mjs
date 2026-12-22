@@ -47,6 +47,8 @@ test('separate garments validate slots and ownership',()=>{
  assert.deepEqual(c.saveLook('a',next,0,now).separateMemory,{top:'blouse_teal',bottom:'shorts_sapphire'});
  c.acquire('a','skirt_rose',now);next[7]='skirt_rose';
  assert.equal(c.validLook('a',next,now),true);assert.equal(c.validLook('b',next,now),false);
+ c.acquire('a','trousers_herbarium',now);next[7]='trousers_herbarium';
+ assert.equal(c.validLook('a',next,now),true);assert.equal(c.validLook('b',next,now),false);
  s.db.close();
 });
 test('server campaign gates, resource spending, ownership and competition',()=>{

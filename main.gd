@@ -192,6 +192,8 @@ func navigate_back():
   "cloud", "online", "online_campaign", "competition", "arena", "daily": economy_view()
   "online_gather": online_campaign()
   "online_item": online_view()
+  "online_offer": gallery_view("online_offers")
+  "online_offers": online_campaign()
   "online_look_conflict": wardrobe_view()
   "cloud_compare": cloud_view()
   "result":
@@ -1106,6 +1108,7 @@ func gallery_matches(mode: String, query: String, category_filter: int) -> Array
  for entry in State.CATALOG:
   var id = str(entry.id)
   var include = (mode == "shop" and entry.source == "shop") or (mode == "workshop" and State.RECIPES.has(id)) or (mode == "special" and (entry.source in ["premium","event"] or State.ECONOMY.ribbon_shop.has(id))) or (mode == "inventory" and owned_ids.has(id) and not id.begins_with("none_") and id != "separates")
+  if mode == "online_offers": include = not campaign_offers.offers(entry,online_campaign_data).is_empty()
   if not region.is_empty() and region.collection.has(id): include = true
   if not include or (category_filter >= 0 and entry.cat != category_filter): continue
   if needle != "" and not str(terms.get(id,"")).contains(needle): continue
@@ -1132,7 +1135,8 @@ func gallery_append(amount: int):
   gallery_grid.add_child(card)
   card.pressed.connect(func():
    gallery_save_scroll()
-   item_detail(id,mode))
+   if mode == "online_offers": online_offer_detail(id)
+   else: item_detail(id,mode))
   if entry.file != "":
    var art = picture(thumbnail(entry.file),Vector2(55,8),Vector2(215,205),card,true)
    tint(art,state.item_hue(id))
@@ -1150,6 +1154,9 @@ func gallery_append(amount: int):
   title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
   title.mouse_filter = Control.MOUSE_FILTER_IGNORE
   var status = "Adquirido" if state.owned.has(id) else item_cost(id)
+  if mode == "online_offers":
+   var offers = campaign_offers.offers(entry,online_campaign_data)
+   status = str(offers[0].cost) if not offers.is_empty() else "Indisponível"
   var price = label_at(status,Vector2(8,252),Vector2(309,35),16,Color("#ffe1a0"),card)
   price.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
   price.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1192,7 +1199,7 @@ func gallery_view(mode: String):
  if not gallery_sessions.has(mode):
   gallery_sessions[mode] = {"query":"","category":-1,"offset":0,"loaded":GALLERY_BATCH}
  var session = gallery_sessions[mode]
- var titles = {"shop":"MERCADO","workshop":"OFICINA","special":"MERCADOS ESPECIAIS","inventory":"INVENTÁRIO"}
+ var titles = {"shop":"MERCADO","workshop":"OFICINA","special":"MERCADOS ESPECIAIS","inventory":"INVENTÁRIO","online_offers":"OFERTAS ONLINE"}
  var region_id = mode.trim_prefix("region:") if mode.begins_with("region:") else ""
  var region = state.region(region_id) if region_id != "" else {}
  begin_view(mode,region.get("name",titles.get(mode,"COLEÇÃO")),"Selecione uma peça para ver a prévia")
@@ -1222,6 +1229,9 @@ func gallery_view(mode: String):
  var scroll_source = gallery_scroll
  gallery_scroll.get_v_scroll_bar().value_changed.connect(func(v): gallery_scrolled(v,scroll_source))
  gallery_scroll.set_deferred("scroll_vertical",int(session.offset))
+ if mode == "online_offers":
+  button("Campanha online",Vector2(30,1170),Vector2(660,66),online_campaign)
+  return
  if not region.is_empty():
   button("Voltar à região",Vector2(30,1170),Vector2(660,66),func(): region_view(region_id))
   return
@@ -1850,11 +1860,7 @@ func online_campaign():
    if not unlocked: continue
    var mission_id = id
    row(list,State.MISSIONS[i].name+(" · concluída" if data.cleared.has(id) else ""),"Jogar",func(): online_mission(mission_id))
-  row(list,"Peças para adquirir")
-  for entry in State.CATALOG:
-   if campaign_offers.offers(entry,data).is_empty(): continue
-   var item_id = str(entry.id)
-   row(list,entry.name,"Prévia",func(): online_offer_detail(item_id),entry.file,float(entry.hue))
+  row(list,"Peças para adquirir","Ver coleção",func(): gallery_view("online_offers"))
 
  button("Economia",Vector2(30,1170),Vector2(660,66),economy_view)
 
@@ -2020,7 +2026,7 @@ func online_offer_detail(id: String):
   var b = button("Liberar projeto" if offer.action == "blueprint" else "Confirmar aquisição",Vector2(30,795+n*155),Vector2(660,65),func(): online_offer_confirm(id,offer))
   b.disabled = not offer.ready or online_offer_busy
  if offers.is_empty(): label_at("Indisponível",Vector2(30,760),Vector2(660,60),22)
- button("Campanha online",Vector2(30,1170),Vector2(660,66),online_campaign)
+ button("Voltar à coleção",Vector2(30,1170),Vector2(660,66),func(): gallery_view("online_offers"))
 
 func online_offer_confirm(id: String, offer: Dictionary):
  if online_offer_busy: return

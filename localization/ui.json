@@ -2523,5 +2523,15 @@
     "legacy": "Não foi possível salvar a solicitação. Tente novamente.",
     "pt-BR": "Não foi possível salvar a solicitação. Tente novamente.",
     "en": "Could not save the request. Please try again."
+  },
+  "extra.505": {
+    "legacy": "OFERTAS ONLINE",
+    "pt-BR": "OFERTAS ONLINE",
+    "en": "ONLINE OFFERS"
+  },
+  "extra.506": {
+    "legacy": "Ver coleção",
+    "pt-BR": "Ver coleção",
+    "en": "View collection"
   }
 }

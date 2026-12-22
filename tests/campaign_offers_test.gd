@@ -23,6 +23,12 @@ func run():
  root.add_child(scene)
  await process_frame
  scene.online_campaign_data = rich
+ scene.gallery_view("online_offers")
+ assert(scene.screen == "online_offers" and scene.gallery_loaded > 0)
+ scene.gallery_search.text = "rose"
+ scene.gallery_changed()
+ assert(scene.gallery_results.size() > 0)
+ scene.gallery_save_scroll()
  scene.online_loadout.update("test",state.owned,state.equipped)
  var item = state.CATALOG.filter(func(e): return e.source == "shop")[0]
  scene.online_offer_detail(item.id)

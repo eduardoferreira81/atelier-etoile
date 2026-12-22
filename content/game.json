@@ -1719,6 +1719,19 @@
         "romântico",
         "elegante"
       ]
+    },
+    {
+      "id": "trousers_herbarium",
+      "name": "Calças Herbário",
+      "cat": 7,
+      "file": "garments/trousers_herbarium.png",
+      "source": "shop",
+      "price": 75,
+      "tags": [
+        "formal",
+        "elegante",
+        "botânico"
+      ]
     }
   ],
   "RECIPES": {
