@@ -86,6 +86,7 @@ def paint(commands):
             mk=(m["lip"],m["eye"],m["strength"]) if m else ()
             low,high=c.get("slice",[0,1])
             im=texture(c["path"],c.get("mask",False),c.get("hue",0),low,high,mk)
+            if "region" in c: im=im.crop(bounds(c["region"]))
             im,offset=fit(im,(w,h),c["stretch"])
             layer.alpha_composite(im,offset)
         elif kind=="color": d.rectangle((0,0,w,h),fill="#"+c["color"])
@@ -97,8 +98,8 @@ def paint(commands):
             pts=SLOTS[slot] if slot<len(SLOTS) else SLOTS[5]
             u=min(w,h)/32
             d.line([(w/2+a*u,h/2+b*u) for a,b in pts],fill="#ffe1c5",width=max(1,round(2*u)),joint="curve")
-        elif kind in ("label","button","input"):
-            if kind in ("button","input"):
+        elif kind in ("label","button","input","panel"):
+            if kind in ("button","input","panel"):
                 d.rounded_rectangle((0,0,w-1,h-1),radius=c.get("radius",3),fill="#"+c.get("bg","423052ff"),
                   outline="#"+c.get("border","ccccccff"),width=max(1,c.get("border_width",1)))
             text=c.get("text","")

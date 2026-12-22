@@ -23,6 +23,15 @@ var wardrobe_rendered_category = -1
 var wardrobe_items_scroll: ScrollContainer
 var wardrobe_tabs: Array = []
 var wardrobe_tab_selected = -1
+var wardrobe_icon_cache: Dictionary = {}
+const WARDROBE_ATLAS = preload("res://art/ui/wardrobe/categories.png")
+const WARDROBE_TILE = preload("res://art/ui/wardrobe/tile.png")
+const WARDROBE_TILE_SELECTED = preload("res://art/ui/wardrobe/tile-selected.png")
+const WARDROBE_GROUPS = [
+ ["Roupas",[0,6,7,8,11,2]],
+ ["Cabelo e rosto",[1,13,9,16,14,10]],
+ ["Acessórios",[15,3,17,12,18,19,5,20,4]]
+]
 var wardrobe_categories_scroll: ScrollContainer
 var wardrobe_grid: GridContainer
 var wardrobe_category_offset = 0
@@ -584,7 +593,7 @@ func wardrobe_append(amount: int):
   if entry.file != "":
    var icon = picture(thumbnail(entry.file),Vector2(6,5),Vector2(80,75),card,true)
    tint(icon,float(competition_hues(online_campaign_data.get("activeDyes",{})).get(id,state.item(id).get("hue",0))) if online else state.item_hue(id))
-  else: slot_icon(category,Vector2(30,23),Vector2(32,32),card)
+  else: wardrobe_icon_view(category,Vector2(24,10),Vector2(44,44),card)
   var title = label_at(str(entry.name),Vector2(4,80),Vector2(84,32),13,Color("#ffe3ed"),card)
   title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
   title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -617,6 +626,30 @@ func wardrobe_change_category(c: int):
  wardrobe_page = 0
  wardrobe_view()
 
+func wardrobe_icon(slot: int) -> Texture2D:
+ if not wardrobe_icon_cache.has(slot):
+  var icon = AtlasTexture.new()
+  icon.atlas = WARDROBE_ATLAS
+  icon.region = Rect2((slot%5)*150,int(slot/5)*150,150,150)
+  icon.filter_clip = true
+  wardrobe_icon_cache[slot] = icon
+ return wardrobe_icon_cache[slot]
+
+func wardrobe_icon_view(slot: int, pos: Vector2, extent: Vector2, parent: Control):
+ var icon = TextureRect.new()
+ icon.texture = wardrobe_icon(slot)
+ icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+ icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+ icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ put(icon,pos,extent,parent)
+
+func wardrobe_select_tile(slot: int, selected: bool):
+ var tab: Button = wardrobe_tabs[slot]
+ var tile: TextureRect = tab.get_node("Tile")
+ tile.texture = WARDROBE_TILE_SELECTED if selected else WARDROBE_TILE
+ var caption: Label = tab.get_node("Caption")
+ caption.add_theme_color_override("font_color",Color("#365635") if selected else Color("#594b4b"))
+
 func wardrobe_view():
  var reuse_rail = is_instance_valid(wardrobe_categories_scroll)
  if screen == "wardrobe": wardrobe_remember_scroll()
@@ -627,11 +660,11 @@ func wardrobe_view():
  var base = wardrobe_base()
  var look = state.outfit_with(preview,base) if preview != "" else base
  var makeup = state.makeup_custom.get(str(look[9]),{}) if online else {}
- look_stage(Vector2(20,145),Vector2(350,650),look,null,competition_hues(online_campaign_data.get("activeDyes",{})) if online else {},makeup,online)
+ look_stage(Vector2(20,145),Vector2(320,650),look,null,competition_hues(online_campaign_data.get("activeDyes",{})) if online else {},makeup,online)
  var search = LineEdit.new()
  search.placeholder_text = "Buscar nesta categoria"
  search.text = wardrobe_query
- put(search,Vector2(20,92),Vector2(350,45))
+ put(search,Vector2(20,92),Vector2(320,45))
  search.text_changed.connect(wardrobe_search_changed)
  var categories: ScrollContainer
  if reuse_rail:
@@ -640,25 +673,48 @@ func wardrobe_view():
  else:
   categories = ScrollContainer.new()
   categories.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-  put(categories,Vector2(378,92),Vector2(110,760),self)
+  put(categories,Vector2(346,92),Vector2(148,760),self)
+  categories.add_theme_stylebox_override("panel",style(Color("#f4f0e5"),Color("#b9b5a0"),14))
   wardrobe_categories_scroll = categories
-  wardrobe_tabs = []
+  wardrobe_tabs.resize(State.CATEGORIES.size())
   var rail = VBoxContainer.new()
+  rail.add_theme_constant_override("separation",5)
   rail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
   categories.add_child(rail)
-  for c in range(State.CATEGORIES.size()):
-   var tab = button("",Vector2.ZERO,Vector2(94,67),func(): wardrobe_change_category(c),rail)
-   tab.custom_minimum_size = Vector2(94,67)
-   tab.accessibility_name = State.CATEGORIES[c]
-   wardrobe_tabs.append(tab)
-   slot_icon(c,Vector2(31,3),Vector2(30,30),tab)
-   var caption = label_at(State.CATEGORIES[c],Vector2(2,34),Vector2(90,30),12,Color("#ffe3ed"),tab)
-   caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-   caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+  for group in WARDROBE_GROUPS:
+   var heading = Label.new()
+   heading.text = str(group[0]).to_upper()
+   heading.add_theme_font_size_override("font_size",12)
+   heading.add_theme_color_override("font_color",Color("#587451"))
+   heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+   heading.custom_minimum_size = Vector2(132,26)
+   rail.add_child(heading)
+   for c in group[1]:
+    var tab = button("",Vector2.ZERO,Vector2(132,48),func(): wardrobe_change_category(c),rail)
+    tab.custom_minimum_size = Vector2(132,48)
+    tab.accessibility_name = State.CATEGORIES[c]
+    var flat = StyleBoxEmpty.new()
+    for state_name in ["normal","hover","pressed","disabled"]:
+     tab.add_theme_stylebox_override(state_name,flat)
+    var tile = TextureRect.new()
+    tile.name = "Tile"
+    tile.texture = WARDROBE_TILE
+    tile.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    tile.stretch_mode = TextureRect.STRETCH_SCALE
+    tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    put(tile,Vector2.ZERO,Vector2(132,48),tab)
+    wardrobe_icon_view(c,Vector2(8,5),Vector2(36,36),tab)
+    var caption = label_at(State.CATEGORIES[c],Vector2(46,3),Vector2(80,39),15 if State.CATEGORIES[c].length() < 14 else 13,Color("#594b4b"),tab)
+    caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    caption.name = "Caption"
+    caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+    caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    wardrobe_tabs[c] = tab
+  wardrobe_tab_selected = -1
  if wardrobe_tab_selected != category:
   if wardrobe_tab_selected >= 0 and wardrobe_tab_selected < wardrobe_tabs.size():
-   wardrobe_tabs[wardrobe_tab_selected].add_theme_stylebox_override("normal",style(Color("#423052"),Color("#a27e9f")))
-  wardrobe_tabs[category].add_theme_stylebox_override("normal",style(Color("#75506f"),Color("#ffe1a0")))
+   wardrobe_select_tile(wardrobe_tab_selected,false)
+  wardrobe_select_tile(category,true)
   wardrobe_tab_selected = category
  categories.set_deferred("scroll_vertical",wardrobe_category_offset)
  button("Nome" if wardrobe_sort == 1 else "Padrão",Vector2(496,92),Vector2(96,45),func():
@@ -683,8 +739,8 @@ func wardrobe_view():
  wardrobe_fill()
  items_scroll.get_v_scroll_bar().value_changed.connect(func(v): wardrobe_scroll_changed(v,items_scroll))
  items_scroll.set_deferred("scroll_vertical",int(wardrobe_offsets.get(category,0)))
- button("Ampliar",Vector2(20,805),Vector2(165,48),zoom_open)
- button("Camadas",Vector2(195,805),Vector2(175,48),layers_open)
+ button("Ampliar",Vector2(20,805),Vector2(155,48),zoom_open)
+ button("Camadas",Vector2(185,805),Vector2(155,48),layers_open)
  label_at("Peças · "+State.CATEGORIES[category]+" · %d" % wardrobe_results.size(),Vector2(20,858),Vector2(660,45),18,Color("#ffe1a0"))
  if not online and preview != "":
   button("★ Favoritar prévia" if not state.favorites.has(preview) else "★ Remover favorito",Vector2(28,920),Vector2(325,55),func():
@@ -1951,7 +2007,7 @@ func competition_view(after: int = 0, card_page: int = 0):
     card.pressed.connect(func(): competition_preview(e))
     look_stage(Vector2(8,8),Vector2(306,285),e.look,card,competition_hues(e.get("dyes",{})),competition_entry_makeup(e),true)
     var caption = label_at("#%d%s" % [int(e.id)," · seu envio" if e.mine else ""],Vector2(8,295),Vector2(306,48),18,Color("#ffe1a0"),card)
-    caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
     caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
    if result.entries.is_empty(): label_at("Nenhum visual disponível.",Vector2(30,260),Vector2(640,70),22)
    if card_page > 0:

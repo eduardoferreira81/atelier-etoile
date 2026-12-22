@@ -20,7 +20,11 @@ func collect(node: Node, clip: Rect2):
    var cmd = {"rect":rect_data(r),"clip":rect_data(clip)}
    if node is TextureRect and node.texture != null:
     cmd["type"] = "texture"
-    cmd["path"] = node.texture.resource_path
+    if node.texture is AtlasTexture:
+     cmd["path"] = node.texture.atlas.resource_path
+     var region = node.texture.region
+     cmd["region"] = rect_data(region)
+    else: cmd["path"] = node.texture.resource_path
     cmd["stretch"] = node.stretch_mode
     if node.material is ShaderMaterial:
      var hue = node.material.get_shader_parameter("hue_shift")
@@ -33,6 +37,14 @@ func collect(node: Node, clip: Rect2):
      var lip = node.material.get_shader_parameter("lip_color")
      if lip != null:
       cmd["makeup"] = {"lip":lip.to_html(false),"eye":node.material.get_shader_parameter("eye_color").to_html(false),"strength":node.material.get_shader_parameter("strength")}
+   elif node is ScrollContainer:
+    var panel = node.get_theme_stylebox("panel")
+    if panel is StyleBoxFlat:
+     cmd["type"] = "panel"
+     cmd["bg"] = panel.bg_color.to_html()
+     cmd["border"] = panel.border_color.to_html()
+     cmd["radius"] = panel.corner_radius_top_left
+     cmd["border_width"] = panel.border_width_top
    elif node is LineEdit:
     cmd["type"] = "input"
     cmd["text"] = node.text if node.text != "" else node.placeholder_text
@@ -44,6 +56,10 @@ func collect(node: Node, clip: Rect2):
      cmd["border"] = box.border_color.to_html()
      cmd["radius"] = box.corner_radius_top_left
      cmd["border_width"] = box.border_width_top
+    elif box is StyleBoxEmpty:
+     cmd["bg"] = "00000000"
+     cmd["border"] = "00000000"
+     cmd["border_width"] = 0
     else: cmd["bg"] = "423052ff"
    elif node is Button:
     cmd["type"] = "button"
@@ -56,6 +72,10 @@ func collect(node: Node, clip: Rect2):
      cmd["border"] = box.border_color.to_html()
      cmd["radius"] = box.corner_radius_top_left
      cmd["border_width"] = box.border_width_top
+    elif box is StyleBoxEmpty:
+     cmd["bg"] = "00000000"
+     cmd["border"] = "00000000"
+     cmd["border_width"] = 0
     else: cmd["bg"] = "423052ff"
    elif node is Label:
     cmd["type"] = "label"

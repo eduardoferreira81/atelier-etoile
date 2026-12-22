@@ -16,6 +16,7 @@ def encode(path, size=None, mask=False):
 assets={'map':encode(Path('art/world/lumen.png'),'700x1050')}
 assets.update({key:encode(Path('art/world/'+file),'700x1050') for key,file in [('world','world.webp')]})
 assets.update({r['id']:encode(Path(r['art']),'700x1050') for r in content['REGIONS']})
+assets['wardrobe_icons']=encode(Path('art/ui/wardrobe/categories.png'),'750x750')
 assets['home']=encode(Path('art/world/private-atelier.webp'),'700x1050')
 for item in content['HOME']:
  assets['home_'+item['id']]='data:image/svg+xml;base64,'+base64.b64encode(Path(item['art']).read_bytes()).decode()
