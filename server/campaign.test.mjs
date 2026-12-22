@@ -278,3 +278,21 @@ test('campaign and arena attempts replay without charging energy twice',()=>{
  assert.throws(()=>c.play('a','invitation',look,now,'invalid'),/identifier/);
  s.db.close();
 });
+
+
+test('result breakdown explains actual judged look and survives idempotent replay',()=>{
+ const s=new Store(':memory:','x'.repeat(32),null);s.provision('a');
+ const c=new Campaign(s),now=Date.UTC(2026,0,5),styled=[...look];
+ styled[0]='separates';styled[6]='top_rose';styled[7]='bottom_rose';
+ const request='a'.repeat(32),first=c.play('a','invitation',styled,now,request);
+ assert.equal(first.breakdown.length,6);
+ assert.equal(first.breakdown.reduce((n,r)=>n+r.earned,0),first.points);
+ assert.deepEqual(c.play('a','invitation',styled,now,request).breakdown,first.breakdown);
+ const weighted={style_targets:[{slot:0,tag:'classic',weight:3},{slot:1,tag:'romantic',weight:2}]};
+ const rows=c.scoreBreakdown(weighted,styled);
+ assert.equal(c.score(weighted,styled),Math.round(100*rows.reduce((n,r)=>n+r.earned,0)/5));
+ const duel=c.arena('a','invitation',styled,now);
+ assert.deepEqual(duel.breakdown,first.breakdown);
+ assert.equal(duel.base,first.points);
+ s.db.close();
+});

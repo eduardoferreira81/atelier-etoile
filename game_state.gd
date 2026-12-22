@@ -226,17 +226,30 @@ func legacy_slot_match(look: Array, target: Array, slot: int) -> int:
  var actual = item(str(look[slot]))
  return 1 if actual.get("tags",[]).any(func(tag): return wanted.get("tags",[]).has(tag)) else 0
 
+# Rows retain the original weight so the result screen can explain the score.
+func score_breakdown(i: int, look: Array) -> Array:
+ var rows = []
+ var rules = MISSIONS[i].get("style_targets",[])
+ if not rules.is_empty():
+  for rule in rules:
+   var c = int(rule.slot)
+   var weight = int(rule.weight)
+   if c < 0 or c >= look.size() or weight <= 0: continue
+   var matched = item(str(look[c])).get("tags",[]).has(rule.tag)
+   rows.append({"slot":c,"tag":str(rule.tag),"earned":weight if matched else 0,"possible":weight})
+  return rows
+ var weights = [25,15,15,15,15,15]
+ for c in range(6):
+  var level = legacy_slot_match(look,MISSIONS[i].target,c)
+  var earned = weights[c] if level == 2 else (int(weights[c]*0.65) if level == 1 else 0)
+  rows.append({"slot":c,"tag":"","earned":earned,"possible":weights[c]})
+ return rows
+
 func score(i: int) -> int:
  if not MISSIONS[i].get("style_targets",[]).is_empty():
   return score_style(equipped,MISSIONS[i].style_targets)
  var points = 0
- var weights = [25,15,15,15,15,15]
- for c in range(6):
-  var match_level = legacy_slot_match(equipped,MISSIONS[i].target,c)
-  if match_level == 2:
-   points += weights[c]
-  elif match_level == 1:
-   points += int(weights[c] * 0.65)
+ for row in score_breakdown(i,equipped): points += int(row.earned)
  return points
 
 func score_details(i: int) -> String:

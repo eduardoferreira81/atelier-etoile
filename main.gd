@@ -1014,7 +1014,7 @@ func evaluate():
   notify(result.text,"Prova indisponível")
   return
  persist()
- last_result = {"text":result.text,"points":state.score(mission),"mission":mission,"detail":state.score_details(mission),"arena":false}
+ last_result = {"text":result.text,"points":state.score(mission),"mission":mission,"detail":state.score_details(mission),"look":state.equipped.duplicate(),"breakdown":state.score_breakdown(mission,state.equipped),"arena":false}
  result_view()
 
 func result_view():
@@ -1030,25 +1030,18 @@ func result_view():
   arena_result_details()
   return
  var mission = int(last_result.get("mission",0))
- var targets = State.MISSIONS[mission].get("style_targets",[])
- var rows = []
- if not targets.is_empty():
-  for rule in targets:
-   var c = int(rule.slot)
-   var match_tag = state.item(result_look[c]).tags.has(rule.tag)
-   rows.append([State.CATEGORIES[c]+" · "+str(rule.tag),int(rule.weight) if match_tag else 0,int(rule.weight)])
- else:
-  for c in range(6):
-   var match_level = state.legacy_slot_match(result_look,State.MISSIONS[mission].target,c)
-   rows.append([State.CATEGORIES[c],match_level,2])
+ var rows = last_result.get("breakdown",state.score_breakdown(mission,result_look))
  for n in range(mini(rows.size(),6)):
   var r = rows[n]
-  label_at(str(r[0]),Vector2(35,590+n*55),Vector2(340,48),18)
+  var name = localizer.text(str(State.CATEGORIES[int(r.slot)]))
+  if not str(r.get("tag","")).is_empty(): name += " · " + localizer.text(str(r.tag))
+  label_at(name,Vector2(35,590+n*55),Vector2(300,48),18)
   var bar = ProgressBar.new()
-  bar.max_value = r[2]
-  bar.value = r[1]
+  bar.max_value = maxf(1,float(r.possible))
+  bar.value = float(r.earned)
   bar.show_percentage = false
-  put(bar,Vector2(385,603+n*55),Vector2(295,20))
+  put(bar,Vector2(340,603+n*55),Vector2(230,20))
+  label_at("%d / %d" % [int(r.earned),int(r.possible)],Vector2(575,590+n*55),Vector2(115,48),17)
  var info = label_at(str(last_result.get("text","")),Vector2(35,935),Vector2(650,160),20)
  info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
  button("Comparar com o tema",Vector2(30,1095),Vector2(660,60),result_compare)
@@ -2123,7 +2116,7 @@ func online_pending_resume(record: Dictionary):
  var mission = str(record.body.mission)
  var arena = path == "/api/campaign/arena"
  last_result = {"points":int(result.points),"mission":State.MISSION_IDS.find(mission),"look":record.body.look,
-  "online_campaign":not arena,"online_arena":arena,"arena":arena,
+  "online_campaign":not arena,"online_arena":arena,"arena":arena,"breakdown":result.get("breakdown",[]),
   "text":"Prova online · %d/100 pontos" % int(result.points)}
  if arena:
   last_result.merge({"text":"%s · %d contra %d" % ["Vitória" if result.won else "Derrota",int(result.points),int(result.opponent)],
@@ -2168,7 +2161,7 @@ func online_arena_play(id: String):
  set_online_inventory(result.state)
  last_result = {"points":int(result.points),"mission":State.MISSION_IDS.find(id),"arena":true,"online_arena":true,
   "text":"%s · %d contra %d" % ["Vitória" if result.won else "Derrota",int(result.points),int(result.opponent)],
-  "look":look,"base":result.get("base",int(result.points)-int(result.bonus)),"opponent":result.opponent,"won":result.won,"activations":result.get("activations",[])}
+  "look":look,"breakdown":result.get("breakdown",[]),"base":result.get("base",int(result.points)-int(result.bonus)),"opponent":result.opponent,"won":result.won,"activations":result.get("activations",[])}
  result_view()
 
 func online_mission(id: String):
@@ -2192,7 +2185,7 @@ func online_play(id: String):
   return
  online_campaign_data = result.state
  set_online_inventory(result.state)
- last_result = {"points":int(result.points),"mission":State.MISSION_IDS.find(id),"online_campaign":true,"look":look,
+ last_result = {"points":int(result.points),"mission":State.MISSION_IDS.find(id),"online_campaign":true,"look":look,"breakdown":result.get("breakdown",[]),
   "text":"Prova online · %d/100 pontos" % int(result.points)}
  result_view()
 

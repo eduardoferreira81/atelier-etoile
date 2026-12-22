@@ -49,6 +49,14 @@ func run():
  s.record_event_win(1,now)
  assert(s.claim_event("petal_festival",now) and not s.claim_event("petal_festival",now))
  assert(s.choose_story(0,1) and not s.choose_story(0,99))
+ for i in range(State.MISSIONS.size()):
+  var breakdown = s.score_breakdown(i,s.equipped)
+  assert(breakdown.size() == 6)
+  var earned = 0
+  for row in breakdown:
+   assert(int(row.earned) >= 0 and int(row.earned) <= int(row.possible))
+   earned += int(row.earned)
+  assert(earned == s.score(i))
  var duel = s.arena_score(0,["focus","spark"])
  assert(duel.won and duel.base == s.score(0) and duel.activations.size() == 2)
  assert(duel.bonus == int(duel.activations[0].points)+int(duel.activations[1].points))

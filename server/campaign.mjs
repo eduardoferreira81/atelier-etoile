@@ -106,20 +106,20 @@ export class Campaign {
  available(m,cleared){
   return (m.requires||data.MISSION_GATES[data.MISSION_IDS[data.MISSIONS.indexOf(m)]]||[]).every(x=>cleared.includes(x));
  }
- score(m,look){
+ scoreBreakdown(m,look){
   if(m.style_targets?.length){
-   let total=0,points=0;
-   for(const r of m.style_targets){if(r.weight<=0||r.slot<0||r.slot>=look.length)continue;
-    total+=r.weight;if(catalog.get(look[r.slot])?.tags.includes(r.tag))points+=r.weight;}
-   return total?Math.round(100*points/total):0;
+   return m.style_targets.filter(r=>r.weight>0&&r.slot>=0&&r.slot<look.length)
+    .map(r=>({slot:r.slot,tag:r.tag,earned:catalog.get(look[r.slot])?.tags.includes(r.tag)?r.weight:0,possible:r.weight}));
   }
-  let points=0;
-  for(const [c,w] of [25,15,15,15,15,15].entries()){
-   const match=legacySlotMatch(catalog,look,m.target,c);
-   if(match===2)points+=w;
-   else if(match===1)points+=Math.floor(w*0.65);
-  }
-  return points;
+  return [25,15,15,15,15,15].map((weight,slot)=>{
+   const level=legacySlotMatch(catalog,look,m.target,slot);
+   return {slot,tag:'',earned:level===2?weight:level===1?Math.floor(weight*0.65):0,possible:weight};
+  });
+ }
+ score(m,look){
+  const rows=this.scoreBreakdown(m,look);
+  const earned=rows.reduce((n,r)=>n+r.earned,0),possible=rows.reduce((n,r)=>n+r.possible,0);
+  return m.style_targets?.length?(possible?Math.round(100*earned/possible):0):earned;
  }
  attempt(id,requestId,kind,payload,now,operation){
   if(requestId===null||requestId===undefined)return this.store.transaction(operation);
@@ -161,7 +161,7 @@ export class Campaign {
     this.db.prepare('UPDATE campaign_state SET coins=coins+?,fabric=fabric+?,flowers=flowers+? WHERE account=?')
      .run(first?m.reward:12,first?m.fabric:1,first?m.flowers:0,id);
    }
-   return {points,state:this.state(id,now)};
+   return {points,breakdown:this.scoreBreakdown(m,look),state:this.state(id,now)};
   });
  }
  dye(id,item,color,now=Date.now()){
@@ -204,7 +204,7 @@ export class Campaign {
    this.db.prepare(`UPDATE campaign_rewards SET arena_plays=CASE WHEN arena_day=? THEN arena_plays+1 ELSE 1 END,
     arena_day=?,seals=seals+?,ribbons=ribbons+? WHERE account=?`)
     .run(day,day,won?e.arena_seals:0,won?e.arena_ribbons:0,id);
-   return {points,opponent,won,bonus,base,activations,state:this.state(id,now)};
+   return {points,opponent,won,bonus,base,activations,breakdown:this.scoreBreakdown(m,look),state:this.state(id,now)};
   });
  }
  reward(id,action,item,currency,now=Date.now(),requestId=null){
