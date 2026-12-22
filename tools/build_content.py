@@ -25,6 +25,8 @@ def validate(d):
   if i.get('source')=='event':check(i.get('eventId') in d.get('EVENTS',{}),f'{id}: unknown event')
  for c,s in enumerate(slots):
   check(s['empty'] in items and items[s['empty']]['cat']==c,f'Slot {c}: invalid default')
+ for skill in d['ARENA_SKILLS']:
+  check(isinstance(skill.get('phase'),int) and 0<=skill['phase']<3,f"{skill['id']}: invalid arena phase")
  for id,e in d.get('EVENTS',{}).items():
   check(isinstance(e.get('epoch'),int) and 0<e.get('duration',0)<=e.get('period',0),f'{id}: invalid event schedule')
  mids=d['MISSION_IDS']; missions=d['MISSIONS']; gates=d['MISSION_GATES']

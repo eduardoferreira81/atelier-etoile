@@ -68,3 +68,9 @@ assert(elements.app.innerHTML.includes("card"));
 run("turn(100)");
 assert(run("page===Math.ceil(DATA.catalog.filter(i=>i.cat===0&&game.s.owned.includes(i.id)).length/6)-1"));
 console.log('Wardrobe pagination passed');
+
+run("arenaPreview(0); toggleSkill('focus'); arenaStep(1); toggleSkill('spark'); arenaStep(1); toggleSkill('bloom')");
+assert(run("arenaSkills.length===2 && arenaRounds[2]===null && arenaPhase===2"));
+run("arenaStep(-1); toggleSkill('spark'); arenaStep(1); toggleSkill('bloom')");
+assert(run("arenaSkills.join(',')==='focus,bloom'"));
+console.log('Arena phases passed');

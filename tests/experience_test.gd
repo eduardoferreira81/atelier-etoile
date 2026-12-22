@@ -76,6 +76,18 @@ func run():
  await process_frame
  scene.arena_preview(0)
  await process_frame
+ assert(scene.arena_phase == 0 and scene.arena_rounds == [null,null,null])
+ for b in scene.find_children("*","Button",true,false):
+  if b.text.begins_with("Foco"):
+   b.pressed.emit()
+   break
+ assert(scene.arena_skills == ["focus"])
+ for b in scene.find_children("*","Button",true,false):
+  if b.text == "Próxima etapa":
+   b.pressed.emit()
+   break
+ assert(scene.arena_phase == 1)
+ await process_frame
  scene.shop_view()
  await process_frame
  scene.last_result = {"points":100,"mission":0,"text":"Vitória"}

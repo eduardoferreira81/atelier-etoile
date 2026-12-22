@@ -17,7 +17,7 @@ button{min-height:44px}input,select{min-height:44px;max-width:100%;background:#3
 <script>
 let loaded=AtelierSave.read(localStorage);
 let game=new Atelier(DATA,loaded.data||null);
-let arenaMission=0,arenaSkills=[],dyePreview=-1,zoomLevel=1.8,zoomX=.54,zoomY=.13;
+let arenaMission=0,arenaSkills=[],arenaRounds=[null,null,null],arenaPhase=0,dyePreview=-1,zoomLevel=1.8,zoomX=.54,zoomY=.13;
 const zoomPointers=new Map();
 let makeupId="",makeupDraft={},dressPreview="",homeSlot="wall",homePreview="portrait",homeShowPreview=true;
 let view="world",cat=0,mission=-1,page=0,place="palace",favOnly=false,dyeId="lilac",storyPage=0;
@@ -184,9 +184,10 @@ function draw(){
   h+=btn("Provador","freeDress()")+btn("Economia","go('economy')");
  }else if(view==="arenaPreview"){
   let m=DATA.missions[arenaMission],op=[...game.s.equipped];for(let c=0;c<6;c++)op[c]=m.target[c];for(let c=6;c<op.length;c++)op[c]=DATA.slots[c].empty;
-  h='<h2>'+esc(m.name)+'</h2><div class="duel"><div>Seu visual'+lookStage(game.s.equipped)+'</div><div>Oponente'+lookStage(op)+'</div></div><p>Oponente · '+(60+(arenaMission*7)%23)+' pontos. Escolha até duas habilidades.</p><div class="bar">';
-  DATA.arenaSkills.forEach(k=>{h+=btn((arenaSkills.includes(k.id)?"✓ ":"")+k.name+" · +"+k.bonus+" "+k.tag,"toggleSkill(\'"+k.id+"\')",arenaSkills.includes(k.id)?"selected":"")});
-  h+='</div>'+btn("Disputar","arena(arenaMission,arenaSkills)")+btn("Provador","freeDress()")+btn("Arena","go(\'arena\')");
+  h='<h2>'+esc(m.name)+'</h2><div class="duel"><div>Seu visual'+lookStage(game.s.equipped)+'</div><div>Oponente'+lookStage(op)+'</div></div><p>Oponente · '+(60+(arenaMission*7)%23)+' pontos · etapa '+(arenaPhase+1)+'/3</p>';
+  h+='<h3>'+["Preparação","Apresentação","Finalização"][arenaPhase]+'</h3><p>Escolha uma habilidade ou avance sem usar.</p><div class="bar">';
+  DATA.arenaSkills.filter(k=>k.phase===arenaPhase).forEach(k=>{h+=btn((arenaRounds[arenaPhase]===k.id?"✓ ":"")+k.name+" · +"+k.bonus+" "+k.tag,"toggleSkill(\'"+k.id+"\')",arenaRounds[arenaPhase]===k.id?"selected":"")});
+  h+='</div><p>Habilidades · '+arenaSkills.length+'/2 · bônus previsto +'+(game.arenaDetails(arenaMission,arenaSkills)?.bonus||0)+'</p><div class="bar">'+btn("Anterior","arenaStep(-1)")+(arenaPhase<2?btn("Próxima etapa","arenaStep(1)"):btn("Disputar","arena(arenaMission,arenaSkills)"))+'</div>'+btn("Provador","freeDress()")+btn("Arena","go(\'arena\')");
  }else if(view==="detail"){
   let i=game.catalog[detailId],owned=game.s.owned.includes(i.id),locked=DATA.economy.blueprints[i.id]&&!game.s.blueprints.includes(i.id);
   h='<h2>'+esc(i.name)+'</h2>'+lookStage(game.outfitWith(i.id))+'<p>'+esc(detailCost(i))+'</p>';
@@ -292,8 +293,14 @@ function buy(id){let ok=game.buy(id);save();render();msg(ok?"Peça adquirida.":"
 function craft(id){let ok=game.craft(id);save();render();msg(ok?"Peça criada.":"Faltam recursos.")}
 function gather(k){let ok=game.gather(k);save();render();msg(ok?"Material coletado.":"Energia insuficiente.")}
 function daily(){let ok=game.daily();save();render();msg(ok?"Você recebeu 20 moedas.":"Já resgatado hoje.")}
-function arenaPreview(i){arenaMission=i;arenaSkills=[];go("arenaPreview")}
-function toggleSkill(id){if(arenaSkills.includes(id))arenaSkills=arenaSkills.filter(k=>k!==id);else if(arenaSkills.length<2)arenaSkills.push(id);render()}
+function arenaPreview(i){arenaMission=i;arenaSkills=[];arenaRounds=[null,null,null];arenaPhase=0;go("arenaPreview")}
+function arenaStep(n){arenaPhase=Math.max(0,Math.min(2,arenaPhase+n));render()}
+function toggleSkill(id){
+ const k=DATA.arenaSkills.find(x=>x.id===id);if(!k||k.phase!==arenaPhase)return;
+ if(arenaRounds[arenaPhase]===id)arenaRounds[arenaPhase]=null;
+ else if(arenaSkills.length<2||arenaRounds[arenaPhase]!==null)arenaRounds[arenaPhase]=id;
+ arenaSkills=arenaRounds.filter(x=>x!==null);render();
+}
 function arena(i,skills=[]){
  const duel=game.arenaDetails(i,skills),look=[...game.s.equipped],t=game.arena(i,Date.now(),skills);
  if(!duel||!t.includes(" · ")){msg(t);return}

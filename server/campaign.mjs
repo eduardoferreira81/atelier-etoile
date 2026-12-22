@@ -128,11 +128,16 @@ export class Campaign {
    return this.state(id,now);
   });
  }
- arena(id,mission,look,now=Date.now(),skills=[]){
+ arena(id,mission,look,now=Date.now(),skills=[],rounds=null){
   return this.store.transaction(()=>{
    const s=this.state(id,now),m=data.MISSIONS[data.MISSION_IDS.indexOf(mission)];
    if(!m||s.energy<2||s.arenaRemaining<1||!this.validLook(id,look,now))throw Error('Invalid arena attempt');
    if(!Array.isArray(skills)||skills.length>2||new Set(skills).size!==skills.length)throw Error('Invalid skills');
+   if(rounds!==null){
+    if(!Array.isArray(rounds)||rounds.length!==3||
+      rounds.some((skill,phase)=>skill!==null&&!data.ARENA_SKILLS.some(s=>s.id===skill&&s.phase===phase))||
+      JSON.stringify(rounds.filter(x=>x!==null))!==JSON.stringify(skills))throw Error('Invalid arena rounds');
+   }
    let bonus=0;const activations=[];
    for(const skillId of skills){
     const skill=data.ARENA_SKILLS.find(s=>s.id===skillId);

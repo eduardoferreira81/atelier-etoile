@@ -63,8 +63,11 @@ test('arena skills validate before spending and apply matching bonuses',()=>{
  const c=new Campaign(s),now=Date.UTC(2026,0,5),before=c.state('a',now);
  assert.throws(()=>c.arena('a','invitation',look,now,['focus','focus']));
  assert.throws(()=>c.arena('a','invitation',look,now,['unknown']));
+ assert.throws(()=>c.arena('a','invitation',look,now,['focus','spark'],['spark','focus',null]));
+ assert.throws(()=>c.arena('a','invitation',look,now,['focus','poise'],['focus','poise',null]));
+ assert.throws(()=>c.arena('a','invitation',look,now,['focus'],[null,null,null]));
  assert.equal(c.state('a',now).energy,before.energy);
- const r=c.arena('a','invitation',look,now,['focus','spark']);
+ const r=c.arena('a','invitation',look,now,['focus','spark'],['focus','spark',null]);
  assert.equal(r.points,100);assert.equal(r.won,true);assert.equal(r.opponent,60);
  assert.ok(r.bonus>0);
  assert.equal(r.base,100);

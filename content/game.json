@@ -2151,25 +2151,29 @@
       "id": "focus",
       "name": "Foco",
       "tag": "elegante",
-      "bonus": 4
+      "bonus": 4,
+      "phase": 0
     },
     {
       "id": "poise",
       "name": "Postura",
       "tag": "clássico",
-      "bonus": 4
+      "bonus": 4,
+      "phase": 0
     },
     {
       "id": "spark",
       "name": "Brilho",
       "tag": "gala",
-      "bonus": 4
+      "bonus": 4,
+      "phase": 1
     },
     {
       "id": "bloom",
       "name": "Florescer",
       "tag": "botânico",
-      "bonus": 4
+      "bonus": 4,
+      "phase": 2
     }
   ]
 }

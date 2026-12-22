@@ -34,6 +34,8 @@ var makeup_id = ""
 var makeup_draft: Dictionary = {}
 var makeup_stage
 var arena_skills: Array = []
+var arena_rounds: Array = [null,null,null]
+var arena_phase = 0
 var arena_selected = -1
 var arena_online = false
 var wardrobe_return = ""
@@ -1513,7 +1515,7 @@ func online_arena():
  button("Campanha online",Vector2(30,1170),Vector2(660,66),online_campaign)
 
 func online_arena_play(id: String):
- var result = await play_store.request_api("/api/campaign/arena",{"mission":id,"look":state.equipped,"skills":arena_skills})
+ var result = await play_store.request_api("/api/campaign/arena",{"mission":id,"look":state.equipped,"skills":arena_skills,"rounds":arena_rounds})
  if screen != "arena_preview": return
  arena_online = false
  if result.is_empty():
@@ -1833,6 +1835,8 @@ func arena_view():
 func arena_preview(i: int, online: bool = false):
  if arena_selected != i or arena_online != online:
   arena_skills = []
+  arena_rounds = [null,null,null]
+  arena_phase = 0
   arena_selected = i
  arena_online = online
  var mission = State.MISSIONS[i]
@@ -1846,19 +1850,32 @@ func arena_preview(i: int, online: bool = false):
  label_at("Seu visual",Vector2(30,100),Vector2(320,40),20)
  label_at("Treino · tema",Vector2(380,100),Vector2(320,40),20)
  label_at(mission.name,Vector2(30,625),Vector2(650,60),26,Color("#ffe1a0"))
- label_at("Oponente: %d pontos · escolha até 2 habilidades" % (60+(i*7)%23),Vector2(30,685),Vector2(660,48),19)
- for n in range(State.ARENA_SKILLS.size()):
-  var skill = State.ARENA_SKILLS[n]
+ label_at("Oponente: %d pontos · etapa %d/3" % [60+(i*7)%23,arena_phase+1],Vector2(30,685),Vector2(660,45),20)
+ var names = ["Preparação","Apresentação","Finalização"]
+ label_at(names[arena_phase]+" · escolha uma habilidade ou avance sem usar",Vector2(30,730),Vector2(660,48),18)
+ var n = 0
+ for skill in State.ARENA_SKILLS:
+  if int(skill.phase) != arena_phase: continue
   var id = str(skill.id)
-  var b = button(("%s%s · %s +%d" % ["✓ " if arena_skills.has(id) else "",skill.name,skill.tag,skill.bonus]),Vector2(30+(n%2)*335,740+int(n/2)*55),Vector2(320,50),func():
-   if arena_skills.has(id): arena_skills.erase(id)
-   elif arena_skills.size() < 2: arena_skills.append(id)
+  var b = button(("%s%s · %s +%d" % ["✓ " if arena_rounds[arena_phase] == id else "",skill.name,skill.tag,skill.bonus]),Vector2(30+n*335,785),Vector2(320,65),func():
+   if arena_rounds[arena_phase] == id: arena_rounds[arena_phase] = null
+   elif arena_rounds.count(null) > 1 or arena_rounds[arena_phase] != null: arena_rounds[arena_phase] = id
    else: notify("Escolha até duas habilidades.")
+   arena_skills = arena_rounds.filter(func(x): return x != null)
    arena_preview(i,online))
   b.tooltip_text = "Bônus se o visual tiver a característica "+str(skill.tag)
-  if arena_skills.has(id): b.add_theme_stylebox_override("normal",style(Color("#75506f"),Color("#ffe1a0")))
- button("Ajustar visual",Vector2(30,870),Vector2(320,70),func(): open_wardrobe(-1,"arena"))
- button("Disputar",Vector2(365,870),Vector2(325,70),func():
+  if arena_rounds[arena_phase] == id: b.add_theme_stylebox_override("normal",style(Color("#75506f"),Color("#ffe1a0")))
+  n += 1
+ button("Etapa anterior",Vector2(30,865),Vector2(320,65),func(): arena_phase -= 1; arena_preview(i,online)).disabled = arena_phase == 0
+ if arena_phase < 2:
+  button("Próxima etapa",Vector2(365,865),Vector2(325,65),func(): arena_phase += 1; arena_preview(i,online))
+ var preview = state.arena_score(i,arena_skills)
+ label_at("Habilidades · %d/2 · bônus previsto +%d" % [arena_skills.size(),int(preview.get("bonus",0))],Vector2(30,1025),Vector2(660,55),20,Color("#ffe1a0"))
+ button("Ajustar visual",Vector2(30,945),Vector2(320,70),func(): open_wardrobe(-1,"arena"))
+ button("Disputar",Vector2(365,945),Vector2(325,70),func():
+  if arena_phase != 2:
+   notify("Avance até a finalização para disputar.")
+   return
   if online:
    online_arena_play(State.MISSION_IDS[i])
    return
