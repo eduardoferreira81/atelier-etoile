@@ -306,3 +306,12 @@ test('silk waistcoat is independently purchased and validated',()=>{
  assert.equal(c.validLook('a',outfit,now),true);assert.equal(c.validLook('b',outfit,now),false);
  s.db.close();
 });
+
+test('ruby coat coexists with an independent top',()=>{
+ const s=new Store(':memory:','x'.repeat(32),null);s.provision('a');s.provision('b');const c=new Campaign(s),now=Date.UTC(2026,0,5);
+ c.state('a',now);s.db.prepare('UPDATE campaign_state SET coins=500 WHERE account=?').run('a');
+ c.acquire('a','waistcoat_teal',now);c.acquire('a','outer_ruby',now);
+ const outfit=[...look];outfit[0]='separates';outfit[6]='waistcoat_teal';outfit[7]='bottom_rose';outfit[8]='outer_ruby';
+ assert.equal(c.validLook('a',outfit,now),true);
+ assert.equal(c.validLook('b',outfit,now),false);s.db.close();
+});

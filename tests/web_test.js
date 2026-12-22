@@ -163,3 +163,8 @@ console.log('Independent silk waistcoat passed');
 assert(run(`(()=>{let look=game.s.equipped.slice();look[0]="separates";look[6]="waistcoat_teal";let html=lookStage(look);
  return html.includes("left:43.45703125%")&&html.includes("width:21.97265625%");})()`));
 console.log('Cropped sprite placement passed');
+
+assert(run(`(()=>{let g=new Atelier(DATA);g.s.coins=1000;
+ return g.buy("waistcoat_teal")&&g.equip("waistcoat_teal")&&g.buy("outer_ruby")&&g.equip("outer_ruby")
+ &&g.s.equipped[6]==="waistcoat_teal"&&g.s.equipped[8]==="outer_ruby";})()`));
+console.log('Independent ruby coat passed');

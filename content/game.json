@@ -1157,16 +1157,18 @@
       "id": "outer_ruby",
       "name": "Casaco Rubi",
       "cat": 8,
-      "file": "outfit_tailored.png",
+      "file": "garments/bolero_ruby.png",
       "source": "shop",
       "price": 45,
       "tags": [
         "celestial",
         "formal"
       ],
-      "slice": [
-        0.12,
-        0.46
+      "frame": [
+        130,
+        212,
+        766,
+        483
       ]
     },
     {
