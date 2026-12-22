@@ -97,3 +97,20 @@ test('online dyes are paid once, account scoped and captured in competition subm
  assert.deepEqual(comp.results('a',now+7*86400000)[0].entries[0].dyes,{rose:2});
  s.db.close();
 });
+
+test('saved online looks are validated and isolated across accounts',()=>{
+ const s=new Store(':memory:','x'.repeat(32),null);s.provision('a');s.provision('b');
+ const c=new Campaign(s),now=Date.UTC(2026,0,5);
+ c.acquire('a','sapphire',now);
+ const next=[...look];next[0]='sapphire';
+ assert.throws(()=>c.saveLook('b',next,0,now));
+ assert.equal(c.state('b',now).loadout,null);
+ assert.deepEqual(c.saveLook('a',next,0,now).look,next);
+ assert.deepEqual(c.state('a',now).loadout,next);
+ assert.equal(c.saveLook('a',look,0,now).conflict,true);
+ assert.equal(c.state('a',now).loadoutRevision,1);
+ assert.equal(c.state('b',now).loadout,null);
+ assert.throws(()=>c.saveLook('a',['sapphire'],1,now));
+ assert.deepEqual(c.state('a',now).loadout,next);
+ s.db.close();
+});

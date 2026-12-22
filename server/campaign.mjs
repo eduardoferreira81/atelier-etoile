@@ -19,7 +19,8 @@ export class Campaign {
    CREATE TABLE IF NOT EXISTS campaign_event_wins(account TEXT NOT NULL,event TEXT NOT NULL,cycle INTEGER NOT NULL,mission TEXT NOT NULL,PRIMARY KEY(account,event,cycle,mission));
    CREATE TABLE IF NOT EXISTS campaign_event_claims(account TEXT NOT NULL,event TEXT NOT NULL,cycle INTEGER NOT NULL,PRIMARY KEY(account,event,cycle));
    CREATE TABLE IF NOT EXISTS campaign_dyes(account TEXT NOT NULL,item TEXT NOT NULL,color INTEGER NOT NULL,PRIMARY KEY(account,item,color));
-   CREATE TABLE IF NOT EXISTS campaign_active_dyes(account TEXT NOT NULL,item TEXT NOT NULL,color INTEGER NOT NULL,PRIMARY KEY(account,item));`);
+   CREATE TABLE IF NOT EXISTS campaign_active_dyes(account TEXT NOT NULL,item TEXT NOT NULL,color INTEGER NOT NULL,PRIMARY KEY(account,item));
+   CREATE TABLE IF NOT EXISTS campaign_loadouts(account TEXT PRIMARY KEY,look TEXT NOT NULL,revision INTEGER NOT NULL);`);
  }
  ensure(id,now){
   this.db.prepare('INSERT OR IGNORE INTO campaign_state(account,energy_time) VALUES(?,?)').run(id,now);
@@ -55,7 +56,9 @@ export class Campaign {
   const dyes={},activeDyes={};
   for(const row of this.db.prepare('SELECT item,color FROM campaign_dyes WHERE account=?').all(id))(dyes[row.item]??=[]).push(row.color);
   for(const row of this.db.prepare('SELECT item,color FROM campaign_active_dyes WHERE account=?').all(id))activeDyes[row.item]=row.color;
-  return {coins:s.coins,fabric:s.fabric,flowers:s.flowers,energy,owned,cleared,blueprints,dyes,activeDyes,
+  const saved=this.db.prepare('SELECT look,revision FROM campaign_loadouts WHERE account=?').get(id);
+  const loadout=saved?JSON.parse(saved.look):null;
+  return {coins:s.coins,fabric:s.fabric,flowers:s.flowers,energy,owned,cleared,blueprints,dyes,activeDyes,loadout,loadoutRevision:saved?.revision||0,
    gems:r.gems,seals:r.seals,ribbons:r.ribbons,petals:r.petals,
    arenaRemaining:Math.max(0,data.ECONOMY.arena_limit-(r.arena_day===day?r.arena_plays:0)),
    dailyAvailable:r.daily<day,events,eventChallenges:this.eventChallenges(id,now)};
@@ -66,6 +69,18 @@ export class Campaign {
   if(!look.every((x,c)=>typeof x==='string'&&owned.has(x)&&catalog.get(x)?.cat===c))return false;
   return look[0]==='separates'?look[6]!=='none_top'&&look[7]!=='none_bottom':look[6]==='none_top'&&look[7]==='none_bottom';
  }
+ saveLook(id,look,revision,now=Date.now()){
+  if(!Number.isSafeInteger(revision)||revision<0)throw Error('Invalid revision');
+  return this.store.transaction(()=>{
+   if(!this.validLook(id,look,now))throw Error('Invalid loadout');
+   const old=this.db.prepare('SELECT revision FROM campaign_loadouts WHERE account=?').get(id)?.revision||0;
+   if(old!==revision)return {conflict:true,revision:old};
+   this.db.prepare('INSERT INTO campaign_loadouts VALUES(?,?,?) ON CONFLICT(account) DO UPDATE SET look=excluded.look,revision=excluded.revision')
+    .run(id,JSON.stringify(look),old+1);
+   return {look:[...look],revision:old+1};
+  });
+ }
+
  available(m,cleared){
   return (m.requires||data.MISSION_GATES[data.MISSION_IDS[data.MISSIONS.indexOf(m)]]||[]).every(x=>cleared.includes(x));
  }
