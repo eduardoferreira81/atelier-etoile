@@ -4,7 +4,7 @@ Jogo de moda para Godot 4.8 e Android, com demonstração web independente.
 
 O plano completo de entrega está em [docs/roteiro-jogo-completo.md](docs/roteiro-jogo-completo.md).
 
-A validação atual e as pendências estão em [docs/validacao-v0.40.md](docs/validacao-v0.40.md).
+A validação atual e as pendências estão em [docs/validacao-v0.41.md](docs/validacao-v0.41.md).
 
 A operação da nuvem, competição e critérios de lançamento estão em [docs/estrutura-v0.7.md](docs/estrutura-v0.7.md).
 
@@ -14,6 +14,7 @@ A estrutura, os fluxos disponíveis e os limites para produção estão em [docs
 
 ```sh
 python3 tools/build_content.py --check
+node tools/test_http_integration.mjs
 godot --headless --editor --import --quit
 bash tools/test_godot.sh
 node --test server/*.test.mjs

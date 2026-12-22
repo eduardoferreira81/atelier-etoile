@@ -2135,7 +2135,8 @@ func online_attempt_request(path: String, body: Dictionary) -> Dictionary:
  var account = str(play_store.wallet.get("accountId",""))
  if account.is_empty(): return {}
  var key = "attempt_"+(path+JSON.stringify(body)).sha256_text()
- var stored = JSON.parse_string(gather_pending.read_key(account,key))
+ var raw_record = gather_pending.read_key(account,key)
+ var stored = JSON.parse_string(raw_record) if not raw_record.is_empty() else null
  var request_id = str(stored.get("id","")) if stored is Dictionary else ""
  if request_id.is_empty():
   request_id = Crypto.new().generate_random_bytes(16).hex_encode()
