@@ -1774,6 +1774,19 @@
       "source": "starter",
       "price": 0,
       "tags": []
+    },
+    {
+      "id": "knit_ivory",
+      "name": "Tricô Marfim",
+      "cat": 6,
+      "file": "garments/knit_ivory.png",
+      "source": "shop",
+      "price": 55,
+      "tags": [
+        "clássico",
+        "casual",
+        "confortável"
+      ]
     }
   ],
   "RECIPES": {

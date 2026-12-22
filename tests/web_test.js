@@ -149,3 +149,5 @@ assert(run(`(()=>{let g=new Atelier(DATA);g.s.coins=1000;return g.buy("chestnut_
 console.log('Independent hair shape passed');
 assert(run(`(()=>{let g=new Atelier(DATA);return g.s.owned.includes("none_shoes")&&g.equip("none_shoes")&&g.equip("classic")&&g.s.equipped[2]==="classic"})()`));
 console.log('Footwear selection passed');
+assert(run(`(()=>{let g=new Atelier(DATA);g.s.coins=1000;return g.buy("knit_ivory")&&g.equip("knit_ivory")&&g.s.equipped[6]==="knit_ivory"})()`));
+console.log('Independent knit top passed');

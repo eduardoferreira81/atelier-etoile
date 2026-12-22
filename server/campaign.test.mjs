@@ -50,6 +50,7 @@ test('separate garments validate slots and ownership',()=>{
  c.acquire('a','trousers_herbarium',now);next[7]='trousers_herbarium';
  c.acquire('a','neck_emerald',now);next[15]='neck_emerald';
  c.acquire('a','chestnut_bob',now);next[1]='chestnut_bob';
+ c.acquire('a','knit_ivory',now);next[6]='knit_ivory';
  assert.equal(c.validLook('a',next,now),true);assert.equal(c.validLook('b',next,now),false);
  s.db.close();
 });
