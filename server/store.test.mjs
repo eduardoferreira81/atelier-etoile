@@ -1,3 +1,8 @@
+import {DatabaseSync} from 'node:sqlite';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {items} from './catalog.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Store} from './store.mjs';
@@ -63,4 +68,41 @@ test('recovery rotates credentials and recovery codes without changing balances'
  const code=s.recoveryCode(a.id);assert.throws(()=>s.recoverAccount(b.recovery));
  assert.equal(s.recoverAccount(code).id,a.id);
  s.db.close();
+});
+
+
+test('wallet revisions track balance, inventory and refunds without replay increments',async()=>{
+ const s=new Store(':memory:','x'.repeat(32),{verify:async()=>({purchaseState:0,quantity:1,obfuscatedExternalAccountId:s.obfuscated('alice')})});
+ s.provision('alice');
+ assert.equal(s.wallet('alice').revision,0);
+ await s.verify('alice','gems_100','token-revision');
+ const credited=s.wallet('alice');
+ assert.ok(credited.revision>0);
+ await s.verify('alice','gems_100','token-revision');
+ assert.equal(s.wallet('alice').revision,credited.revision);
+ s.db.prepare('UPDATE accounts SET balance=1000 WHERE id=?').run('alice');
+ const before=s.wallet('alice').revision;
+ const item=Object.keys(items)[0];
+ const bought=s.buy('alice',item);
+ assert.ok(bought.revision>before);
+ assert.equal(s.buy('alice',item).revision,bought.revision);
+ s.voidPurchase('token-revision');
+ assert.ok(s.wallet('alice').revision>bought.revision);
+ s.db.close();
+});
+
+test('existing wallets retain balances when revision tracking is installed',()=>{
+ const dir=mkdtempSync(join(tmpdir(),'atelier-wallet-')),path=join(dir,'legacy.sqlite');
+ try{
+  const legacy=new DatabaseSync(path);
+  legacy.exec("CREATE TABLE accounts(id TEXT PRIMARY KEY,auth_hash TEXT UNIQUE NOT NULL,balance INTEGER NOT NULL DEFAULT 0 CHECK(balance>=0)); INSERT INTO accounts VALUES('legacy','hash',42)");
+  legacy.close();
+  const s=new Store(path,'x'.repeat(32),null);
+  assert.equal(s.wallet('legacy').balance,42);
+  assert.equal(s.wallet('legacy').revision,0);
+  s.db.prepare('UPDATE accounts SET balance=43 WHERE id=?').run('legacy');
+  assert.equal(s.wallet('legacy').balance,43);
+  assert.ok(s.wallet('legacy').revision>0);
+  s.db.close();
+ }finally{rmSync(dir,{recursive:true,force:true})}
 });

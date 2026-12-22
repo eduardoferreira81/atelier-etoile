@@ -13,7 +13,26 @@ export class Store {
   CREATE TABLE IF NOT EXISTS voided_purchases(token_hash TEXT PRIMARY KEY, observed INTEGER NOT NULL);
   CREATE TABLE IF NOT EXISTS account_debt(account TEXT PRIMARY KEY, amount INTEGER NOT NULL CHECK(amount>=0));
   CREATE TABLE IF NOT EXISTS reconciliation_state(key TEXT PRIMARY KEY, value INTEGER NOT NULL);
-  CREATE TABLE IF NOT EXISTS account_recovery(account TEXT PRIMARY KEY, code_hash TEXT UNIQUE NOT NULL);`);
+  CREATE TABLE IF NOT EXISTS account_recovery(account TEXT PRIMARY KEY, code_hash TEXT UNIQUE NOT NULL);
+  CREATE TABLE IF NOT EXISTS wallet_versions(account TEXT PRIMARY KEY, revision INTEGER NOT NULL);
+  CREATE TRIGGER IF NOT EXISTS wallet_balance AFTER UPDATE OF balance ON accounts WHEN OLD.balance != NEW.balance BEGIN
+   INSERT INTO wallet_versions VALUES(NEW.id,1) ON CONFLICT(account) DO UPDATE SET revision=revision+1;
+  END;
+  CREATE TRIGGER IF NOT EXISTS wallet_item_insert AFTER INSERT ON inventory BEGIN
+   INSERT INTO wallet_versions VALUES(NEW.account,1) ON CONFLICT(account) DO UPDATE SET revision=revision+1;
+  END;
+  CREATE TRIGGER IF NOT EXISTS wallet_item_delete AFTER DELETE ON inventory BEGIN
+   INSERT INTO wallet_versions VALUES(OLD.account,1) ON CONFLICT(account) DO UPDATE SET revision=revision+1;
+  END;
+  CREATE TRIGGER IF NOT EXISTS wallet_debt_insert AFTER INSERT ON account_debt BEGIN
+   INSERT INTO wallet_versions VALUES(NEW.account,1) ON CONFLICT(account) DO UPDATE SET revision=revision+1;
+  END;
+  CREATE TRIGGER IF NOT EXISTS wallet_debt_update AFTER UPDATE OF amount ON account_debt WHEN OLD.amount != NEW.amount BEGIN
+   INSERT INTO wallet_versions VALUES(NEW.account,1) ON CONFLICT(account) DO UPDATE SET revision=revision+1;
+  END;
+  CREATE TRIGGER IF NOT EXISTS wallet_debt_delete AFTER DELETE ON account_debt BEGIN
+   INSERT INTO wallet_versions VALUES(OLD.account,1) ON CONFLICT(account) DO UPDATE SET revision=revision+1;
+  END;`);
  }
  provision(id){
   if(!/^[a-zA-Z0-9_-]{1,64}$/.test(id))throw Error('Invalid account');
@@ -56,7 +75,7 @@ export class Store {
  obfuscated(id){return createHmac('sha256',this.secret).update(id).digest('hex')}
  wallet(id){
   const a=this.db.prepare('SELECT balance FROM accounts WHERE id=?').get(id);if(!a)throw Error('Unknown account');
-  return {balance:a.balance,debt:this.db.prepare('SELECT amount FROM account_debt WHERE account=?').get(id)?.amount||0,accountId:this.obfuscated(id),items:this.db.prepare('SELECT item FROM inventory WHERE account=?').all(id).map(x=>x.item)};
+  return {revision:this.db.prepare('SELECT revision FROM wallet_versions WHERE account=?').get(id)?.revision||0,balance:a.balance,debt:this.db.prepare('SELECT amount FROM account_debt WHERE account=?').get(id)?.amount||0,accountId:this.obfuscated(id),items:this.db.prepare('SELECT item FROM inventory WHERE account=?').all(id).map(x=>x.item)};
  }
  transaction(fn){this.db.exec('BEGIN IMMEDIATE');try{let r=fn();this.db.exec('COMMIT');return r}catch(e){this.db.exec('ROLLBACK');throw e}}
  async verify(id,sku,token){

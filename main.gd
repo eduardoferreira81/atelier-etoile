@@ -1391,8 +1391,7 @@ func connect_online():
  button("Conectar",Vector2(30,350),Vector2(660,70),func():
   var address = url.text.strip_edges()
   var key = credential.text.strip_edges()
-  await play_store.configure(address,key)
-  if not play_store.wallet.is_empty(): online_view())
+  if await play_store.configure(address,key): online_view())
  button("Criar conta",Vector2(30,450),Vector2(660,70),func(): account_setup(url.text.strip_edges(),false))
  button("Recuperar conta",Vector2(30,530),Vector2(660,70),func(): account_setup(url.text.strip_edges(),true))
  button("Voltar",Vector2(30,1170),Vector2(660,66),economy_view)
