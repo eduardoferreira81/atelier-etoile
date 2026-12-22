@@ -17,6 +17,18 @@ test('independent accessory purchases require ownership and do not duplicate deb
  assert.equal(c.validLook('b',styled,now),false);
  s.db.close();
 });
+test('separate garments validate slots and ownership',()=>{
+ const s=new Store(':memory:','x'.repeat(32),null);s.provision('a');s.provision('b');
+ const c=new Campaign(s),now=Date.UTC(2026,0,5);
+ c.state('a',now);
+ s.db.prepare('UPDATE campaign_state SET coins=500 WHERE account=?').run('a');
+ for(const id of ['blouse_teal','shorts_sapphire','stockings_sapphire'])c.acquire('a',id,now);
+ const next=[...look];next[0]='separates';next[6]='blouse_teal';next[7]='shorts_sapphire';next[11]='stockings_sapphire';
+ assert.equal(c.validLook('a',next,now),true);
+ assert.equal(c.validLook('b',next,now),false);
+ assert.deepEqual(c.saveLook('a',next,0,now).separateMemory,{top:'blouse_teal',bottom:'shorts_sapphire'});
+ s.db.close();
+});
 test('server campaign gates, resource spending, ownership and competition',()=>{
  const s=new Store(':memory:','x'.repeat(32),null);s.provision('a');s.provision('b');
  const c=new Campaign(s),now=Date.UTC(2026,0,5);

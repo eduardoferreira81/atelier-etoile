@@ -18,6 +18,7 @@ func run():
  var settings = ProjectSettings.globalize_path("user://atelier_settings.cfg")
  if FileAccess.file_exists(settings): DirAccess.remove_absolute(settings)
  var s = State.new()
+ s.coins = 1000
  assert(s.equipped.size() == State.STYLE_SLOTS.size())
  # Synthetic entries exercise independent slots without adding production art or purchases.
  var earrings = {"id":"test_earrings","cat":14,"name":"Brincos","file":"","tags":[]}
@@ -28,7 +29,9 @@ func run():
  assert(s.equip("test_earrings") and s.equip("test_neck"))
  assert(s.equipped[14] == "test_earrings" and s.equipped[15] == "test_neck")
  assert(s.valid_look(s.equipped))
- s.coins = 1000
+ for id in ["blouse_teal","trousers_ivory","shorts_sapphire","stockings_sapphire"]:
+  assert(s.buy(id) and s.equip(id))
+ assert(s.equipped[6] == "blouse_teal" and s.equipped[7] == "shorts_sapphire" and s.equipped[11] == "stockings_sapphire")
  for id in ["barrette_rose","earrings_sapphire","belt_rose","bracelet_left","bracelet_right","wings_moon","mask_rose","fan_sapphire"]:
   assert(s.buy(id))
   assert(s.equip(id))

@@ -95,7 +95,15 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--columns", type=int, default=3)
     parser.add_argument("--set", type=int, action="append", dest="sets")
+    parser.add_argument("--look", nargs="+", help="Render a single composition from item IDs")
     args = parser.parse_args()
+    if args.look:
+        if args.sets: parser.error("--look and --set cannot be combined")
+        unknown = [id for id in args.look if id not in CATALOG]
+        if unknown: parser.error("Unknown item IDs: " + ", ".join(unknown))
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        render(expand_look(args.look), (480, 720)).save(args.output)
+        return
     if args.columns < 1: parser.error("columns must be positive")
     sets = [DATA["SETS"][i] for i in args.sets] if args.sets else DATA["SETS"]
     cell_w, cell_h = 360, 558

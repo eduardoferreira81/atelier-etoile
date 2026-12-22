@@ -1659,6 +1659,54 @@
         0.19
       ],
       "fit": "contain"
+    },
+    {
+      "id": "stockings_sapphire",
+      "name": "Meias Safira",
+      "cat": 11,
+      "file": "garments/stockings_sapphire.png",
+      "source": "shop",
+      "price": 50,
+      "tags": [
+        "celestial",
+        "gala"
+      ]
+    },
+    {
+      "id": "trousers_ivory",
+      "name": "Calças de Marfim",
+      "cat": 7,
+      "file": "garments/trousers_ivory.png",
+      "source": "shop",
+      "price": 70,
+      "tags": [
+        "clássico",
+        "elegante"
+      ]
+    },
+    {
+      "id": "blouse_teal",
+      "name": "Blusa de Seda Petróleo",
+      "cat": 6,
+      "file": "garments/blouse_teal.png",
+      "source": "shop",
+      "price": 60,
+      "tags": [
+        "formal",
+        "elegante"
+      ]
+    },
+    {
+      "id": "shorts_sapphire",
+      "name": "Shorts Safira",
+      "cat": 7,
+      "file": "garments/shorts_sapphire.png",
+      "source": "shop",
+      "price": 55,
+      "tags": [
+        "formal",
+        "elegante"
+      ]
     }
   ],
   "RECIPES": {

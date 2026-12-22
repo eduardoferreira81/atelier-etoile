@@ -94,6 +94,12 @@ assert(run(`(()=>{
  return restored.equip("separates")&&restored.s.equipped[6]==="top_sapphire"&&restored.s.equipped[7]==="bottom_sapphire";
 })()`));
 console.log('Separate outfit memory and restoration passed');
+assert(run(`(()=>{
+ let g=new Atelier(DATA);g.s.coins=500;
+ return ["blouse_teal","shorts_sapphire","stockings_sapphire"].every(id=>g.buy(id)&&g.equip(id))
+  &&g.s.equipped[6]==="blouse_teal"&&g.s.equipped[7]==="shorts_sapphire"&&g.s.equipped[11]==="stockings_sapphire";
+})()`));
+console.log('Separate garment composition passed');
 
 run("arenaPreview(0); toggleSkill('focus'); arenaStep(1); toggleSkill('spark'); arenaStep(1); toggleSkill('bloom')");
 assert(run("arenaSkills.length===2 && arenaRounds[2]===null && arenaPhase===2"));
