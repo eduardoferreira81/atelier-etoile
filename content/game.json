@@ -1787,6 +1787,19 @@
         "casual",
         "confortável"
       ]
+    },
+    {
+      "id": "boots_ivory",
+      "name": "Botas de Marfim",
+      "cat": 2,
+      "file": "shoes_boots_ivory.png",
+      "source": "shop",
+      "price": 60,
+      "tags": [
+        "clássico",
+        "urbano",
+        "elegante"
+      ]
     }
   ],
   "RECIPES": {

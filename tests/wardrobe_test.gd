@@ -7,6 +7,7 @@ func run():
  var language = preload("res://localization/localizer.gd").new()
  assert(language.locale == "en")
  assert(language.text("Provador") == "Wardrobe")
+ assert(language.text("PROVADOR") == "WARDROBE")
  assert(language.text("Nota S · 100/100") == "Grade S · 100/100")
  assert(language.text("100/100 pontos. +35 moedas, +1 tecido, +0 flores. Jardim desbloqueado.") == "100/100 points. +35 coins, +1 fabric, +0 flowers. Garden unlocked.")
  assert(language.text("Sua posição · 2º · 35 pontos") == "Your rank · 2 · 35 points")
@@ -17,6 +18,7 @@ func run():
  assert(language.text("100/100 pontos. +35 moedas, +1 tecido, +0 flores.") == "100/100 points. +35 coins, +1 fabric, +0 flowers.")
  assert(language.text(State.MISSIONS[0].name) == "The Invitation")
  assert(language.set_locale("pt-BR") and language.text("Provador") == "Provador")
+ assert(language.text("PROVADOR") == "PROVADOR")
  var language_restored = preload("res://localization/localizer.gd").new()
  language_restored.load_settings()
  assert(language_restored.locale == "pt-BR")
@@ -24,7 +26,7 @@ func run():
  var settings = ProjectSettings.globalize_path("user://atelier_settings.cfg")
  if FileAccess.file_exists(settings): DirAccess.remove_absolute(settings)
  var s = State.new()
- s.coins = 1000
+ s.coins = 10000
  var scoring = State.new()
  assert(scoring.equip("separates") and scoring.score(0) == 100)
  assert(scoring.required_satisfied(0,scoring.equipped))
@@ -48,6 +50,7 @@ func run():
  assert(s.equipped[7] == "skirt_rose" and s.valid_look(s.equipped))
  assert(s.buy("trousers_herbarium") and s.equip("trousers_herbarium"))
  assert(s.equipped[6] == "blouse_teal" and s.equipped[7] == "trousers_herbarium" and s.valid_look(s.equipped))
+ assert(s.buy("boots_ivory") and s.equip("boots_ivory") and s.equipped[2] == "boots_ivory")
  assert(s.owned.has("none_shoes") and s.equip("none_shoes") and s.equipped[2] == "none_shoes")
  assert(s.equip("classic") and s.equipped[2] == "classic")
  assert(s.buy("knit_ivory") and s.equip("knit_ivory"))

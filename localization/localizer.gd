@@ -9,6 +9,7 @@ const SETTINGS = "user://atelier_settings.cfg"
 const SUPPORTED = ["en","pt-BR"]
 var locale = "en"
 var aliases: Dictionary = {}
+var uppercase_aliases: Dictionary = {}
 var story_text: Dictionary = {}
 var formats: Array = []
 var cache: Dictionary = {}
@@ -16,6 +17,7 @@ var cache: Dictionary = {}
 func _init():
  for key in CATALOG.data:
   aliases[CATALOG.data[key].legacy] = key
+  uppercase_aliases[str(CATALOG.data[key].legacy).to_upper()] = key
  for item in CONTENT.CATALOG:
   if ITEMS.data.has(item.id): story_text[item.name] = ITEMS.data[item.id]
  for region in CONTENT.REGIONS:
@@ -74,6 +76,9 @@ func set_locale(value: String) -> bool:
 func text(value: String) -> String:
  if locale == "en" and story_text.has(value): return str(story_text[value])
  var key = value if CATALOG.data.has(value) else str(aliases.get(value,""))
+ if key.is_empty() and value == value.to_upper() and uppercase_aliases.has(value):
+  var upper_key = uppercase_aliases[value]
+  return str(CATALOG.data[upper_key].get(locale,CATALOG.data[upper_key].en)).to_upper()
  if key != "": return str(CATALOG.data[key].get(locale,CATALOG.data[key].en))
  if locale != "en" or value.length() > 500: return value
  if cache.has(value): return cache[value]

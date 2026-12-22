@@ -221,6 +221,13 @@ func put(n: Control, pos: Vector2, extent: Vector2, parent: Node = null):
  n.position = pos
  n.size = extent
 
+func surface(pos: Vector2, extent: Vector2, bg: Color, edge: Color, radius: int = 12):
+ var panel = Panel.new()
+ panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ panel.add_theme_stylebox_override("panel",style(bg,edge,radius))
+ put(panel,pos,extent)
+ return panel
+
 func label_at(t: String, pos: Vector2, extent: Vector2, fs: int, color: Color = Color("#ffe3ed"), parent: Node = null) -> Label:
  var l = Label.new()
  l.text = localizer.text(t)
@@ -683,6 +690,9 @@ func wardrobe_view():
  var reuse_rail = is_instance_valid(wardrobe_categories_scroll)
  if screen == "wardrobe": wardrobe_remember_scroll()
  begin_view("wardrobe","PROVADOR","Visual livre" if active_mission < 0 else State.MISSIONS[active_mission].name)
+ surface(Vector2(15,140),Vector2(330,660),Color("#34243f"),Color("#8b687d"))
+ surface(Vector2(492,140),Vector2(212,716),Color("#30213d"),Color("#725580"))
+ surface(Vector2(15,856),Vector2(690,354),Color("#30213d"),Color("#725580"))
  wardrobe_rendered_category = category
  var preview = wardrobe_preview if not wardrobe_preview.is_empty() and state.item(wardrobe_preview).get("cat",-1) == category else ""
  var online = wardrobe_is_online()
@@ -771,6 +781,9 @@ func wardrobe_view():
  button("Ampliar",Vector2(20,805),Vector2(155,48),zoom_open)
  button("Camadas",Vector2(185,805),Vector2(155,48),layers_open)
  label_at(localizer.text("ui.pieces")+" · "+localizer.text(State.CATEGORIES[category])+" · %d" % wardrobe_results.size(),Vector2(20,858),Vector2(660,45),18,Color("#ffe1a0"))
+ if preview == "":
+  var current = state.item(str(base[category]))
+  label_at(localizer.text("Em uso")+" · "+localizer.text(str(current.get("name",""))),Vector2(30,910),Vector2(660,60),20,Color("#d9b8d5"))
  if not online and preview != "":
   button("★ Favoritar prévia" if not state.favorites.has(preview) else "★ Remover favorito",Vector2(28,920),Vector2(325,55),func():
    state.toggle_favorite(preview)

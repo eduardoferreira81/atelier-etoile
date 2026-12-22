@@ -37,7 +37,7 @@ func collect(node: Node, clip: Rect2):
      var lip = node.material.get_shader_parameter("lip_color")
      if lip != null:
       cmd["makeup"] = {"lip":lip.to_html(false),"eye":node.material.get_shader_parameter("eye_color").to_html(false),"strength":node.material.get_shader_parameter("strength")}
-   elif node is ScrollContainer:
+   elif node is ScrollContainer or node is Panel:
     var panel = node.get_theme_stylebox("panel")
     if panel is StyleBoxFlat:
      cmd["type"] = "panel"

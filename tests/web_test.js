@@ -151,3 +151,5 @@ assert(run(`(()=>{let g=new Atelier(DATA);return g.s.owned.includes("none_shoes"
 console.log('Footwear selection passed');
 assert(run(`(()=>{let g=new Atelier(DATA);g.s.coins=1000;return g.buy("knit_ivory")&&g.equip("knit_ivory")&&g.s.equipped[6]==="knit_ivory"})()`));
 console.log('Independent knit top passed');
+assert(run(`(()=>{let g=new Atelier(DATA);g.s.coins=1000;return g.buy("boots_ivory")&&g.equip("boots_ivory")&&g.s.equipped[2]==="boots_ivory"})()`));
+console.log('Independent boots passed');

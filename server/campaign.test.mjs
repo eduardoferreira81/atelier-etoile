@@ -39,7 +39,7 @@ test('separate garments validate slots and ownership',()=>{
  const s=new Store(':memory:','x'.repeat(32),null);s.provision('a');s.provision('b');
  const c=new Campaign(s),now=Date.UTC(2026,0,5);
  c.state('a',now);
- s.db.prepare('UPDATE campaign_state SET coins=500 WHERE account=?').run('a');
+ s.db.prepare('UPDATE campaign_state SET coins=5000 WHERE account=?').run('a');
  for(const id of ['blouse_teal','shorts_sapphire','stockings_sapphire'])c.acquire('a',id,now);
  const next=[...look];next[0]='separates';next[6]='blouse_teal';next[7]='shorts_sapphire';next[11]='stockings_sapphire';
  assert.equal(c.validLook('a',next,now),true);
@@ -51,6 +51,7 @@ test('separate garments validate slots and ownership',()=>{
  c.acquire('a','neck_emerald',now);next[15]='neck_emerald';
  c.acquire('a','chestnut_bob',now);next[1]='chestnut_bob';
  c.acquire('a','knit_ivory',now);next[6]='knit_ivory';
+ c.acquire('a','boots_ivory',now);next[2]='boots_ivory';
  assert.equal(c.validLook('a',next,now),true);assert.equal(c.validLook('b',next,now),false);
  s.db.close();
 });
