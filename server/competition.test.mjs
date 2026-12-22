@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Store} from './store.mjs';
 import {Competition,roundAt} from './competition.mjs';
+import {Campaign} from './campaign.mjs';
 const look=['rose','lilac','classic','none','palace','empty','none_top','none_bottom','none_outer','none_makeup','none_head','none_hosiery','none_hand','none_hair_ornament','none_earrings','none_neck','none_face','none_waist','none_left_hand','none_right_hand','none_back'];
 test('round phases, ownership, visibility and voting',()=>{
  const s=new Store(':memory:','x'.repeat(32),null);
@@ -69,7 +70,7 @@ test('reports and audited moderation prevent hidden votes and ranking',()=>{
  assert.equal(c.results('a',end)[0].entries.length,1);
  assert.throws(()=>c.vote('b',entry,vote));
  c.moderate(entry,0,'appeal',end);
- assert.equal(c.results('a',end)[0].entries.length,2);
+ assert.equal(c.results('a',end)[0].entries.length,1); // Settlement remains frozen after appeal.
  assert.equal(s.db.prepare('SELECT COUNT(*) AS n FROM competition_moderation_log').get().n,2);
  s.db.close();
 });
@@ -92,5 +93,28 @@ test('custom makeup is validated and preserved in voting and historical results'
  assert.deepEqual(c.results('a',start+7*86400000)[0].entries[0].makeup,makeup);
  c.submit('a',customLook,start,null);
  assert.equal(c.view('b',vote).entries[0].makeup,null);
+ s.db.close();
+});
+
+test('closed competition rewards are claimed once and cannot change after settlement',()=>{
+ const s=new Store(':memory:','x'.repeat(32),null);
+ for(const id of ['a','b','c'])s.provision(id);
+ const c=new Competition(s),start=Date.UTC(2026,0,5),vote=start+4*86400000,end=start+7*86400000;
+ c.submit('a',look,start);c.submit('b',look,start);
+ c.vote('c',c.view('c',vote).entries[0].id,vote);
+ c.campaign=new Campaign(s);
+ assert.equal(c.claim('a',vote).seals,0);
+ const before=c.campaign.state('a',end).seals;
+ const first=c.claim('a',end);
+ assert.equal(first.seals,3);assert.equal(first.state.seals,before+3);
+ assert.equal(c.claim('a',end).seals,0);
+ assert.equal(c.campaign.state('a',end).seals,before+3);
+ assert.equal(c.claim('b',end).seals,0);
+ const entry=c.results('a',end)[0].entries[0];
+ c.moderate(entry.id,1,'review',end);
+ assert.equal(c.claim('a',end).seals,0);
+ c.moderate(entry.id,0,'appeal',end);
+ assert.equal(c.results('a',end)[0].entries[0].rank,1);
+ assert.equal(c.claim('a',end).seals,0);
  s.db.close();
 });

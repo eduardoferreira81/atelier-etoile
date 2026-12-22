@@ -26,7 +26,10 @@ export class Competition {
    CREATE TABLE IF NOT EXISTS competition_moderation(entry INTEGER PRIMARY KEY,hidden INTEGER NOT NULL,
     reason TEXT NOT NULL,updated INTEGER NOT NULL);
    CREATE TABLE IF NOT EXISTS competition_moderation_log(id INTEGER PRIMARY KEY,entry INTEGER NOT NULL,
-    hidden INTEGER NOT NULL,reason TEXT NOT NULL,updated INTEGER NOT NULL);`);
+    hidden INTEGER NOT NULL,reason TEXT NOT NULL,updated INTEGER NOT NULL);
+   CREATE TABLE IF NOT EXISTS competition_settled(round INTEGER PRIMARY KEY,settled INTEGER NOT NULL);
+   CREATE TABLE IF NOT EXISTS competition_awards(entry INTEGER PRIMARY KEY,round INTEGER NOT NULL,account TEXT NOT NULL,
+    votes INTEGER NOT NULL,rank INTEGER NOT NULL,points INTEGER NOT NULL,claimed INTEGER NOT NULL DEFAULT 0);`);
   if(!this.db.prepare('PRAGMA table_info(competition_entries)').all().some(c=>c.name==='makeup'))
    this.db.exec('ALTER TABLE competition_entries ADD COLUMN makeup TEXT');
   if(!this.db.prepare('PRAGMA table_info(competition_entries)').all().some(c=>c.name==='dyes'))
@@ -72,42 +75,59 @@ export class Competition {
   const entries=rows.slice(0,100).map(e=>({id:e.id,look:expandLoadout(JSON.parse(e.look),content.STYLE_SLOTS),makeup:this.readMakeup(e.makeup),dyes:e.dyes?JSON.parse(e.dyes):{},mine:e.id===mine?.id}));
   return {entries,nextAfter:more?entries.at(-1).id:null};
  }
- // Only completed rounds can be ranked. Scores and awards are derived from immutable votes.
- results(id,now=Date.now()){
+ // Freeze rankings before any reward can be claimed.
+ settle(now=Date.now()){
   const current=roundAt(now).id;
-  const rounds=this.db.prepare('SELECT DISTINCT round FROM competition_entries WHERE round<? ORDER BY round DESC LIMIT 8').all(current);
+  const rounds=this.db.prepare('SELECT DISTINCT round FROM competition_entries WHERE round<? AND round NOT IN (SELECT round FROM competition_settled) ORDER BY round').all(current);
+  if(!rounds.length)return;
+  this.store.transaction(()=>{
+   for(const {round} of rounds){
+    if(this.db.prepare('SELECT 1 FROM competition_settled WHERE round=?').get(round))continue;
+    const rows=this.db.prepare('SELECT e.id,e.account,COUNT(v.voter) AS votes FROM competition_entries e LEFT JOIN competition_votes v ON v.entry=e.id AND v.round=e.round WHERE e.round=? AND e.id NOT IN (SELECT entry FROM competition_moderation WHERE hidden=1) GROUP BY e.id ORDER BY votes DESC,e.id ASC').all(round);
+    let last=-1,rank=0;
+    for(const [i,e] of rows.entries()){
+     if(e.votes!==last){rank=i+1;last=e.votes;}
+     const points=e.votes>0&&rank<=3?4-rank:0;
+     this.db.prepare('INSERT OR IGNORE INTO competition_awards(entry,round,account,votes,rank,points) VALUES(?,?,?,?,?,?)')
+      .run(e.id,round,e.account,e.votes,rank,points);
+    }
+    this.db.prepare('INSERT OR IGNORE INTO competition_settled VALUES(?,?)').run(round,now);
+   }
+  });
+ }
+ results(id,now=Date.now()){
+  this.settle(now);
+  const rounds=this.db.prepare('SELECT round FROM competition_settled WHERE round<? ORDER BY round DESC LIMIT 8').all(roundAt(now).id);
   return rounds.map(({round})=>{
-   const rows=this.db.prepare(`SELECT e.id,e.account,e.look,e.makeup,e.dyes,COUNT(v.voter) AS votes
-    FROM competition_entries e LEFT JOIN competition_votes v ON v.entry=e.id AND v.round=e.round
-    WHERE e.round=? AND e.id NOT IN (SELECT entry FROM competition_moderation WHERE hidden=1) GROUP BY e.id ORDER BY votes DESC,e.id ASC`).all(round);
-   let last=-1,rank=0;
-   const entries=rows.map((e,i)=>{
-    if(e.votes!==last){rank=i+1;last=e.votes;}
-    return {id:e.id,look:expandLoadout(JSON.parse(e.look),content.STYLE_SLOTS),makeup:this.readMakeup(e.makeup),dyes:e.dyes?JSON.parse(e.dyes):{},votes:e.votes,rank,mine:e.account===id,
-     award:e.votes>0&&rank<=3?4-rank:0};
-   });
+   const rows=this.db.prepare('SELECT a.*,e.look,e.makeup,e.dyes FROM competition_awards a JOIN competition_entries e ON e.id=a.entry WHERE a.round=? AND a.entry NOT IN (SELECT entry FROM competition_moderation WHERE hidden=1) ORDER BY a.rank,a.entry').all(round);
+   const entries=rows.map(e=>({id:e.entry,look:expandLoadout(JSON.parse(e.look),content.STYLE_SLOTS),
+    makeup:this.readMakeup(e.makeup),dyes:e.dyes?JSON.parse(e.dyes):{},votes:e.votes,rank:e.rank,
+    mine:e.account===id,award:e.points,rewardSeals:e.points,claimed:!!e.claimed}));
    return {round,theme:roundAt((epoch+round*WEEK)*1000).theme,entries};
   });
  }
  leaderboard(id,now=Date.now()){
-  const current=roundAt(now).id;
-  const rows=this.db.prepare(`SELECT e.id,e.round,e.account,COUNT(v.voter) AS votes
-   FROM competition_entries e LEFT JOIN competition_votes v ON v.entry=e.id AND v.round=e.round
-   WHERE e.round<? AND e.id NOT IN (SELECT entry FROM competition_moderation WHERE hidden=1) GROUP BY e.id ORDER BY e.round DESC,votes DESC,e.id ASC`).all(current);
-  const totals=new Map();let round=null,last=-1,rank=0,index=0;
-  for(const e of rows){
-   if(e.round!==round){round=e.round;last=-1;rank=0;index=0;}
-   index++;if(e.votes!==last){rank=index;last=e.votes;}
-   const points=e.votes>0&&rank<=3?4-rank:0;
-   totals.set(e.account,(totals.get(e.account)||0)+points);
-  }
-  const sorted=[...totals].sort((a,b)=>b[1]-a[1]||this.store.obfuscated(a[0]).localeCompare(this.store.obfuscated(b[0])));
-  let lastPoints=-1,place=0;
-  const entries=sorted.map(([account,points],i)=>{
-   if(points!==lastPoints){place=i+1;lastPoints=points;}
+  this.settle(now);
+  const rows=this.db.prepare('SELECT account,SUM(points) AS points FROM competition_awards WHERE round<? GROUP BY account').all(roundAt(now).id);
+  const sorted=rows.sort((a,b)=>b.points-a.points||this.store.obfuscated(a.account).localeCompare(this.store.obfuscated(b.account)));
+  let last=-1,place=0;
+  const entries=sorted.map(({account,points},i)=>{
+   if(points!==last){place=i+1;last=points;}
    return {name:'Estilista '+this.store.obfuscated(account).slice(0,8),points,rank:place,mine:account===id};
   });
   return {entries:entries.slice(0,100),mine:entries.find(e=>e.mine)||null};
+ }
+ claim(id,now=Date.now()){
+  if(!this.campaign)throw Error('Campaign unavailable');
+  this.settle(now);
+  return this.store.transaction(()=>{
+   this.campaign.ensure(id,now);
+   const rows=this.db.prepare('SELECT entry,points FROM competition_awards WHERE account=? AND round<? AND claimed=0 AND points>0 AND entry NOT IN (SELECT entry FROM competition_moderation WHERE hidden=1)').all(id,roundAt(now).id);
+   const seals=rows.reduce((n,r)=>n+r.points,0);
+   for(const r of rows)this.db.prepare('UPDATE competition_awards SET claimed=1 WHERE entry=?').run(r.entry);
+   if(seals)this.db.prepare('UPDATE campaign_rewards SET seals=seals+? WHERE account=?').run(seals,id);
+   return {seals,state:this.campaign.state(id,now)};
+  });
  }
  report(id,entry,reason,now=Date.now()){
   const r=roundAt(now);

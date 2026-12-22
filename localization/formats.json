@@ -218,5 +218,9 @@
   {
     "pt": "%d moedas · %d energia · %d tecidos · %d flores",
     "en": "%d coins · %d energy · %d fabric · %d flowers"
+  },
+  {
+    "pt": "Selos recebidos · %d",
+    "en": "Seals received · %d"
   }
 ]

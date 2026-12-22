@@ -101,6 +101,7 @@ var dye_selected = "lilac"
 var dye_color = -1
 var active_mission = -1
 var competition_data: Dictionary = {}
+var competition_claim_busy = false
 var competition_entry: Dictionary = {}
 var story_page = 0
 var cloud_record: Dictionary = {}
@@ -2460,7 +2461,7 @@ func competition_view(after: int = 0, card_page: int = 0):
     return
    online_campaign_data = inventory
   competition_data = result
-  label_at(str(result.theme),Vector2(30,100),Vector2(650,60),26,Color("#ffe1a0"))
+  label_at(localizer.text(str(result.theme)),Vector2(30,100),Vector2(650,60),26,Color("#ffe1a0"))
   var phase = "Envio de visuais" if result.phase == "submit" else "Votação"
   label_at(phase+" · até "+Time.get_datetime_string_from_unix_time(int(result.endsAt/1000))+" UTC",Vector2(30,155),Vector2(650,55),18)
   if not result.get("eligible",true):
@@ -2524,15 +2525,32 @@ func competition_results():
  var data = await play_store.request_api("/api/competition/results")
  if screen != "competition_results": return
  var list = scroll_list()
+ list.get_parent().size.y = 960
  # The API returns an array wrapped by the endpoint adapter.
  var rounds = data.get("rounds",[])
  for r in rounds:
-  row(list,str(r.theme)+" · rodada "+str(r.round))
+  row(list,localizer.text(str(r.theme))+" · "+localizer.text("Rodada")+" "+str(r.round))
   for entry in r.entries:
    var e = entry
    row(list,"#%d · %dº · %d votos · %d pontos%s" % [int(e.id),int(e.rank),int(e.votes),int(e.award)," · seu visual" if e.mine else ""],"Ver",func(): competition_result_preview(e))
  if rounds.is_empty(): row(list,"Nenhuma rodada encerrada disponível.")
+ button("Resgatar recompensas",Vector2(30,1090),Vector2(660,66),competition_claim)
  button("Competição",Vector2(30,1170),Vector2(660,66),competition_view)
+
+func competition_claim():
+ if competition_claim_busy: return
+ var account = str(play_store.wallet.get("accountId",""))
+ competition_claim_busy = true
+ var result = await play_store.request_api("/api/competition/claim",{})
+ competition_claim_busy = false
+ if screen != "competition_results" or account != str(play_store.wallet.get("accountId","")): return
+ if result.is_empty():
+  notify("Não foi possível resgatar a recompensa.")
+  return
+ online_campaign_data = result.state
+ set_online_inventory(result.state)
+ competition_results()
+ notify("Selos recebidos · %d" % int(result.seals) if int(result.seals) > 0 else "Nenhuma recompensa disponível.")
 
 func competition_result_preview(entry: Dictionary):
  begin_view("competition_result_preview","VISUAL #"+str(entry.id),"Resultado da rodada")

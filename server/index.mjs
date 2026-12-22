@@ -59,7 +59,7 @@ const server=createServer(async(req,res)=>{
   if(req.method==='GET'&&req.url==='/api/competition/results')return send(200,{rounds:competition.results(id)});
   if(req.method==='GET'&&req.url==='/api/competition')return send(200,competition.view(id));
   if(req.method==='GET'&&req.url==='/api/wallet')return send(200,store.wallet(id));
-  if(req.method!=='POST'||!['/api/campaign/dye','/api/campaign/look','/api/association','/api/purchases/verify','/api/store/buy','/api/competition/submit','/api/competition/vote','/api/cloud-save','/api/cloud-save/recover','/api/campaign/play','/api/campaign/acquire','/api/campaign/arena','/api/campaign/reward','/api/competition/report'].includes(req.url))return send(404,{error:'Not found'});
+  if(req.method!=='POST'||!['/api/campaign/dye','/api/campaign/look','/api/association','/api/purchases/verify','/api/store/buy','/api/competition/submit','/api/competition/claim','/api/competition/vote','/api/cloud-save','/api/cloud-save/recover','/api/campaign/play','/api/campaign/acquire','/api/campaign/arena','/api/campaign/reward','/api/competition/report'].includes(req.url))return send(404,{error:'Not found'});
   let body='';for await(const chunk of req){body+=chunk;if(Buffer.byteLength(body)>(req.url==='/api/cloud-save'?MAX_SNAPSHOT_BYTES*2:8192))return send(413,{error:'Too large'})}
   const j=JSON.parse(body);
   let result;
@@ -71,6 +71,7 @@ const server=createServer(async(req,res)=>{
   else if(req.url==='/api/campaign/acquire')result=campaign.acquire(id,j.item);
   else if(req.url==='/api/campaign/arena')result=campaign.arena(id,j.mission,j.look,Date.now(),j.skills??[],j.rounds??null,j.requestId);
   else if(req.url==='/api/campaign/reward')result=campaign.reward(id,j.action,j.item,j.currency,Date.now(),j.requestId);
+  else if(req.url==='/api/competition/claim')result=competition.claim(id);
   else if(req.url==='/api/competition/submit')result=competition.submit(id,j.look,Date.now(),j.makeup??null);
   else if(req.url==='/api/competition/vote')result=competition.vote(id,j.entry);
   else if(req.url==='/api/competition/report')result=competition.report(id,j.entry,j.reason);

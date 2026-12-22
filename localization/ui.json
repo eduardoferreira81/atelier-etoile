@@ -2693,5 +2693,45 @@
     "en": "Securing access…",
     "pt-BR": "Protegendo acesso…",
     "legacy": "Protegendo acesso…"
+  },
+  "competition.reward.0": {
+    "en": "Round",
+    "pt-BR": "Rodada",
+    "legacy": "Rodada"
+  },
+  "competition.reward.1": {
+    "en": "Claim rewards",
+    "pt-BR": "Resgatar recompensas",
+    "legacy": "Resgatar recompensas"
+  },
+  "competition.reward.2": {
+    "en": "Could not claim the reward.",
+    "pt-BR": "Não foi possível resgatar a recompensa.",
+    "legacy": "Não foi possível resgatar a recompensa."
+  },
+  "competition.reward.3": {
+    "en": "No reward available.",
+    "pt-BR": "Nenhuma recompensa disponível.",
+    "legacy": "Nenhuma recompensa disponível."
+  },
+  "competition.reward.4": {
+    "en": "Winter Garden",
+    "pt-BR": "Jardim de inverno",
+    "legacy": "Jardim de inverno"
+  },
+  "competition.reward.5": {
+    "en": "Starlight Ball",
+    "pt-BR": "Baile das estrelas",
+    "legacy": "Baile das estrelas"
+  },
+  "competition.reward.6": {
+    "en": "Journey to Lumen",
+    "pt-BR": "Viagem a Lúmen",
+    "legacy": "Viagem a Lúmen"
+  },
+  "competition.reward.7": {
+    "en": "Jade Elegance",
+    "pt-BR": "Elegância de jade",
+    "legacy": "Elegância de jade"
   }
 }

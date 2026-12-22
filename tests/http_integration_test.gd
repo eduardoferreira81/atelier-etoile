@@ -52,6 +52,10 @@ func run():
  assert(scene.screen == "result" and scene.last_result.online_arena)
  var arena_recovered = await scene.play_store.request_api("/api/campaign")
  assert(int(arena_recovered.energy) == 21 and arena_recovered.seals == arena_first.state.seals)
+ var claim = await scene.play_store.request_api("/api/competition/claim",{})
+ assert(not claim.is_empty() and int(claim.seals) == 0)
+ var claim_again = await scene.play_store.request_api("/api/competition/claim",{})
+ assert(int(claim_again.seals) == 0 and claim_again.state.seals == claim.state.seals)
  # Two independent device files share an account and use revision-checked cloud writes.
  var state_type = preload("res://game_state.gd")
  var cloud = preload("res://cloud_transfer.gd")
