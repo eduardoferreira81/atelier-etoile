@@ -103,7 +103,8 @@ console.log('Separate outfit memory and restoration passed');
 assert(run(`(()=>{
  let g=new Atelier(DATA);g.s.coins=500;
  return ["blouse_teal","shorts_sapphire","stockings_sapphire"].every(id=>g.buy(id)&&g.equip(id))
-  &&g.s.equipped[6]==="blouse_teal"&&g.s.equipped[7]==="shorts_sapphire"&&g.s.equipped[11]==="stockings_sapphire";
+  &&g.s.equipped[6]==="blouse_teal"&&g.s.equipped[7]==="shorts_sapphire"&&g.s.equipped[11]==="stockings_sapphire"
+  &&g.buy("skirt_rose")&&g.equip("skirt_rose")&&g.s.equipped[7]==="skirt_rose";
 })()`));
 assert(run(`(()=>{
  let g=new Atelier(DATA);g.equip("separates");if(g.score(0)!==100)return false;

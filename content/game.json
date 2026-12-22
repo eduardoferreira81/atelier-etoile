@@ -1707,6 +1707,18 @@
         "formal",
         "elegante"
       ]
+    },
+    {
+      "id": "skirt_rose",
+      "name": "Saia Rosa Plissada",
+      "cat": 7,
+      "file": "garments/skirt_rose.png",
+      "source": "shop",
+      "price": 65,
+      "tags": [
+        "romântico",
+        "elegante"
+      ]
     }
   ],
   "RECIPES": {
