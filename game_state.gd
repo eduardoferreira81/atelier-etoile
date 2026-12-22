@@ -43,7 +43,7 @@ var coins = 100
 var energy = 30
 var fabric = 0
 var flowers = 0
-var owned = ["rose","lilac","classic","none","palace","empty","separates","none_top","none_bottom","none_outer","none_makeup","none_head","none_hosiery","none_hand","top_rose","bottom_rose"]
+var owned = ["rose","lilac","classic","none_shoes","none","palace","empty","separates","none_top","none_bottom","none_outer","none_makeup","none_head","none_hosiery","none_hand","top_rose","bottom_rose"]
 var equipped = ["rose","lilac","classic","none","palace","empty","none_top","none_bottom","none_outer","none_makeup","none_head","none_hosiery","none_hand"]
 var separate_memory: Dictionary = {"top":"top_rose","bottom":"bottom_rose"}
 var cleared: Array = []
@@ -571,7 +571,7 @@ func restore(path: String = SAVE_PATH) -> bool:
  for key in cfg.get_section_keys("game"):
   if not known.has(key): extra_game[key] = cfg.get_value("game",key)
  unknown_owned = []
- owned = ["rose","lilac","classic","none","palace","empty","separates","none_top","none_bottom","none_outer","none_makeup","none_head","none_hosiery","none_hand","top_rose","bottom_rose"]
+ owned = ["rose","lilac","classic","none_shoes","none","palace","empty","separates","none_top","none_bottom","none_outer","none_makeup","none_head","none_hosiery","none_hand","top_rose","bottom_rose"]
  for slot in range(13,STYLE_SLOTS.size()): owned.append(STYLE_SLOTS[slot].empty)
  var saved_owned = cfg.get_value("game","owned",[])
  if saved_owned is Array:

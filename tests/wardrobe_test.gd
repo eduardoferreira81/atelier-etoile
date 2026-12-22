@@ -48,6 +48,8 @@ func run():
  assert(s.equipped[7] == "skirt_rose" and s.valid_look(s.equipped))
  assert(s.buy("trousers_herbarium") and s.equip("trousers_herbarium"))
  assert(s.equipped[6] == "blouse_teal" and s.equipped[7] == "trousers_herbarium" and s.valid_look(s.equipped))
+ assert(s.owned.has("none_shoes") and s.equip("none_shoes") and s.equipped[2] == "none_shoes")
+ assert(s.equip("classic") and s.equipped[2] == "classic")
  assert(s.buy("chestnut_bob") and s.equip("chestnut_bob"))
  assert(s.equipped[1] == "chestnut_bob" and s.valid_look(s.equipped))
  assert(s.buy("neck_emerald") and s.equip("neck_emerald"))

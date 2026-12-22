@@ -15,7 +15,7 @@ class Atelier {
   this.s={gems:0,seals:0,ribbons:0,petals:0,blueprints:[],arenaDay:-1,arenaPlays:0,questDay:-1,questWins:0,questClaimed:false,coins:100,energy:30,fabric:0,flowers:0,owned:["rose","lilac","classic","none","palace","empty"],equipped:["rose","lilac","classic","none","palace","empty","none_top","none_bottom","none_outer","none_makeup","none_head","none_hosiery","none_hand"],cleared:[],time:Date.now(),daily:-1,favorites:[],looks:[],dyes:{},activeDyes:{},homeOwned:[],homeLayout:{},homePositions:{},makeupCustom:{},eventProgress:{},storyChoices:{}};
   if(saved && Array.isArray(saved.owned) && Array.isArray(saved.equipped) && [5,6,13,this.data.slots.length].includes(saved.equipped.length)) this.s={...this.s,...saved};
   const defaults=["none_top","none_bottom","none_outer","none_makeup","none_head","none_hosiery","none_hand"];
-  const starters=["separates",...defaults,"top_rose","bottom_rose"];
+  const starters=["none_shoes","separates",...defaults,"top_rose","bottom_rose"];
   const extra=data.slots.slice(13).map(s=>s.empty);
   this.s.owned=[...new Set([...this.s.owned,...starters,...extra])];
   const expand=a=>{

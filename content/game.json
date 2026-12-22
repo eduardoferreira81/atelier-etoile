@@ -307,7 +307,7 @@
       "id": "classic",
       "name": "Clássico",
       "cat": 2,
-      "file": "",
+      "file": "shoes_classic.png",
       "source": "starter",
       "price": 0,
       "tags": [
@@ -1765,6 +1765,15 @@
         "urbano",
         "elegante"
       ]
+    },
+    {
+      "id": "none_shoes",
+      "name": "Sem sapatos",
+      "cat": 2,
+      "file": "",
+      "source": "starter",
+      "price": 0,
+      "tags": []
     }
   ],
   "RECIPES": {
