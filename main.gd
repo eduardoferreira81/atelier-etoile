@@ -106,6 +106,9 @@ var story_page = 0
 var cloud_record: Dictionary = {}
 var cloud_busy = false
 var account_busy = false
+const AccountVault = preload("res://account_vault.gd")
+var account_vault = AccountVault.new()
+var vault_thread: Thread
 var nav_mission = 0
 var nav_region = "lumen"
 var nav_location = "palace"
@@ -131,6 +134,9 @@ func _ready():
   notify("O progresso foi recuperado da cópia de segurança.","Progresso recuperado")
  elif state.load_status in ["corrupt","future"]:
   notify("O save foi preservado. Atualize o jogo ou restaure uma cópia antes de salvar.","Progresso indisponível")
+
+func _exit_tree():
+ if vault_thread != null and vault_thread.is_started(): vault_thread.wait_to_finish()
 
 func _notification(what: int):
  if what == NOTIFICATION_WM_GO_BACK_REQUEST and is_node_ready():
@@ -193,6 +199,8 @@ func navigate_back():
   "account_setup": connect_online()
   "account_code": online_view()
   "connect": economy_view()
+  "vault_unlock": connect_online()
+  "vault_settings": online_view()
   "cloud", "online", "online_campaign", "competition", "arena", "daily": economy_view()
   "online_gather": online_campaign()
   "online_pending": online_campaign()
@@ -1603,7 +1611,82 @@ func connect_online():
   if await play_store.configure(address,key): online_view())
  button("Criar conta",Vector2(30,450),Vector2(660,70),func(): account_setup(url.text.strip_edges(),false))
  button("Recuperar conta",Vector2(30,530),Vector2(660,70),func(): account_setup(url.text.strip_edges(),true))
+ if account_vault.exists():
+  button("Desbloquear conta salva",Vector2(30,610),Vector2(660,70),vault_unlock)
  button("Voltar",Vector2(30,1170),Vector2(660,66),economy_view)
+
+func vault_work(work: Callable):
+ if vault_thread != null: return null
+ vault_thread = Thread.new()
+ if vault_thread.start(work) != OK:
+  vault_thread = null
+  return null
+ while vault_thread.is_alive(): await get_tree().process_frame
+ var result = vault_thread.wait_to_finish()
+ vault_thread = null
+ return result
+
+func vault_unlock():
+ begin_view("vault_unlock","DESBLOQUEAR CONTA","Digite a senha do acesso salvo neste aparelho.")
+ var password = LineEdit.new()
+ password.secret = true
+ password.placeholder_text = localizer.text("Senha")
+ put(password,Vector2(30,200),Vector2(660,70))
+ var submit = button("Desbloquear",Vector2(30,300),Vector2(660,70),func():
+  if vault_thread != null: return
+  var secret = password.text
+  password.clear()
+  var record = account_vault.read_record()
+  var progress = label_at("Protegendo acesso…",Vector2(30,390),Vector2(660,60),20)
+  var data = await vault_work(func(): return account_vault.unseal(record,secret))
+  if is_instance_valid(progress): progress.queue_free()
+  if screen != "vault_unlock": return
+  if not data is Dictionary or data.is_empty():
+   notify("Senha incorreta ou acesso salvo inválido.")
+   return
+  if await play_store.configure(str(data.address),str(data.token)):
+   if screen == "vault_unlock": online_view()
+  elif screen == "vault_unlock": notify("Não foi possível conectar à conta salva."))
+ password.text_submitted.connect(func(_text): submit.pressed.emit())
+ button("Voltar",Vector2(30,1170),Vector2(660,66),connect_online)
+
+func vault_settings():
+ begin_view("vault_settings","ACESSO SALVO","Proteja o acesso com uma senha de pelo menos 12 caracteres.")
+ if play_store.wallet.is_empty():
+  button("Conectar",Vector2(30,200),Vector2(660,70),connect_online)
+ else:
+  var password = LineEdit.new()
+  password.secret = true
+  password.placeholder_text = localizer.text("Senha")
+  put(password,Vector2(30,210),Vector2(660,70))
+  var repeat = LineEdit.new()
+  repeat.secret = true
+  repeat.placeholder_text = localizer.text("Confirmar senha")
+  put(repeat,Vector2(30,300),Vector2(660,70))
+  button("Salvar acesso protegido",Vector2(30,400),Vector2(660,70),func():
+   if vault_thread != null: return
+   var secret = password.text
+   if secret.length() < 12 or secret != repeat.text:
+    notify("Use uma senha de pelo menos 12 caracteres e confirme a senha.")
+    return
+   var address = play_store.endpoint
+   var token = play_store.token
+   password.clear()
+   repeat.clear()
+   var progress = label_at("Protegendo acesso…",Vector2(30,480),Vector2(660,50),20)
+   var record = await vault_work(func(): return account_vault.seal(address,token,secret))
+   if is_instance_valid(progress): progress.queue_free()
+   if address != play_store.endpoint or token != play_store.token: return
+   if screen != "vault_settings": return
+   if record is Dictionary and account_vault.write_record(record): notify("Acesso protegido salvo.")
+   else: notify("Não foi possível salvar o acesso."))
+ if account_vault.exists():
+  button("Remover acesso salvo",Vector2(30,510),Vector2(660,70),func():
+   if account_vault.erase():
+    vault_settings()
+    notify("Acesso salvo removido.")
+   else: notify("Não foi possível remover o acesso salvo."))
+ button("Voltar",Vector2(30,1170),Vector2(660,66),online_view)
 
 func account_setup(url: String, recovering: bool):
  if not url.begins_with("https://"):
@@ -1669,6 +1752,7 @@ func online_view():
    var cost = int(prices.get(id,-1))
    var status = "Adquirido" if play_store.wallet.get("items",[]).has(id) else ("%d diamantes online" % cost if cost >= 0 else "Preço indisponível")
    row(list,localizer.text(str(entry.name))+" · "+localizer.text(status),"Prévia",func(): online_item_detail(id),entry.file,float(entry.hue))
+ button("Acesso salvo",Vector2(30,1090),Vector2(660,66),vault_settings)
  button("Economia",Vector2(30,1170),Vector2(660,66),economy_view)
 
 func online_item_detail(id: String):

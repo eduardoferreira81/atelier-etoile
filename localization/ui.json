@@ -2598,5 +2598,100 @@
     "legacy": "Rodadas encerradas",
     "pt-BR": "Rodadas encerradas",
     "en": "Rounds ended"
+  },
+  "vault.0": {
+    "en": "SAVED ACCESS",
+    "pt-BR": "ACESSO SALVO",
+    "legacy": "ACESSO SALVO"
+  },
+  "vault.1": {
+    "en": "Protected access saved.",
+    "pt-BR": "Acesso protegido salvo.",
+    "legacy": "Acesso protegido salvo."
+  },
+  "vault.2": {
+    "en": "Saved access",
+    "pt-BR": "Acesso salvo",
+    "legacy": "Acesso salvo"
+  },
+  "vault.3": {
+    "en": "Saved access removed.",
+    "pt-BR": "Acesso salvo removido.",
+    "legacy": "Acesso salvo removido."
+  },
+  "vault.4": {
+    "en": "UNLOCK ACCOUNT",
+    "pt-BR": "DESBLOQUEAR CONTA",
+    "legacy": "DESBLOQUEAR CONTA"
+  },
+  "vault.5": {
+    "en": "Unlock",
+    "pt-BR": "Desbloquear",
+    "legacy": "Desbloquear"
+  },
+  "vault.6": {
+    "en": "Unlock saved account",
+    "pt-BR": "Desbloquear conta salva",
+    "legacy": "Desbloquear conta salva"
+  },
+  "vault.7": {
+    "en": "Enter the password for the access saved on this device.",
+    "pt-BR": "Digite a senha do acesso salvo neste aparelho.",
+    "legacy": "Digite a senha do acesso salvo neste aparelho."
+  },
+  "vault.8": {
+    "en": "Could not connect to the saved account.",
+    "pt-BR": "Não foi possível conectar à conta salva.",
+    "legacy": "Não foi possível conectar à conta salva."
+  },
+  "vault.9": {
+    "en": "Could not remove saved access.",
+    "pt-BR": "Não foi possível remover o acesso salvo.",
+    "legacy": "Não foi possível remover o acesso salvo."
+  },
+  "vault.10": {
+    "en": "Could not save access.",
+    "pt-BR": "Não foi possível salvar o acesso.",
+    "legacy": "Não foi possível salvar o acesso."
+  },
+  "vault.11": {
+    "en": "Protect access with a password of at least 12 characters.",
+    "pt-BR": "Proteja o acesso com uma senha de pelo menos 12 caracteres.",
+    "legacy": "Proteja o acesso com uma senha de pelo menos 12 caracteres."
+  },
+  "vault.12": {
+    "en": "Remove saved access",
+    "pt-BR": "Remover acesso salvo",
+    "legacy": "Remover acesso salvo"
+  },
+  "vault.13": {
+    "en": "Save protected access",
+    "pt-BR": "Salvar acesso protegido",
+    "legacy": "Salvar acesso protegido"
+  },
+  "vault.14": {
+    "en": "Incorrect password or invalid saved access.",
+    "pt-BR": "Senha incorreta ou acesso salvo inválido.",
+    "legacy": "Senha incorreta ou acesso salvo inválido."
+  },
+  "vault.15": {
+    "en": "Use a password of at least 12 characters and confirm it.",
+    "pt-BR": "Use uma senha de pelo menos 12 caracteres e confirme a senha.",
+    "legacy": "Use uma senha de pelo menos 12 caracteres e confirme a senha."
+  },
+  "vault.16": {
+    "en": "Password",
+    "pt-BR": "Senha",
+    "legacy": "Senha"
+  },
+  "vault.17": {
+    "en": "Confirm password",
+    "pt-BR": "Confirmar senha",
+    "legacy": "Confirmar senha"
+  },
+  "vault.progress": {
+    "en": "Securing access…",
+    "pt-BR": "Protegendo acesso…",
+    "legacy": "Protegendo acesso…"
   }
 }
