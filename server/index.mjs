@@ -55,7 +55,14 @@ const server=createServer(async(req,res)=>{
    if(!url.searchParams.has('round')||!url.searchParams.has('after'))throw Error('Missing cursor');
    return send(200,competition.entries(id,Number(url.searchParams.get('round')),Number(url.searchParams.get('after'))));
   }
-  if(req.method==='GET'&&req.url==='/api/competition/leaderboard')return send(200,competition.leaderboard(id));
+  if(req.method==='GET'&&url.pathname==='/api/competition/leaderboard'){
+   let cursor=null;
+   if(url.searchParams.has('key')||url.searchParams.has('points')){
+    if(!url.searchParams.has('key')||!url.searchParams.has('points'))throw Error('Missing cursor');
+    cursor={key:url.searchParams.get('key'),points:Number(url.searchParams.get('points'))};
+   }
+   return send(200,competition.leaderboard(id,Date.now(),cursor));
+  }
   if(req.method==='GET'&&url.pathname==='/api/competition/results'){
    if(url.searchParams.has('round')){
     competition.settle();

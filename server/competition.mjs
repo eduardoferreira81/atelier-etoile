@@ -15,6 +15,7 @@ export function roundAt(ms=Date.now()){
 export class Competition {
  constructor(store,campaign=null){
   this.store=store;this.db=store.db;this.campaign=campaign;
+  this.db.function('competition_sort_key',{deterministic:true},account=>this.store.obfuscated('leaderboard:'+account));
   this.db.exec(`CREATE TABLE IF NOT EXISTS competition_entries(
    id INTEGER PRIMARY KEY, round INTEGER NOT NULL, account TEXT NOT NULL, look TEXT NOT NULL,
    UNIQUE(round,account));
@@ -114,16 +115,19 @@ export class Competition {
   const rounds=this.db.prepare('SELECT round FROM competition_settled WHERE round<? ORDER BY round DESC LIMIT 8').all(roundAt(now).id);
   return rounds.map(({round})=>this.resultPage(id,round,undefined,now));
  }
- leaderboard(id,now=Date.now()){
+ leaderboard(id,now=Date.now(),cursor=null){
+  if(cursor!==null&&(!Number.isSafeInteger(cursor.points)||cursor.points<0||
+     typeof cursor.key!=='string'||!/^[a-f0-9]{64}$/.test(cursor.key)))throw Error('Invalid leaderboard cursor');
   this.settle(now);
-  const rows=this.db.prepare('SELECT account,SUM(points) AS points FROM competition_awards WHERE round<? GROUP BY account').all(roundAt(now).id);
-  const sorted=rows.sort((a,b)=>b.points-a.points||this.store.obfuscated(a.account).localeCompare(this.store.obfuscated(b.account)));
-  let last=-1,place=0;
-  const entries=sorted.map(({account,points},i)=>{
-   if(points!==last){place=i+1;last=points;}
-   return {name:'Estilista '+this.store.obfuscated(account).slice(0,8),points,rank:place,mine:account===id};
-  });
-  return {entries:entries.slice(0,100),mine:entries.find(e=>e.mine)||null};
+  const sql='WITH totals AS (SELECT account,SUM(points) AS points FROM competition_awards WHERE round<? GROUP BY account), ranked AS (SELECT account,points,RANK() OVER (ORDER BY points DESC) AS rank,competition_sort_key(account) AS key FROM totals) ';
+  const current=roundAt(now).id;
+  const rows=cursor?
+   this.db.prepare(sql+'SELECT * FROM ranked WHERE points<? OR (points=? AND key>?) ORDER BY points DESC,key LIMIT 101').all(current,cursor.points,cursor.points,cursor.key):
+   this.db.prepare(sql+'SELECT * FROM ranked ORDER BY points DESC,key LIMIT 101').all(current);
+  const own=this.db.prepare(sql+'SELECT * FROM ranked WHERE account=?').get(current,id);
+  const format=e=>({name:'Estilista '+e.key.slice(0,12),points:e.points,rank:e.rank,mine:e.account===id});
+  const entries=rows.slice(0,100).map(format),last=rows[Math.min(100,rows.length)-1];
+  return {entries,mine:own?format(own):null,next:rows.length>100?{points:last.points,key:last.key}:null};
  }
  claim(id,now=Date.now()){
   if(!this.campaign)throw Error('Campaign unavailable');

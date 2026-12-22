@@ -131,3 +131,17 @@ test('closed result pages cover every entry with stable ties',()=>{
  assert.throws(()=>c.resultPage('player0',page.round+1,{rank:0,id:0},end));
  s.db.close();
 });
+
+test('leaderboard pages preserve shared ranks and include the requesting player',()=>{
+ const s=new Store(':memory:','x'.repeat(32),null),c=new Competition(s);
+ const start=Date.UTC(2026,0,5),end=start+7*86400000;
+ for(let i=0;i<105;i++){const id='player'+i;s.provision(id);c.submit(id,look,start);}
+ let page=c.leaderboard('player104',end),names=page.entries.map(e=>e.name);
+ assert.equal(page.entries.length,100);assert.equal(page.mine.rank,1);
+ assert.ok(page.next);page=c.leaderboard('player104',end,page.next);
+ names.push(...page.entries.map(e=>e.name));
+ assert.equal(names.length,105);assert.equal(new Set(names).size,105);
+ assert.ok(page.entries.every(e=>e.rank===1));assert.equal(page.next,null);
+ assert.throws(()=>c.leaderboard('player104',end,{points:0,key:'invalid'}));
+ s.db.close();
+});

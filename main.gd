@@ -2509,11 +2509,15 @@ func competition_view(after: int = 0, card_page: int = 0):
  button("Classificação",Vector2(370,1080),Vector2(320,70),competition_leaderboard)
  button("Economia",Vector2(30,1170),Vector2(660,66),economy_view)
 
-func competition_leaderboard():
+func competition_leaderboard(cursor: Dictionary = {}):
  begin_view("competition_leaderboard","CLASSIFICAÇÃO","Pontos de rodadas encerradas")
- var data = await play_store.request_api("/api/competition/leaderboard")
+ var path = "/api/competition/leaderboard"
+ if not cursor.is_empty():
+  path += "?points=%d&key=%s" % [int(cursor.points),str(cursor.key)]
+ var data = await play_store.request_api(path)
  if screen != "competition_leaderboard": return
  var list = scroll_list()
+ list.get_parent().size.y = 850
  if data.is_empty(): row(list,"Servidor indisponível.")
  elif data.get("entries",[]).is_empty(): row(list,"Nenhuma rodada concluída.")
  else:
@@ -2521,6 +2525,11 @@ func competition_leaderboard():
    row(list,"%dº · %s · %d pontos%s" % [int(entry.rank),str(entry.name),int(entry.points)," · você" if entry.mine else ""])
   var mine = data.get("mine")
   if mine is Dictionary: row(list,"Sua posição · %dº · %d pontos" % [int(mine.rank),int(mine.points)])
+ if not cursor.is_empty():
+  button("Voltar à primeira página",Vector2(30,995),Vector2(320,65),competition_leaderboard)
+ if data.get("next") is Dictionary:
+  var next = data.next
+  button("Próxima página",Vector2(370,995),Vector2(320,65),func(): competition_leaderboard(next))
  button("Competição",Vector2(30,1170),Vector2(660,66),competition_view)
 
 func competition_results(round_id: Variant = null, cursor: Dictionary = {}):
