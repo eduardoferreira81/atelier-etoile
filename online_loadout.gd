@@ -7,7 +7,15 @@ var look: Array = []
 var revision = 0
 var dirty = false
 
+func expand(candidate: Array) -> Array:
+ var result = candidate.duplicate()
+ if result.size() == 13:
+  for slot in range(13,State.STYLE_SLOTS.size()): result.append(State.STYLE_SLOTS[slot].empty)
+ return result
+
 func update(account_id: String, verified: Array, local_look: Array, remote_look: Variant = null, remote_revision: int = 0) -> bool:
+ if remote_look is Array: remote_look = expand(remote_look)
+ local_look = expand(local_look)
  if account_id.is_empty() or verified.is_empty():
   clear()
   return false

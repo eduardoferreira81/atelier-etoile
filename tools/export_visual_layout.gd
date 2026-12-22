@@ -90,9 +90,10 @@ func capture():
  DirAccess.make_dir_recursive_absolute(out)
  var scene = load("res://Main.tscn").instantiate()
  var initial_owned = scene.state.owned.duplicate()
+ var initial_look = scene.state.equipped.duplicate()
  root.add_child(scene)
  await process_frame
- for name in ["world","wardrobe","wardrobe_catalog","shop","workshop","arena","arena_result"]:
+ for name in ["world","wardrobe","wardrobe_catalog","wardrobe_separates","shop","workshop","arena","arena_result"]:
   match name:
    "world": scene.map_view()
    "wardrobe":
@@ -105,6 +106,11 @@ func capture():
     scene.wardrobe_page = 0
     scene.wardrobe_preview = "sapphire"
     scene.wardrobe_view()
+   "wardrobe_separates":
+    scene.state.equip("top_rose")
+    scene.state.equip("bottom_rose")
+    scene.open_wardrobe(-1)
+    scene.wardrobe_change_category(6)
    "shop": scene.shop_view()
    "workshop": scene.workshop_view()
    "arena": scene.arena_preview(0)
@@ -116,9 +122,12 @@ func capture():
   await process_frame
   commands = []
   collect(scene.page,Rect2(0,0,720,1280))
+  if scene.screen == "wardrobe" and is_instance_valid(scene.wardrobe_categories_scroll):
+   collect(scene.wardrobe_categories_scroll,Rect2(0,0,720,1280))
   var f = FileAccess.open(out.path_join(name+".json"),FileAccess.WRITE)
   f.store_string(JSON.stringify(commands))
   f.close()
   print(name,": ",commands.size()," controls")
   if name == "wardrobe_catalog": scene.state.owned = initial_owned
+  if name == "wardrobe_separates": scene.state.equipped = initial_look
  quit()

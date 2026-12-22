@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {Store} from './store.mjs';
 import {Campaign} from './campaign.mjs';
 import {Association} from './association.mjs';
-const look=['rose','lilac','classic','none','palace','empty','none_top','none_bottom','none_outer','none_makeup','none_head','none_hosiery','none_hand'];
+const look=['rose','lilac','classic','none','palace','empty','none_top','none_bottom','none_outer','none_makeup','none_head','none_hosiery','none_hand','none_hair_ornament','none_earrings','none_neck','none_face','none_waist','none_left_hand','none_right_hand','none_back'];
 test('membership, invites, leadership and first-clear contributions are authoritative',()=>{
  const store=new Store(':memory:','x'.repeat(32),null);
  for(const id of ['a','b','c'])store.provision(id);

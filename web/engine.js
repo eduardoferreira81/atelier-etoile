@@ -3,15 +3,22 @@ class Atelier {
  constructor(data, saved=null) {
   this.data=data; this.catalog=Object.fromEntries(data.catalog.map(x=>[x.id,x]));
   this.s={gems:0,seals:0,ribbons:0,petals:0,blueprints:[],arenaDay:-1,arenaPlays:0,questDay:-1,questWins:0,questClaimed:false,coins:100,energy:30,fabric:0,flowers:0,owned:["rose","lilac","classic","none","palace","empty"],equipped:["rose","lilac","classic","none","palace","empty","none_top","none_bottom","none_outer","none_makeup","none_head","none_hosiery","none_hand"],cleared:[],time:Date.now(),daily:-1,favorites:[],looks:[],dyes:{},activeDyes:{},homeOwned:[],homeLayout:{},makeupCustom:{},eventProgress:{},storyChoices:{}};
-  if(saved && Array.isArray(saved.owned) && Array.isArray(saved.equipped) && [5,6,13].includes(saved.equipped.length)) this.s={...this.s,...saved};
+  if(saved && Array.isArray(saved.owned) && Array.isArray(saved.equipped) && [5,6,13,this.data.slots.length].includes(saved.equipped.length)) this.s={...this.s,...saved};
   const defaults=["none_top","none_bottom","none_outer","none_makeup","none_head","none_hosiery","none_hand"];
   const starters=["separates",...defaults,"top_rose","bottom_rose"];
-  this.s.owned=[...new Set([...this.s.owned,...starters])];
-  if(saved && Array.isArray(saved.equipped) && [5,6,13].includes(saved.equipped.length)){
+  const extra=data.slots.slice(13).map(s=>s.empty);
+  this.s.owned=[...new Set([...this.s.owned,...starters,...extra])];
+  const expand=a=>{
+   if(!Array.isArray(a)||![5,6,13,data.slots.length].includes(a.length))return a;
+   let b=[...a];if(b.length===5)b.push("empty");if(b.length===6)b.push(...defaults);
+   if(b.length===13)b.push(...extra);return b;
+  };
+  if(saved && Array.isArray(saved.equipped) && [5,6,13,this.data.slots.length].includes(saved.equipped.length)){
    this.s.equipped=[...saved.equipped];if(this.s.equipped.length===5)this.s.equipped.push("empty");
    if(this.s.equipped.length===6)this.s.equipped.push(...defaults);
   }
-  this.s.looks=this.s.looks.map(a=>Array.isArray(a)&&[5,6].includes(a.length)?[...a,...(a.length===5?["empty"]:[]),...defaults]:a);
+  this.s.equipped=expand(this.s.equipped);
+  this.s.looks=this.s.looks.map(expand);
   this.s.extraClearedIds=Array.isArray(this.s.extraClearedIds)?this.s.extraClearedIds:[];
   if(saved){
    let ids=Array.isArray(saved.clearedIds)?saved.clearedIds:(Array.isArray(saved.cleared)?saved.cleared:[]).map(i=>data.legacyMissionIds[i]).filter(Boolean);

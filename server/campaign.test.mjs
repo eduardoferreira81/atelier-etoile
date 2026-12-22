@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {Store} from './store.mjs';
 import {Campaign} from './campaign.mjs';
 import {Competition} from './competition.mjs';
-const look=['rose','lilac','classic','none','palace','empty','none_top','none_bottom','none_outer','none_makeup','none_head','none_hosiery','none_hand'];
+const look=['rose','lilac','classic','none','palace','empty','none_top','none_bottom','none_outer','none_makeup','none_head','none_hosiery','none_hand','none_hair_ornament','none_earrings','none_neck','none_face','none_waist','none_left_hand','none_right_hand','none_back'];
 test('server campaign gates, resource spending, ownership and competition',()=>{
  const s=new Store(':memory:','x'.repeat(32),null);s.provision('a');s.provision('b');
  const c=new Campaign(s),now=Date.UTC(2026,0,5);
@@ -113,4 +113,17 @@ test('saved online looks are validated and isolated across accounts',()=>{
  assert.throws(()=>c.saveLook('a',['sapphire'],1,now));
  assert.deepEqual(c.state('a',now).loadout,next);
  s.db.close();
+});
+
+test('legacy loadouts expand without changing existing pieces or balances',()=>{
+ const store=new Store(':memory:','x'.repeat(32),null);store.provision('a');
+ const c=new Campaign(store),now=Date.UTC(2026,0,5);
+ const legacy=look.slice(0,13);
+ const before=c.state('a',now).coins;
+ const saved=c.saveLook('a',legacy,0,now);
+ assert.equal(saved.look.length,21);
+ assert.deepEqual(saved.look.slice(0,13),legacy);
+ assert.equal(c.state('a',now).coins,before);
+ const invalid=[...saved.look];invalid[14]=invalid[15];
+ assert.equal(c.validLook('a',invalid,now),false);
 });

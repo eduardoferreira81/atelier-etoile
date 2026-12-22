@@ -62,12 +62,23 @@ assert(run("lastWebResult.duel.points===Math.min(100,lastWebResult.duel.base+las
 assert(elements.app.innerHTML.includes("Oponente") && elements.app.innerHTML.includes("Foco"));
 console.log('Arena result breakdown passed');
 
-run("game.s.owned=[...new Set([...game.s.owned,...DATA.catalog.filter(i=>i.cat===0).map(i=>i.id)])]; go('dress'); category(0); turn(1)");
-assert(run("page===1"));
-assert(elements.app.innerHTML.includes("card"));
-run("turn(100)");
-assert(run("page===Math.ceil(DATA.catalog.filter(i=>i.cat===0&&game.s.owned.includes(i.id)).length/6)-1"));
-console.log('Wardrobe pagination passed');
+run("game.s.owned=[...new Set([...game.s.owned,...DATA.catalog.filter(i=>i.cat===0).map(i=>i.id)])]; go('dress'); category(0)");
+assert(run("wardrobeList().length>=20"));
+assert(elements.app.innerHTML.includes("wardrobe-rail")&&elements.app.innerHTML.includes("wardrobe-items"));
+run("wardrobeQuery='cristal'");assert(run("wardrobeList().every(i=>wardrobeNormalize(i.name+' '+i.tags.join(' ')).includes('cristal')) && wardrobeList().length>0"));
+run("wardrobeQuery='';wardrobeSortToggle();wardrobeMore()");assert(run("wardrobeLimit===96"));
+assert(run("wardrobeNormalize('Coração')==='coracao'"));
+assert(run(`(()=>{
+ const extra=[{id:'test_earrings',cat:14,name:'Brincos',file:'',tags:[]},{id:'test_neck',cat:15,name:'Colar',file:'',tags:[]}];
+ const data={...DATA,catalog:[...DATA.catalog,...extra]},g=new Atelier(data);
+ g.s.owned.push(...extra.map(i=>i.id));
+ return g.equip('test_earrings')&&g.equip('test_neck')&&g.s.equipped[14]==='test_earrings'&&g.s.equipped[15]==='test_neck';
+})()`));
+assert(run(`(()=>{
+ let old=new Atelier(DATA).s;old.equipped=old.equipped.slice(0,13);old.looks=[old.equipped.slice()];old.coins=321;
+ let g=new Atelier(DATA,old);return g.s.equipped.length===21&&g.validLook(g.s.looks[0])&&g.s.coins===321;
+})()`));
+console.log('Wardrobe navigation, independent slots and migration passed');
 
 run("arenaPreview(0); toggleSkill('focus'); arenaStep(1); toggleSkill('spark'); arenaStep(1); toggleSkill('bloom')");
 assert(run("arenaSkills.length===2 && arenaRounds[2]===null && arenaPhase===2"));

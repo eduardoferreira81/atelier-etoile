@@ -77,6 +77,102 @@
       "name": "Mãos",
       "empty": "none_hand",
       "layer": 75
+    },
+    {
+      "id": "hair_ornament",
+      "name": "Acessório de cabelo",
+      "empty": "none_hair_ornament",
+      "layer": 72,
+      "anchor": [
+        0.35,
+        0.01,
+        0.3,
+        0.12
+      ]
+    },
+    {
+      "id": "earrings",
+      "name": "Brincos",
+      "empty": "none_earrings",
+      "layer": 71,
+      "anchor": [
+        0.4,
+        0.105,
+        0.25,
+        0.09
+      ]
+    },
+    {
+      "id": "neck",
+      "name": "Colar",
+      "empty": "none_neck",
+      "layer": 64,
+      "anchor": [
+        0.43,
+        0.17,
+        0.18,
+        0.1
+      ]
+    },
+    {
+      "id": "face",
+      "name": "Rosto",
+      "empty": "none_face",
+      "layer": 73,
+      "anchor": [
+        0.43,
+        0.09,
+        0.2,
+        0.08
+      ]
+    },
+    {
+      "id": "waist",
+      "name": "Cintura",
+      "empty": "none_waist",
+      "layer": 48,
+      "anchor": [
+        0.28,
+        0.36,
+        0.44,
+        0.11
+      ]
+    },
+    {
+      "id": "left_hand",
+      "name": "Mão esquerda",
+      "empty": "none_left_hand",
+      "layer": 76,
+      "anchor": [
+        0.04,
+        0.3,
+        0.2,
+        0.2
+      ]
+    },
+    {
+      "id": "right_hand",
+      "name": "Mão direita",
+      "empty": "none_right_hand",
+      "layer": 77,
+      "anchor": [
+        0.76,
+        0.3,
+        0.2,
+        0.2
+      ]
+    },
+    {
+      "id": "back",
+      "name": "Costas",
+      "empty": "none_back",
+      "layer": 12,
+      "anchor": [
+        0,
+        0,
+        1,
+        1
+      ]
     }
   ],
   "CATEGORIES": [
@@ -92,7 +188,15 @@
     "Maquiagem",
     "Cabeça",
     "Meias",
-    "Mãos"
+    "Mãos",
+    "Acessório de cabelo",
+    "Brincos",
+    "Colar",
+    "Rosto",
+    "Cintura",
+    "Mão esquerda",
+    "Mão direita",
+    "Costas"
   ],
   "ECONOMY": {
     "wallets": [
@@ -1331,6 +1435,78 @@
         0.29,
         0.12
       ]
+    },
+    {
+      "id": "none_hair_ornament",
+      "name": "Sem acessório de cabelo",
+      "cat": 13,
+      "file": "",
+      "source": "starter",
+      "price": 0,
+      "tags": []
+    },
+    {
+      "id": "none_earrings",
+      "name": "Sem brincos",
+      "cat": 14,
+      "file": "",
+      "source": "starter",
+      "price": 0,
+      "tags": []
+    },
+    {
+      "id": "none_neck",
+      "name": "Sem colar",
+      "cat": 15,
+      "file": "",
+      "source": "starter",
+      "price": 0,
+      "tags": []
+    },
+    {
+      "id": "none_face",
+      "name": "Sem rosto",
+      "cat": 16,
+      "file": "",
+      "source": "starter",
+      "price": 0,
+      "tags": []
+    },
+    {
+      "id": "none_waist",
+      "name": "Sem cintura",
+      "cat": 17,
+      "file": "",
+      "source": "starter",
+      "price": 0,
+      "tags": []
+    },
+    {
+      "id": "none_left_hand",
+      "name": "Sem mão esquerda",
+      "cat": 18,
+      "file": "",
+      "source": "starter",
+      "price": 0,
+      "tags": []
+    },
+    {
+      "id": "none_right_hand",
+      "name": "Sem mão direita",
+      "cat": 19,
+      "file": "",
+      "source": "starter",
+      "price": 0,
+      "tags": []
+    },
+    {
+      "id": "none_back",
+      "name": "Sem costas",
+      "cat": 20,
+      "file": "",
+      "source": "starter",
+      "price": 0,
+      "tags": []
     }
   ],
   "RECIPES": {

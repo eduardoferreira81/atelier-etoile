@@ -5,7 +5,7 @@ func _initialize():
  call_deferred("run")
 func run():
  var s = State.new()
- assert(s.equipped.size()==13)
+ assert(s.equipped.size()==State.STYLE_SLOTS.size())
  var before = s.equipped.duplicate()
  var preview = s.outfit_with("top_rose")
  assert(preview[0]=="separates" and preview[6]=="top_rose" and s.equipped==before)
@@ -26,7 +26,7 @@ func run():
  old.set_value("game","looks",[["rose","lilac","classic","none","palace","empty"]])
  assert(old.save(PATH)==OK)
  var r = State.new()
- assert(r.restore(PATH) and r.coins==321 and r.gems==45 and r.looks[0].size()==13)
+ assert(r.restore(PATH) and r.coins==321 and r.gems==45 and r.looks[0].size()==State.STYLE_SLOTS.size())
  assert(r.equip("top_rose") and r.save(PATH)==OK)
  var t=State.new()
  assert(t.restore(PATH) and t.equipped==r.equipped and t.coins==321)

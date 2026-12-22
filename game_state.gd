@@ -52,6 +52,9 @@ var last_claim: int = -1
 var item_index: Dictionary = {}
 
 func _init():
+ for slot in range(13,STYLE_SLOTS.size()):
+  owned.append(STYLE_SLOTS[slot].empty)
+  equipped.append(STYLE_SLOTS[slot].empty)
  energy_time = int(Time.get_unix_time_from_system())
  for entry in CATALOG: item_index[entry.id] = entry
 
@@ -456,7 +459,7 @@ func home_remove(slot: String) -> void:
 
 func to_config() -> ConfigFile:
  var cfg = ConfigFile.new()
- cfg.set_value("game","version",5)
+ cfg.set_value("game","version",6)
  for key in ["gems","seals","ribbons","petals","blueprints","arena_day","arena_plays","quest_day","quest_wins","quest_claimed","coins","energy","fabric","flowers","owned","equipped","cleared","energy_time","last_claim","favorites","looks","dyes","home_owned","home_layout","makeup_custom","event_progress","story_choices"]:
   cfg.set_value("game",key,get(key))
  var ids = unknown_mission_ids.duplicate()
@@ -510,6 +513,7 @@ func restore(path: String = SAVE_PATH) -> bool:
   if not known.has(key): extra_game[key] = cfg.get_value("game",key)
  unknown_owned = []
  owned = ["rose","lilac","classic","none","palace","empty","separates","none_top","none_bottom","none_outer","none_makeup","none_head","none_hosiery","none_hand","top_rose","bottom_rose"]
+ for slot in range(13,STYLE_SLOTS.size()): owned.append(STYLE_SLOTS[slot].empty)
  var saved_owned = cfg.get_value("game","owned",[])
  if saved_owned is Array:
   for id in saved_owned:
@@ -546,7 +550,8 @@ func restore(path: String = SAVE_PATH) -> bool:
     customize_makeup(id,m.lip,m.eye,float(m.strength))
  equipped = ["rose","lilac","classic","none","palace","empty","none_top","none_bottom","none_outer","none_makeup","none_head","none_hosiery","none_hand"]
  var saved_equipped = cfg.get_value("game","equipped",[])
- if saved_equipped is Array and saved_equipped.size() in [5,6,STYLE_SLOTS.size()]:
+ for slot in range(13,STYLE_SLOTS.size()): equipped.append(STYLE_SLOTS[slot].empty)
+ if saved_equipped is Array and saved_equipped.size() in [5,6,13,STYLE_SLOTS.size()]:
   for c in range(saved_equipped.size()):
    var entry = item(str(saved_equipped[c]))
    if not entry.is_empty() and entry.cat == c and owned.has(entry.id):
@@ -576,9 +581,9 @@ func restore(path: String = SAVE_PATH) -> bool:
   for pieces in sl:
    if not pieces is Array: continue
    var migrated = pieces.duplicate()
-   if migrated.size() in [5,6]:
+   if migrated.size() in [5,6,13]:
     if migrated.size() == 5: migrated.append("empty")
-    for c in range(6,STYLE_SLOTS.size()): migrated.append(STYLE_SLOTS[c].empty)
+    for c in range(migrated.size(),STYLE_SLOTS.size()): migrated.append(STYLE_SLOTS[c].empty)
    if looks.size() < 10 and valid_look(migrated): looks.append(migrated)
  dyes = {}
  var sd = cfg.get_value("game","dyes",{})

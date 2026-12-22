@@ -1,3 +1,4 @@
+import {expandLoadout} from './loadout.mjs';
 import {readFileSync} from 'node:fs';
 const data=JSON.parse(readFileSync(new URL('../content/game.json',import.meta.url)));
 const catalog=new Map(data.CATALOG.map(x=>[x.id,x]));
@@ -57,19 +58,21 @@ export class Campaign {
   for(const row of this.db.prepare('SELECT item,color FROM campaign_dyes WHERE account=?').all(id))(dyes[row.item]??=[]).push(row.color);
   for(const row of this.db.prepare('SELECT item,color FROM campaign_active_dyes WHERE account=?').all(id))activeDyes[row.item]=row.color;
   const saved=this.db.prepare('SELECT look,revision FROM campaign_loadouts WHERE account=?').get(id);
-  const loadout=saved?JSON.parse(saved.look):null;
+  const loadout=saved?expandLoadout(JSON.parse(saved.look),data.STYLE_SLOTS):null;
   return {coins:s.coins,fabric:s.fabric,flowers:s.flowers,energy,owned,cleared,blueprints,dyes,activeDyes,loadout,loadoutRevision:saved?.revision||0,
    gems:r.gems,seals:r.seals,ribbons:r.ribbons,petals:r.petals,
    arenaRemaining:Math.max(0,data.ECONOMY.arena_limit-(r.arena_day===day?r.arena_plays:0)),
    dailyAvailable:r.daily<day,events,eventChallenges:this.eventChallenges(id,now)};
  }
  validLook(id,look,now=Date.now()){
+  look=expandLoadout(look,data.STYLE_SLOTS);
   if(!Array.isArray(look)||look.length!==data.STYLE_SLOTS.length)return false;
   const owned=new Set(this.state(id,now).owned);
   if(!look.every((x,c)=>typeof x==='string'&&owned.has(x)&&catalog.get(x)?.cat===c))return false;
   return look[0]==='separates'?look[6]!=='none_top'&&look[7]!=='none_bottom':look[6]==='none_top'&&look[7]==='none_bottom';
  }
  saveLook(id,look,revision,now=Date.now()){
+  look=expandLoadout(look,data.STYLE_SLOTS);
   if(!Number.isSafeInteger(revision)||revision<0)throw Error('Invalid revision');
   return this.store.transaction(()=>{
    if(!this.validLook(id,look,now))throw Error('Invalid loadout');

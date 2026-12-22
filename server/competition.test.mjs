@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Store} from './store.mjs';
 import {Competition,roundAt} from './competition.mjs';
-const look=['rose','lilac','classic','none','palace','empty','none_top','none_bottom','none_outer','none_makeup','none_head','none_hosiery','none_hand'];
+const look=['rose','lilac','classic','none','palace','empty','none_top','none_bottom','none_outer','none_makeup','none_head','none_hosiery','none_hand','none_hair_ornament','none_earrings','none_neck','none_face','none_waist','none_left_hand','none_right_hand','none_back'];
 test('round phases, ownership, visibility and voting',()=>{
  const s=new Store(':memory:','x'.repeat(32),null);
  for(const id of ['a','b','c'])s.provision(id);

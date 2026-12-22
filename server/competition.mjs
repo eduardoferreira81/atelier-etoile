@@ -1,10 +1,11 @@
+import {expandLoadout} from './loadout.mjs';
 import {readFileSync} from 'node:fs';
 const content=JSON.parse(readFileSync(new URL('../content/game.json',import.meta.url)));
 const items=new Map(content.CATALOG.map(i=>[i.id,i]));
 // UTC weekly rounds. Only server time determines the phase.
 const WEEK=604800, SUBMIT=345600, VOTE=259200;
 const epoch=Date.UTC(2026,0,5)/1000;
-const free=new Set(['rose','lilac','classic','none','palace','empty','separates','none_top','none_bottom','none_outer','none_makeup','none_head','none_hosiery','none_hand','top_rose','bottom_rose']);
+const free=new Set([...content.STYLE_SLOTS.map(s=>s.empty),'rose','lilac','classic','none','palace','empty','separates','none_top','none_bottom','none_outer','none_makeup','none_head','none_hosiery','none_hand','top_rose','bottom_rose']);
 const themes=['Jardim de inverno','Baile das estrelas','Viagem a Lúmen','Elegância de jade'];
 export function roundAt(ms=Date.now()){
  const t=Math.floor(ms/1000), n=Math.floor((t-epoch)/WEEK), elapsed=t-(epoch+n*WEEK);
@@ -43,6 +44,7 @@ export class Competition {
   return !this.campaign||this.campaign.state(id,now).cleared.length>=2;
  }
  validLook(id,look){
+  look=expandLoadout(look,content.STYLE_SLOTS);
   if(!Array.isArray(look)||look.length!==content.STYLE_SLOTS.length)return false;
   if(this.campaign)return this.campaign.validLook(id,look);
   const owned=new Set([...free,...this.store.wallet(id).items]);
@@ -64,7 +66,7 @@ export class Competition {
   const mine=this.db.prepare('SELECT id FROM competition_entries WHERE round=? AND account=?').get(r.id,id);
   const rows=this.db.prepare('SELECT id,look,makeup,dyes FROM competition_entries WHERE round=? AND id>? AND id NOT IN (SELECT entry FROM competition_moderation WHERE hidden=1) ORDER BY id LIMIT 101').all(r.id,after);
   const more=rows.length>100;
-  const entries=rows.slice(0,100).map(e=>({id:e.id,look:JSON.parse(e.look),makeup:this.readMakeup(e.makeup),dyes:e.dyes?JSON.parse(e.dyes):{},mine:e.id===mine?.id}));
+  const entries=rows.slice(0,100).map(e=>({id:e.id,look:expandLoadout(JSON.parse(e.look),content.STYLE_SLOTS),makeup:this.readMakeup(e.makeup),dyes:e.dyes?JSON.parse(e.dyes):{},mine:e.id===mine?.id}));
   return {entries,nextAfter:more?entries.at(-1).id:null};
  }
  // Only completed rounds can be ranked. Scores and awards are derived from immutable votes.
@@ -78,7 +80,7 @@ export class Competition {
    let last=-1,rank=0;
    const entries=rows.map((e,i)=>{
     if(e.votes!==last){rank=i+1;last=e.votes;}
-    return {id:e.id,look:JSON.parse(e.look),makeup:this.readMakeup(e.makeup),dyes:e.dyes?JSON.parse(e.dyes):{},votes:e.votes,rank,mine:e.account===id,
+    return {id:e.id,look:expandLoadout(JSON.parse(e.look),content.STYLE_SLOTS),makeup:this.readMakeup(e.makeup),dyes:e.dyes?JSON.parse(e.dyes):{},votes:e.votes,rank,mine:e.account===id,
      award:e.votes>0&&rank<=3?4-rank:0};
    });
    return {round,theme:roundAt((epoch+round*WEEK)*1000).theme,entries};
@@ -123,6 +125,7 @@ export class Competition {
   });
  }
  submit(id,look,now=Date.now(),makeup=null){
+  look=expandLoadout(look,content.STYLE_SLOTS);
   const r=roundAt(now);
   if(r.phase!=='submit'||!this.eligible(id,now)||!this.validLook(id,look)||!this.validMakeup(look,makeup))throw Error('Invalid submission');
   this.store.transaction(()=>{

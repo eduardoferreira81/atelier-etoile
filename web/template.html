@@ -11,14 +11,18 @@ button{min-height:44px}input,select{min-height:44px;max-width:100%;background:#3
 .stage.zoom .figure{left:50%;top:50%;transform-origin:0 0;transform:scale(var(--zoom)) translate(calc(-1 * var(--fx)),calc(-1 * var(--fy)))}
 .stage.zoom{touch-action:none;cursor:grab}.stage.zoom:active{cursor:grabbing}
 
-.wardrobe-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:8px;align-items:start}
-.wardrobe-layout .stage{aspect-ratio:445/760}
+ .wardrobe-layout{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(64px,.52fr) minmax(0,1fr);gap:7px;align-items:start}
+.wardrobe-layout .stage{aspect-ratio:350/650}
 .wardrobe-layout .figure{left:50%;top:50%;width:100%;height:auto;aspect-ratio:2/3;transform:translate(-50%,-50%)}
-.wardrobe-list{display:grid;gap:6px;min-width:0}
-.wardrobe-list .card{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;text-align:left;min-height:64px;padding:5px;overflow-wrap:anywhere}
-.wardrobe-list .card img{width:38%;height:52px;flex-shrink:0}
-.wardrobe-list .card span{min-width:0}
-@media(max-width:430px){.wardrobe-list .card{font-size:11px;gap:3px}.wardrobe-list .card img{height:42px}}
+.wardrobe-rail,.wardrobe-items{max-height:min(72vh,650px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.wardrobe-rail{display:grid;gap:5px}
+.wardrobe-rail button{padding:5px 3px;font-size:13px;overflow-wrap:anywhere}
+.wardrobe-items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;align-content:start}
+.wardrobe-items .card{min-height:92px;padding:4px;font-size:12px;overflow-wrap:anywhere}
+.wardrobe-items .card img{height:65px;width:100%;object-fit:contain}
+.wardrobe-tools{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.wardrobe-tools input{flex:1;min-width:120px}
+@media(max-width:430px){.wardrobe-layout{grid-template-columns:minmax(0,1.45fr) minmax(56px,.45fr) minmax(0,.85fr);gap:4px}.wardrobe-items{grid-template-columns:1fr}.wardrobe-rail button,.wardrobe-items .card{font-size:11px}.wardrobe-items .card img{height:48px}}
 </style></head><body><main><header><div><h1>Atelier Étoile</h1><small>Lúmen</small></div><div class="wallet" id="wallet"></div></header><section id="app"></section></main><dialog id="modal" aria-labelledby="message"><p id="message"></p><button onclick="document.getElementById('modal').close()">OK</button></dialog>
 <script>const DATA=__DATA__;const ASSETS=__ASSETS__;const THUMBS=__THUMBS__;</script>
 <script>__SAVE_STORE__</script>
@@ -29,6 +33,7 @@ let game=new Atelier(DATA,loaded.data||null);
 let arenaMission=0,arenaSkills=[],arenaRounds=[null,null,null],arenaPhase=0,dyePreview=-1,zoomLevel=1.8,zoomX=.54,zoomY=.13;
 const zoomPointers=new Map();
 let makeupId="",makeupDraft={},dressPreview="",homeSlot="wall",homePreview="portrait",homeShowPreview=true;
+let wardrobeQuery="",wardrobeSort=0,wardrobeLimit=48,wardrobeScroll={},wardrobeRailTop=0,wardrobeRenderedCat=-1,wardrobeResetScroll=false,wardrobeLimits={};
 let view="world",cat=0,mission=-1,page=0,place="palace",favOnly=false,dyeId="lilac",storyPage=0;
 const app=document.getElementById("app"), catNames=DATA.slots.map(s=>s.name);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -37,9 +42,9 @@ function msg(t){document.getElementById("message").textContent=t;document.getEle
 function image(file,cls="",hue=0,full=false){let src=full?ASSETS[file]:(THUMBS[file]||ASSETS[file]);return file&&src?'<img alt="" class="'+cls+'" style="filter:hue-rotate('+Math.round(hue*360)+'deg)" src="'+src+'">':""}
 function lookStage(look,override=null,hues={},zoom=false){
  let eq=look.map(id=>game.catalog[id]),bg=ASSETS[eq[4]?.file]||ASSETS['palace.png'];
- function sprite(i,cls=""){if(!i||!i.file||!ASSETS[i.file])return "";
+ function sprite(i,cls="",slot=-1){if(!i||!i.file||!ASSETS[i.file])return "";
   let cut=i.slice,clip=cut?'clip-path:inset('+Math.round(cut[0]*100)+'% 0 '+Math.round((1-cut[1])*100)+'% 0);':"";
-  let a=i.anchor,position=a?'left:'+a[0]*100+'%;top:'+a[1]*100+'%;width:'+a[2]*100+'%;height:'+a[3]*100+'%;object-fit:fill;':"";
+  let a=i.anchor||(slot>=13?DATA.slots[slot].anchor:null),position=a?'left:'+a[0]*100+'%;top:'+a[1]*100+'%;width:'+a[2]*100+'%;height:'+a[3]*100+'%;object-fit:fill;':"";
   return '<img alt="" class="'+(a?"":cls)+'" style="'+position+clip+'filter:hue-rotate('+Math.round((hues[i.id]??game.hue(i.id))*360)+'deg)" src="'+ASSETS[i.file]+'">';
  }
  let m=override||game.makeupFor(look[9]),cos="";
@@ -47,7 +52,7 @@ function lookStage(look,override=null,hues={},zoom=false){
   cos='<div class="cosmetics" style="background:radial-gradient(ellipse 1.3% .5% at 54.1% 11.1%,'+rgba(m.lip,m.strength)+',transparent),radial-gradient(ellipse 1.9% .6% at 50.6% 8.5%,'+rgba(m.eye,m.strength*.65)+',transparent),radial-gradient(ellipse 1.8% .6% at 56.3% 7.8%,'+rgba(m.eye,m.strength*.65)+',transparent)"></div>';
  }
  let description=eq.filter(Boolean).map(i=>i.name).join(", ");
- return '<div class="stage'+(zoom?' zoom':'')+'" role="img" aria-label="'+esc("Visual · "+description)+'" style="background-image:url('+bg+');--zoom:'+zoomLevel+';--fx:'+zoomX*100+'%;--fy:'+zoomY*100+'%"'+(zoom?' onpointerdown="zoomDown(event)" onpointermove="zoomMove(event)" onpointerup="zoomUp(event)" onpointercancel="zoomUp(event)"':'')+'><div class="figure">'+image("base.png","",0,true)+cos+DATA.slots.map((s,c)=>c).filter(c=>![4,9].includes(c)).sort((a,b)=>DATA.slots[a].layer-DATA.slots[b].layer).map(c=>sprite(eq[c],({3:"jewel",10:"head",12:"hand",5:"prop"})[c]||"")).join("")+'</div></div>';
+ return '<div class="stage'+(zoom?' zoom':'')+'" role="img" aria-label="'+esc("Visual · "+description)+'" style="background-image:url('+bg+');--zoom:'+zoomLevel+';--fx:'+zoomX*100+'%;--fy:'+zoomY*100+'%"'+(zoom?' onpointerdown="zoomDown(event)" onpointermove="zoomMove(event)" onpointerup="zoomUp(event)" onpointercancel="zoomUp(event)"':'')+'><div class="figure">'+image("base.png","",0,true)+cos+DATA.slots.map((s,c)=>c).filter(c=>![4,9].includes(c)).sort((a,b)=>DATA.slots[a].layer-DATA.slots[b].layer).map(c=>sprite(eq[c],({3:"jewel",10:"head",12:"hand",5:"prop"})[c]||"",c)).join("")+'</div></div>';
 }
 function preview(id,origin){detailId=id;detailOrigin=origin;detailNotice="";view="detail";render()}
 let detailId="",detailOrigin="shop",detailNotice="";
@@ -111,12 +116,15 @@ function draw(){
   h='<h2>Escolha</h2>'+DATA.missions[mission].choices.map((c,n)=>btn(c.text,"chooseStory("+n+")")).join("")+btn("Voltar","go('story')");
  }else if(view==="dress"){
   h='<h2>Provador</h2>';
-  let list=DATA.catalog.filter(i=>i.cat===cat&&game.s.owned.includes(i.id)&&(!favOnly||game.s.favorites.includes(i.id))),pages=Math.ceil(list.length/6);
-  h+='<div class="wardrobe-layout">'+lookStage(dressPreview?game.outfitWith(dressPreview):game.s.equipped)+'<div class="wardrobe-list"><small>'+esc(catNames[cat])+' · '+list.length+'</small>';
-  h+=list.slice(page*6,page*6+6).map(i=>'<button class="card '+((game.s.equipped[cat]===i.id||dressPreview===i.id)?"selected":"")+'" onclick="previewDress(\''+i.id+'\')">'+(image(i.file,"",game.hue(i.id))||'<span>✦</span>')+'<span>'+esc((dressPreview===i.id?"Prévia · ":game.s.equipped[cat]===i.id?"Em uso · ":"")+(game.s.favorites.includes(i.id)?"★ ":"")+i.name)+'</span></button>').join('');
-  h+='</div></div><div class="tabs">'+catNames.map((n,i)=>btn(n,"category("+i+")",i===cat?"selected":"")).join("")+'</div>';
-  h+='<div class="bar">'+btn(favOnly?"Todos os itens":"Só favoritos","filterFav()")+btn("Salvar visual","saveLook()")+'</div>';
-  h+='<div class="bar">'+btn("‹","turn(-1)")+'<small>'+(page+1)+' / '+Math.max(1,pages)+'</small>'+btn("›","turn(1)")+'</div>';
+  let list=wardrobeList();
+  h+='<div class="wardrobe-tools"><input id="wardrobe-search" aria-label="Buscar nesta categoria" placeholder="Buscar nesta categoria" value="'+esc(wardrobeQuery)+'" oninput="wardrobeSearch(this)">'+btn(wardrobeSort?"Nome":"Padrão","wardrobeSortToggle()")+btn(favOnly?"Todos":"Favoritos","filterFav()")+'</div>';
+  h+='<div class="wardrobe-layout">'+lookStage(dressPreview?game.outfitWith(dressPreview):game.s.equipped);
+  h+='<div class="wardrobe-rail" id="wardrobe-rail" aria-label="Categorias">'+catNames.map((n,i)=>btn(n,"category("+i+")",i===cat?"selected":"")).join('')+'</div>';
+  h+='<div><small>'+esc(catNames[cat])+' · '+list.length+'</small><div class="wardrobe-items" id="wardrobe-items" aria-label="Peças">';
+  h+=list.slice(0,wardrobeLimit).map(i=>'<button class="card '+((game.s.equipped[cat]===i.id||dressPreview===i.id)?"selected":"")+'" onclick="previewDress(\''+i.id+'\')">'+(image(i.file,"",game.hue(i.id))||'<span>✦</span>')+'<span>'+esc((dressPreview===i.id?"Prévia · ":game.s.equipped[cat]===i.id?"Em uso · ":"")+(game.s.favorites.includes(i.id)?"★ ":"")+i.name)+'</span></button>').join('');
+  h+=list.length===0?'<small>Nenhum resultado</small>':'';
+  h+='</div>'+(list.length>wardrobeLimit?btn("Carregar mais","wardrobeMore()"):'')+'</div></div>';
+  h+='<div class="bar">'+btn("Salvar visual","saveLook()")+btn("Camadas e zoom","go(\'zoom\')")+'</div>';
   h+='<div class="bar">'+btn("Mapa","go('map')")+btn("Loja","go('shop')")+btn("Oficina","go('workshop')")+'</div>';
   h+='<div class="bar">'+btn(dressPreview?"Vestir prévia":"Alternar favorito",dressPreview?"confirmDress()":"favoriteEquipped()")+btn("Visuais salvos","go('looks')")+'</div>';
   h+=btn("Ampliar visual","go('zoom')");
@@ -224,8 +232,25 @@ function draw(){
  app.innerHTML=h;game.tick();document.getElementById("wallet").textContent=game.s.coins+" M · "+game.s.energy+" E · "+game.s.gems+" D";
 }
 function render(){
+ if(view==="dress"&&wardrobeRenderedCat>=0){
+  let list=document.getElementById("wardrobe-items"),rail=document.getElementById("wardrobe-rail");
+  if(list&&!wardrobeResetScroll)wardrobeScroll[wardrobeRenderedCat]=list.scrollTop;
+  if(rail)wardrobeRailTop=rail.scrollTop;
+ }
  let active=document.activeElement,action=active?.getAttribute?.("onclick");
  draw();
+ wardrobeResetScroll=false;
+ if(view==="dress"){
+  wardrobeRenderedCat=cat;
+  let list=document.getElementById("wardrobe-items"),rail=document.getElementById("wardrobe-rail");
+  if(list){
+   list.scrollTop=wardrobeScroll[cat]||0;
+   list.addEventListener("scroll",()=>{
+    if(list.scrollTop+list.clientHeight>=list.scrollHeight-160&&wardrobeList().length>wardrobeLimit)wardrobeMore();
+   },{passive:true});
+  }
+  if(rail)rail.scrollTop=wardrobeRailTop;
+ }else wardrobeRenderedCat=-1;
  if(action&&app.querySelectorAll){
   let match=[...app.querySelectorAll("button[onclick]")].find(b=>b.getAttribute("onclick")===action);
   if(match)match.focus({preventScroll:true});
@@ -235,8 +260,8 @@ function back(){return '<div class="bar">'+btn("Voltar ao mapa","go('world')")+'
 function row(name,desc,action,label,file){return '<div class="row">'+image(file)+'<div><strong>'+esc(name)+'</strong><br><small>'+esc(desc)+'</small></div>'+(action?btn(label,action):'')+'</div>'}
 function visit(p){place=p;go("location")}
 function selectMission(i){if(game.available(i)){mission=i;go("mission")}}
-function freeDress(){mission=-1;cat=0;dressPreview="";go("dress")}
-function filterFav(){favOnly=!favOnly;page=0;render()}
+function freeDress(){mission=-1;cat=0;dressPreview="";wardrobeQuery="";wardrobeLimit=48;wardrobeScroll={};wardrobeLimits={};wardrobeRailTop=0;wardrobeResetScroll=true;go("dress")}
+function filterFav(){favOnly=!favOnly;page=0;wardrobeLimit=48;wardrobeScroll[cat]=0;wardrobeResetScroll=true;render()}
 function favoriteEquipped(){game.favorite(game.s.equipped[cat]);save();render()}
 function saveLook(){let ok=game.saveLook();save();render();msg(ok?"Visual salvo.":"Limite de 10 visuais.")}
 function loadLook(i){if(game.loadLook(i)){save();go("dress")}}
@@ -295,7 +320,22 @@ function selectHome(slot){homeShowPreview=true;homeSlot=slot;homePreview=(game.s
 function homeChoose(id){homeShowPreview=true;homePreview=id;render()}
 function homeApply(){let ok=game.homeApply(homePreview);if(ok)homeShowPreview=false;save();render();if(!ok)msg("Moedas insuficientes.")}
 function homeRemove(){game.homeRemove(homeSlot);homeShowPreview=false;save();render()}
-function category(i){cat=i;page=0;dressPreview="";render()}
+function wardrobeNormalize(s){return String(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim()}
+function wardrobeList(){
+ let q=wardrobeNormalize(wardrobeQuery),owned=new Set(game.s.owned),favorites=new Set(game.s.favorites);
+ let list=DATA.catalog.filter(i=>i.cat===cat&&owned.has(i.id)&&(!favOnly||favorites.has(i.id))&&(!q||wardrobeNormalize(i.name+" "+(i.tags||[]).join(" ")).includes(q)));
+ return wardrobeSort?list.sort((a,b)=>a.name.localeCompare(b.name,"pt-BR")):list;
+}
+function wardrobeSearch(input){
+ let pos=input.selectionStart;wardrobeQuery=input.value;wardrobeLimit=48;wardrobeLimits[cat]=48;wardrobeScroll[cat]=0;wardrobeResetScroll=true;
+ render();let next=document.getElementById("wardrobe-search");if(next){next.focus();next.setSelectionRange(pos,pos)}
+}
+function wardrobeSortToggle(){wardrobeSort=1-wardrobeSort;wardrobeScroll[cat]=0;wardrobeResetScroll=true;render()}
+function wardrobeMore(){wardrobeLimit+=48;wardrobeLimits[cat]=wardrobeLimit;render()}
+function category(i){
+ wardrobeLimits[cat]=wardrobeLimit;cat=i;page=0;dressPreview="";wardrobeQuery="";
+ wardrobeLimit=wardrobeLimits[cat]||48;render()
+}
 function turn(n){let count=DATA.catalog.filter(i=>i.cat===cat&&game.s.owned.includes(i.id)&&(!favOnly||game.s.favorites.includes(i.id))).length;page=Math.max(0,Math.min(Math.ceil(count/6)-1,page+n));render()}
 function equip(id){game.equip(id);save();render()}
 function wear(id){game.equip(id);cat=game.catalog[id].cat;mission=-1;go("dress");save()}
