@@ -2478,5 +2478,15 @@
     "legacy": "Preço indisponível",
     "pt-BR": "Preço indisponível",
     "en": "Price unavailable"
+  },
+  "extra.496": {
+    "legacy": "Todas as categorias",
+    "pt-BR": "Todas as categorias",
+    "en": "All categories"
+  },
+  "extra.497": {
+    "legacy": "Filtrar categoria",
+    "pt-BR": "Filtrar categoria",
+    "en": "Filter category"
   }
 }

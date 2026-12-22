@@ -77,6 +77,7 @@ let arenaMission=0,arenaSkills=[],arenaRounds=[null,null,null],arenaPhase=0,dyeP
 const zoomPointers=new Map();
 let makeupId="",makeupDraft={},dressPreview="",homeSlot="wall",homePreview="portrait",homeShowPreview=true,homeDraft=null;
 let wardrobeQuery="",wardrobeSort=0,wardrobeLimit=48,wardrobeScroll={},wardrobeRailTop=0,wardrobeRenderedCat=-1,wardrobeResetScroll=false,wardrobeLimits={};
+const gallerySessions={},galleryTermIndexes=new Map(),GALLERY_BATCH=24;
 let view="world",cat=0,mission=-1,page=0,place="palace",favOnly=false,dyeId="lilac",storyPage=0;
 const app=document.getElementById("app"), catNames=DATA.slots.map(s=>s.name);
 const esc=s=>String(uiText(s)).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -99,7 +100,7 @@ function lookStage(look,override=null,hues={},zoom=false){
  let description=eq.filter(Boolean).map(i=>i.name).join(", ");
  return '<div class="stage'+(zoom?' zoom':'')+'" role="img" aria-label="'+esc("Visual · "+description)+'" style="background-image:url('+bg+');--zoom:'+zoomLevel+';--fx:'+zoomX*100+'%;--fy:'+zoomY*100+'%"'+(zoom?' onpointerdown="zoomDown(event)" onpointermove="zoomMove(event)" onpointerup="zoomUp(event)" onpointercancel="zoomUp(event)"':'')+'><div class="figure">'+image("base.png","",0,true)+cos+DATA.slots.map((s,c)=>c).filter(c=>![4,9].includes(c)).sort((a,b)=>DATA.slots[a].layer-DATA.slots[b].layer).map(c=>sprite(eq[c],({3:"jewel",10:"head",12:"hand",5:"prop"})[c]||"",c)).join("")+'</div></div>';
 }
-function preview(id,origin){detailId=id;detailOrigin=origin;detailNotice="";view="detail";render()}
+function preview(id,origin){if(gallerySessions[origin]&&typeof window!=="undefined")gallerySessions[origin].scroll=window.scrollY;detailId=id;detailOrigin=origin;detailNotice="";view="detail";render();if(typeof window!=="undefined")window.scrollTo(0,0)}
 let detailId="",detailOrigin="shop",detailNotice="";
 function detailCost(i){if(i.source==="event"&&!game.eventActive(i.eventId))return "Evento encerrado · retorna semanalmente";let r=DATA.recipes[i.id];if(r)return r.coins+" moedas · "+r.fabric+" tecidos · "+r.flowers+" flores";return i.price+" "+(i.source==="premium"?"diamantes":i.source==="event"?"pétalas":"moedas")}
 let pendingSpend=null;
@@ -139,7 +140,7 @@ function detailAct(currency="",confirmed=false){
  detailNotice=ok?"Operação concluída.":"Recursos insuficientes.";save();render();
 }
 function btn(t,action,cls=""){return '<button class="'+cls+'" onclick="'+action+'">'+esc(uiText(t))+'</button>'}
-function go(v){if(v==="home"&&view!=="home")homeDraft=null;view=v;page=0;if(v==="map")mission=-1;render();if(typeof window!=="undefined")window.scrollTo(0,0)}
+function go(v){if(v==="home"&&view!=="home")homeDraft=null;view=v;page=0;if(v==="map")mission=-1;render();if(typeof window!=="undefined")window.scrollTo(0,gallerySessions[v]?.scroll||0)}
 function draw(){
  game.tick();
  document.getElementById("wallet").textContent=walletText();
@@ -295,12 +296,10 @@ function draw(){
  }else if(["shop","workshop","inventory","special"].includes(view)){
   h='<h2>'+({shop:"Mercado",workshop:"Oficina",inventory:"Inventário",special:"Mercados especiais"}[view])+'</h2>';
   if(view==="workshop")h+=btn("Tinturaria","go('dye')")+'<p>'+game.s.fabric+' tecidos · '+game.s.flowers+' flores</p>';
-  h+='<div class="bar"><input aria-label="'+esc(uiText("ui.search_item"))+'" placeholder="'+esc(uiText("ui.search_item"))+'" oninput="filterGallery()" id="gallerySearch"><select aria-label="Categoria" id="galleryCategory" onchange="filterGallery()"><option value="">Todas</option>'+catNames.map((n,c)=>'<option value="'+c+'">'+esc(n)+'</option>').join("")+'</select></div>';
-  h+='<div class="gallery">';
-  DATA.catalog.filter(i=>(view==="shop"&&i.source==="shop")||(view==="workshop"&&DATA.recipes[i.id])||(view==="inventory"&&game.s.owned.includes(i.id)&&!i.id.startsWith("none_")&&i.id!=="separates")||(view==="special"&&(["premium","event"].includes(i.source)||DATA.economy.ribbon_shop[i.id]))).forEach(i=>{
-   h+='<button class="card" data-name="'+esc(i.name.toLowerCase())+'" data-cat="'+i.cat+'" onclick="preview(\''+i.id+'\',\''+view+'\')">'+(image(i.file)||'<span>✦</span>')+'<strong>'+esc(i.name)+'</strong><small>'+esc(game.s.owned.includes(i.id)?"Adquirido":detailCost(i))+'</small></button>';
-  });
-  h+='</div>'+back();
+  const gs=gallerySession(view),list=galleryList(view);
+  h+='<div class="bar"><input aria-label="'+esc(uiText("ui.search_item"))+'" placeholder="'+esc(uiText("ui.search_item"))+'" value="'+esc(gs.query)+'" oninput="filterGallery()" id="gallerySearch"><select aria-label="Category" id="galleryCategory" onchange="filterGallery()"><option value="">'+esc("Todas as categorias")+'</option>'+catNames.map((n,c)=>'<option value="'+c+'" '+(gs.category===String(c)?"selected":"")+'>'+esc(n)+'</option>').join("")+'</select></div>';
+  h+='<div class="gallery" id="gallery-grid">'+galleryCards(view,list.slice(0,gs.limit))+'</div>';
+  h+='<button id="gallery-more" onclick="galleryMore()" '+(list.length<=gs.limit?"hidden":"")+'>'+esc("Carregar mais")+'</button>'+back();
  }else if(view==="sets"){
   h='<h2>Conjuntos de referência</h2><div class="list">';
   if(view==="sets")DATA.sets.forEach((s,i)=>{let missing=s.items.filter(id=>!game.s.owned.includes(id));h+=row(s.name,missing.length?("Faltam "+missing.length+" peças"):"Completo","setLook("+i+")","Ver",game.catalog[s.items[0]].file)});
@@ -362,9 +361,45 @@ function storyLines(){
 }
 function chooseStory(n){if(game.chooseStory(mission,n)){save();storyPage=DATA.missions[mission].dialogue.length;go("story")}}
 function storyStep(n){let count=storyLines().length;storyPage=Math.max(0,Math.min(count-1,storyPage+n));render()}
+function gallerySession(mode){
+ if(!gallerySessions[mode])gallerySessions[mode]={query:"",category:"",limit:GALLERY_BATCH,scroll:0};
+ return gallerySessions[mode];
+}
+function galleryList(mode){
+ const gs=gallerySession(mode),q=wardrobeNormalize(gs.query),owned=new Set(game.s.owned);
+ if(!galleryTermIndexes.has(locale)){
+  const terms=new Map();
+  for(const group of wardrobeIndex())for(const row of group.catalog)terms.set(row.item.id,row.terms);
+  galleryTermIndexes.set(locale,terms);
+ }
+ const terms=galleryTermIndexes.get(locale);
+ return DATA.catalog.filter(i=>{
+  const included=(mode==="shop"&&i.source==="shop")||(mode==="workshop"&&DATA.recipes[i.id])||
+   (mode==="inventory"&&owned.has(i.id)&&!i.id.startsWith("none_")&&i.id!=="separates")||
+   (mode==="special"&&(["premium","event"].includes(i.source)||DATA.economy.ribbon_shop[i.id]));
+  return included&&(gs.category===""||i.cat===Number(gs.category))&&(!q||terms.get(i.id)?.includes(q));
+ });
+}
+function galleryCards(mode,list){
+ return list.map(i=>'<button class="card" onclick="preview(\''+i.id+'\',\''+mode+'\')">'+(image(i.file)||'<span>✦</span>')+'<strong>'+esc(i.name)+'</strong><small>'+esc(game.s.owned.includes(i.id)?"Adquirido":detailCost(i))+'</small></button>').join("");
+}
+function updateGallery(){
+ const gs=gallerySession(view),list=galleryList(view),grid=document.getElementById("gallery-grid"),more=document.getElementById("gallery-more");
+ if(grid)grid.innerHTML=galleryCards(view,list.slice(0,gs.limit))||'<p>'+esc("ui.no_results")+'</p>';
+ if(more)more.hidden=list.length<=gs.limit;
+}
 function filterGallery(){
- let q=document.getElementById("gallerySearch").value.toLowerCase(),c=document.getElementById("galleryCategory").value;
- document.querySelectorAll(".gallery .card").forEach(b=>{b.hidden=!(b.dataset.name.includes(q)&&(c===""||b.dataset.cat===c))});
+ const gs=gallerySession(view);
+ gs.query=document.getElementById("gallerySearch").value;
+ gs.category=document.getElementById("galleryCategory").value;
+ gs.limit=GALLERY_BATCH;gs.scroll=0;updateGallery();
+}
+function galleryMore(){
+ const gs=gallerySession(view),start=gs.limit,list=galleryList(view);
+ gs.limit+=GALLERY_BATCH;
+ const grid=document.getElementById("gallery-grid"),more=document.getElementById("gallery-more");
+ if(grid)grid.insertAdjacentHTML("beforeend",galleryCards(view,list.slice(start,gs.limit)));
+ if(more)more.hidden=list.length<=gs.limit;
 }
 function chapter(i){mission=i;openStory()}
 function claimEvent(id){let ok=game.claimEvent(id);save();render();if(ok)msg("10 pétalas recebidas.")}

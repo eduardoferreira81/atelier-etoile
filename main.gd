@@ -7,6 +7,17 @@ const CloudTransfer = preload("res://cloud_transfer.gd")
 const OnlineLoadout = preload("res://online_loadout.gd")
 const WardrobeIndex = preload("res://wardrobe_index.gd")
 var wardrobe_index
+var gallery_sessions: Dictionary = {}
+var gallery_terms: Dictionary = {}
+var gallery_mode = ""
+var gallery_grid: GridContainer
+var gallery_scroll: ScrollContainer
+var gallery_search: LineEdit
+var gallery_filter: OptionButton
+var gallery_results: Array = []
+var gallery_loaded = 0
+var gallery_busy = false
+const GALLERY_BATCH = 24
 var online_loadout = OnlineLoadout.new()
 const SpriteShader = preload("res://style_sprite.gdshader")
 const ROOT = "res://art/layers/"
@@ -1069,43 +1080,53 @@ func row(list: Control, text: String, action_text: String = "", callback: Callab
 func footer():
  button("Voltar ao mapa",Vector2(30,1170),Vector2(660,70),map_view)
 
-func gallery_view(mode: String):
- detail_origin = mode
- var titles = {"shop":"MERCADO","workshop":"OFICINA","special":"MERCADOS ESPECIAIS","inventory":"INVENTÁRIO"}
- var region_id = mode.trim_prefix("region:") if mode.begins_with("region:") else ""
- var region = state.region(region_id) if region_id != "" else {}
- begin_view(mode,region.get("name",titles.get(mode,"COLEÇÃO")),"Selecione uma peça para ver a prévia")
- var search = LineEdit.new()
- search.placeholder_text = localizer.text("Buscar peça")
- search.accessibility_name = "Buscar peça"
- put(search,Vector2(20,98),Vector2(430,60))
- var filter = OptionButton.new()
- filter.add_item("Todas as categorias")
- for cat in State.CATEGORIES: filter.add_item(cat)
- filter.accessibility_name = "Filtrar categoria"
- put(filter,Vector2(460,98),Vector2(240,60))
- var scroll = ScrollContainer.new()
- put(scroll,Vector2(20,170),Vector2(680,965))
- var grid = GridContainer.new()
- grid.columns = 2
- grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
- grid.add_theme_constant_override("h_separation",12)
- grid.add_theme_constant_override("v_separation",12)
- scroll.add_child(grid)
+func gallery_terms_for_locale() -> Dictionary:
+ var locale = localizer.locale
+ if gallery_terms.has(locale): return gallery_terms[locale]
+ var terms = {}
+ for group in wardrobe_index.index_for_locale():
+  for row_data in group.catalog: terms[row_data.entry.id] = row_data.terms
+ gallery_terms[locale] = terms
+ return terms
+
+func gallery_matches(mode: String, query: String, category_filter: int) -> Array:
+ var region = state.region(mode.trim_prefix("region:")) if mode.begins_with("region:") else {}
+ var terms = gallery_terms_for_locale()
+ var needle = WardrobeIndex.normalize(query)
+ var result: Array = []
+ var owned_ids = {}
+ if mode == "inventory":
+  for id in state.owned: owned_ids[id] = true
  for entry in State.CATALOG:
-  var id = entry.id
-  var include = (mode == "shop" and entry.source == "shop") or (mode == "workshop" and State.RECIPES.has(id)) or (mode == "special" and (entry.source in ["premium","event"] or State.ECONOMY.ribbon_shop.has(id))) or (mode == "inventory" and state.owned.has(id) and not id.begins_with("none_") and id != "separates")
+  var id = str(entry.id)
+  var include = (mode == "shop" and entry.source == "shop") or (mode == "workshop" and State.RECIPES.has(id)) or (mode == "special" and (entry.source in ["premium","event"] or State.ECONOMY.ribbon_shop.has(id))) or (mode == "inventory" and owned_ids.has(id) and not id.begins_with("none_") and id != "separates")
   if not region.is_empty() and region.collection.has(id): include = true
-  if not include: continue
+  if not include or (category_filter >= 0 and entry.cat != category_filter): continue
+  if needle != "" and not str(terms.get(id,"")).contains(needle): continue
+  result.append(entry)
+ return result
+
+func gallery_save_scroll():
+ if is_instance_valid(gallery_scroll) and gallery_mode != "":
+  gallery_sessions[gallery_mode].offset = gallery_scroll.scroll_vertical
+  gallery_sessions[gallery_mode].loaded = gallery_loaded
+
+func gallery_append(amount: int):
+ if not is_instance_valid(gallery_grid): return
+ var end = mini(gallery_loaded+amount,gallery_results.size())
+ var mode = gallery_mode
+ for index in range(gallery_loaded,end):
+  var entry = gallery_results[index]
+  var id = str(entry.id)
   var card = Button.new()
-  card.set_meta("search_name",str(entry.name).to_lower())
-  card.set_meta("category",int(entry.cat))
-  card.accessibility_name = entry.name
+  card.accessibility_name = localizer.text(str(entry.name))
   card.custom_minimum_size = Vector2(325,295)
   card.add_theme_stylebox_override("normal",style(Color("#342443"),Color("#725580")))
   card.add_theme_stylebox_override("hover",style(Color("#67466d"),Color("#f5d5e7")))
-  grid.add_child(card)
-  card.pressed.connect(func(): item_detail(id,mode))
+  gallery_grid.add_child(card)
+  card.pressed.connect(func():
+   gallery_save_scroll()
+   item_detail(id,mode))
   if entry.file != "":
    var art = picture(thumbnail(entry.file),Vector2(55,8),Vector2(215,205),card,true)
    tint(art,state.item_hue(id))
@@ -1119,19 +1140,82 @@ func gallery_view(mode: String):
     put(swatch,Vector2(105+k*60,155),Vector2(48,35),card)
   else:
    slot_icon(entry.cat,Vector2(118,35),Vector2(90,135),card)
-  var title = label_at(entry.name,Vector2(8,216),Vector2(309,35),19,Color("#ffe3ed"),card)
+  var title = label_at(str(entry.name),Vector2(8,216),Vector2(309,35),19,Color("#ffe3ed"),card)
   title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
   title.mouse_filter = Control.MOUSE_FILTER_IGNORE
   var status = "Adquirido" if state.owned.has(id) else item_cost(id)
   var price = label_at(status,Vector2(8,252),Vector2(309,35),16,Color("#ffe1a0"),card)
   price.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
   price.mouse_filter = Control.MOUSE_FILTER_IGNORE
- var apply_filter = func():
-  for card in grid.get_children():
-   card.visible = str(card.get_meta("search_name")).contains(search.text.strip_edges().to_lower()) and (filter.selected == 0 or int(card.get_meta("category")) == filter.selected-1)
-  scroll.scroll_vertical = 0
- search.text_changed.connect(func(_t): apply_filter.call())
- filter.item_selected.connect(func(_i): apply_filter.call())
+ gallery_loaded = end
+
+func gallery_changed():
+ if gallery_busy or not is_instance_valid(gallery_grid): return
+ var session = gallery_sessions[gallery_mode]
+ session.query = gallery_search.text
+ session.category = gallery_filter.selected-1
+ session.offset = 0
+ session.loaded = GALLERY_BATCH
+ gallery_fill(GALLERY_BATCH)
+
+func gallery_fill(amount: int):
+ gallery_busy = true
+ for child in gallery_grid.get_children():
+  gallery_grid.remove_child(child)
+  child.queue_free()
+ var session = gallery_sessions[gallery_mode]
+ gallery_results = gallery_matches(gallery_mode,str(session.query),int(session.category))
+ gallery_loaded = 0
+ gallery_append(amount)
+ if gallery_results.is_empty():
+  var empty = Label.new()
+  empty.text = localizer.text("ui.no_results")
+  gallery_grid.add_child(empty)
+ gallery_scroll.scroll_vertical = 0
+ gallery_busy = false
+
+func gallery_scrolled(_value: float, source: ScrollContainer):
+ if gallery_busy or source != gallery_scroll or not is_instance_valid(source): return
+ var bar = source.get_v_scroll_bar()
+ if gallery_loaded < gallery_results.size() and bar.value+bar.page >= bar.max_value-400:
+  gallery_append(GALLERY_BATCH)
+
+func gallery_view(mode: String):
+ detail_origin = mode
+ gallery_mode = mode
+ if not gallery_sessions.has(mode):
+  gallery_sessions[mode] = {"query":"","category":-1,"offset":0,"loaded":GALLERY_BATCH}
+ var session = gallery_sessions[mode]
+ var titles = {"shop":"MERCADO","workshop":"OFICINA","special":"MERCADOS ESPECIAIS","inventory":"INVENTÁRIO"}
+ var region_id = mode.trim_prefix("region:") if mode.begins_with("region:") else ""
+ var region = state.region(region_id) if region_id != "" else {}
+ begin_view(mode,region.get("name",titles.get(mode,"COLEÇÃO")),"Selecione uma peça para ver a prévia")
+ gallery_search = LineEdit.new()
+ gallery_search.placeholder_text = localizer.text("Buscar peça")
+ gallery_search.accessibility_name = localizer.text("Buscar peça")
+ gallery_search.text = str(session.query)
+ put(gallery_search,Vector2(20,98),Vector2(430,60))
+ gallery_filter = OptionButton.new()
+ gallery_filter.add_item(localizer.text("Todas as categorias"))
+ for cat in State.CATEGORIES: gallery_filter.add_item(localizer.text(str(cat)))
+ gallery_filter.select(int(session.category)+1)
+ gallery_filter.accessibility_name = localizer.text("Filtrar categoria")
+ put(gallery_filter,Vector2(460,98),Vector2(240,60))
+ gallery_scroll = ScrollContainer.new()
+ gallery_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+ put(gallery_scroll,Vector2(20,170),Vector2(680,965))
+ gallery_grid = GridContainer.new()
+ gallery_grid.columns = 2
+ gallery_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+ gallery_grid.add_theme_constant_override("h_separation",12)
+ gallery_grid.add_theme_constant_override("v_separation",12)
+ gallery_scroll.add_child(gallery_grid)
+ gallery_fill(maxi(GALLERY_BATCH,int(session.loaded)))
+ gallery_search.text_changed.connect(func(_text): gallery_changed())
+ gallery_filter.item_selected.connect(func(_index): gallery_changed())
+ var scroll_source = gallery_scroll
+ gallery_scroll.get_v_scroll_bar().value_changed.connect(func(v): gallery_scrolled(v,scroll_source))
+ gallery_scroll.set_deferred("scroll_vertical",int(session.offset))
  if not region.is_empty():
   button("Voltar à região",Vector2(30,1170),Vector2(660,66),func(): region_view(region_id))
   return
