@@ -4,7 +4,7 @@ Jogo de moda para Godot 4.8 e Android, com demonstração web independente.
 
 O plano completo de entrega está em [docs/roteiro-jogo-completo.md](docs/roteiro-jogo-completo.md).
 
-A validação atual e as pendências estão em [docs/validacao-v0.52.md](docs/validacao-v0.52.md).
+A validação atual e as pendências estão em [docs/validacao-v0.53.md](docs/validacao-v0.53.md).
 
 A operação da nuvem, competição e critérios de lançamento estão em [docs/estrutura-v0.7.md](docs/estrutura-v0.7.md).
 
@@ -33,3 +33,5 @@ O workflow Android debug gera um APK de teste. O workflow de lançamento exige u
 ## Exportação Android local
 
 Execute `bash tools/android_preflight.sh` para verificar os pré-requisitos locais. O script consulta os caminhos sem alterar a instalação. Configure os caminhos do SDK, JDK e keystore nas configurações de exportação do Godot. O workflow Android debug também verifica a assinatura do APK de teste. A execução desse workflow exige autorização para eventual consumo de minutos do GitHub Actions.
+
+A matriz atual está em [docs/matriz-qualidade-v0.53.md](docs/matriz-qualidade-v0.53.md). Para reproduzir os testes automatizados execute `bash tools/validate_all.sh`.
