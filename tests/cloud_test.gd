@@ -21,6 +21,13 @@ func run():
  assert(not snapshot.is_empty() and snapshot.snapshot.begins_with("[storage]"))
  var summary = Transfer.preview_snapshot(snapshot.snapshot,snapshot.digest)
  assert(summary.coins == 781)
+ var local = State.new()
+ local.coins = 123
+ local.owned.append("sapphire")
+ var difference = Transfer.compare_snapshot(snapshot.snapshot,snapshot.digest,local.to_config())
+ assert(difference.balances.any(func(b): return b.key == "coins" and b.local == 123 and b.remote == 781))
+ assert(difference.differences.owned.local.has("sapphire"))
+ assert(Transfer.compare_snapshot(snapshot.snapshot,"invalid",local.to_config()).is_empty())
  assert(Transfer.preview_snapshot(snapshot.snapshot,"invalid").is_empty())
  var target = State.new()
  target.coins = 123

@@ -10,23 +10,61 @@ static func snapshot(path: String = State.SAVE_PATH) -> Dictionary:
  if text.to_utf8_buffer().size() > MAX_BYTES: return {}
  return {"snapshot":text,"digest":text.sha256_text()}
 
-static func preview_snapshot(text: String, digest: String) -> Dictionary:
- if text.to_utf8_buffer().size() > MAX_BYTES or text.sha256_text() != digest: return {}
+static func snapshot_config(text: String, digest: String) -> ConfigFile:
+ if text.to_utf8_buffer().size() > MAX_BYTES or text.sha256_text() != digest: return null
  var envelope = ConfigFile.new()
- if envelope.parse(text) != OK or not envelope.has_section("storage"): return {}
+ if envelope.parse(text) != OK or not envelope.has_section("storage"): return null
  var payload = envelope.get_value("storage","payload","")
- if envelope.get_value("storage","format",0) != Store.FORMAT: return {}
- if not payload is String or payload.sha256_text() != envelope.get_value("storage","sha256",""): return {}
+ if envelope.get_value("storage","format",0) != Store.FORMAT: return null
+ if not payload is String or payload.sha256_text() != envelope.get_value("storage","sha256",""): return null
  var cfg = ConfigFile.new()
- if cfg.parse(payload) != OK or not cfg.has_section("game"): return {}
+ if cfg.parse(payload) != OK or not cfg.has_section("game"): return null
  var version = cfg.get_value("game","version",0)
- if not version is int or version < 1 or version > Store.GAME_VERSION: return {}
+ if not version is int or version < 1 or version > Store.GAME_VERSION: return null
+ return cfg
+
+static func preview_snapshot(text: String, digest: String) -> Dictionary:
+ var cfg = snapshot_config(text,digest)
+ if cfg == null: return {}
  var cleared = cfg.get_value("game","cleared_ids",cfg.get_value("game","cleared",[]))
  var owned = cfg.get_value("game","owned",[])
  var coins = cfg.get_value("game","coins",0)
  if not owned is Array or not coins is int: return {}
  return {"coins":coins,"items":owned.size(),
   "missions":cleared.size() if cleared is Array else 0}
+
+# Compare private progress without merging balances or granting inventory.
+static func compare_snapshot(text: String, digest: String, local: ConfigFile) -> Dictionary:
+ var remote = snapshot_config(text,digest)
+ if remote == null or not local.has_section("game"): return {}
+ var balances = []
+ for key in ["coins","gems","seals","ribbons","petals","energy","fabric","flowers"]:
+  var a = local.get_value("game",key,0)
+  var b = remote.get_value("game",key,0)
+  if not a is int or not b is int: return {}
+  if a != b: balances.append({"key":key,"local":a,"remote":b})
+ var differences = {}
+ for key in ["owned","cleared_ids"]:
+  var a = local.get_value("game",key,[])
+  var b = remote.get_value("game",key,[])
+  if key == "cleared_ids" and not remote.has_section_key("game","cleared_ids"):
+   var legacy = remote.get_value("game","cleared",[])
+   if not legacy is Array: return {}
+   b = []
+   for index in legacy:
+    if index is int and index >= 0 and index < State.LEGACY_MISSION_IDS.size(): b.append(State.LEGACY_MISSION_IDS[index])
+  if not a is Array or not b is Array: return {}
+  var only_local = []
+  var only_remote = []
+  for id in a:
+   if id is String and not b.has(id): only_local.append(id)
+  for id in b:
+   if id is String and not a.has(id): only_remote.append(id)
+  differences[key] = {"local":only_local,"remote":only_remote}
+ var changed = []
+ for key in ["equipped","looks","favorites","dyes","makeup_custom","home_owned","home_layout","event_progress","story_choices","blueprints"]:
+  if local.get_value("game",key,null) != remote.get_value("game",key,null): changed.append(key)
+ return {"balances":balances,"differences":differences,"changed":changed}
 
 static func local_fingerprint(path: String = State.SAVE_PATH) -> String:
  var parts = []

@@ -25,7 +25,10 @@ func run():
  s.record_event_win(1,now)
  assert(s.claim_event("petal_festival",now) and not s.claim_event("petal_festival",now))
  assert(s.choose_story(0,1) and not s.choose_story(0,99))
- assert(s.arena_score(0,["focus","spark"]).won)
+ var duel = s.arena_score(0,["focus","spark"])
+ assert(duel.won and duel.base == s.score(0) and duel.activations.size() == 2)
+ assert(duel.bonus == int(duel.activations[0].points)+int(duel.activations[1].points))
+ assert(duel.points == mini(100,duel.base+duel.bonus))
  assert(s.arena_score(0,["focus","focus"]).is_empty())
  var path = "user://experience_test.cfg"
  assert(s.save(path) == OK)
@@ -72,6 +75,10 @@ func run():
  scene.last_result = {"points":100,"mission":0,"text":"Vitória"}
  scene.result_view()
  scene.result_compare()
+ await process_frame
+ scene.last_result = {"points":duel.points,"mission":0,"arena":true,"look":s.equipped.duplicate(),"base":duel.base,"opponent":duel.opponent,"won":duel.won,"activations":duel.activations}
+ scene.result_view()
+ assert(scene.screen == "result")
  await process_frame
  scene.queue_free()
  await process_frame

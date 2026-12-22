@@ -126,15 +126,20 @@ function draw(){
   h+='<label>Intensidade <input type="range" min="0" max="1" step=".01" value="'+makeupDraft.strength+'" oninput="makeupDraft.strength=Number(this.value);refreshMakeup()"></label>';
   h+=btn("Restaurar","resetMakeup()")+btn("Aplicar","applyMakeup()")+btn("Cancelar","go('dress')");
  }else if(view==="result"){
-  h='<h2>Resultado</h2>'+lookStage(game.s.equipped)+'<p class="result">'+(lastWebResult.points>=90?"S":lastWebResult.points>=75?"A":lastWebResult.points>=60?"B":"C")+' · '+lastWebResult.points+'/100</p><p>'+esc(lastWebResult.text)+'</p>';
+  h='<h2>Resultado</h2>'+lookStage(lastWebResult.look||game.s.equipped)+'<p class="result">'+(lastWebResult.points>=90?"S":lastWebResult.points>=75?"A":lastWebResult.points>=60?"B":"C")+' · '+lastWebResult.points+'/100</p><p>'+esc(lastWebResult.text)+'</p>';
   let m=DATA.missions[lastWebResult.mission];
-  if(m){let rules=m.style_targets?.length?m.style_targets.map(r=>[catNames[r.slot]+" · "+r.tag,game.catalog[game.s.equipped[r.slot]].tags.includes(r.tag)?r.weight:0,r.weight]):m.target.map((id,c)=>[catNames[c],game.s.equipped[c]===id?2:game.catalog[game.s.equipped[c]].tags.some(t=>game.catalog[id].tags.includes(t))?1:0,2]);
+  if(lastWebResult.duel){
+   const d=lastWebResult.duel;
+   h+='<p class="result">'+(d.won?"Vitória":"Derrota")+'</p>';
+   h+=[["Visual",d.base,100],["Oponente",d.opponent,100],...d.activations.map(a=>[a.name,a.points,4])].map(r=>'<p>'+esc(r[0])+' · '+r[1]+' <meter min="0" max="'+r[2]+'" value="'+r[1]+'"></meter></p>').join("");
+   h+=btn("Comparar com tema","resultCompare()");
+  }else if(m){let rules=m.style_targets?.length?m.style_targets.map(r=>[catNames[r.slot]+" · "+r.tag,game.catalog[game.s.equipped[r.slot]].tags.includes(r.tag)?r.weight:0,r.weight]):m.target.map((id,c)=>[catNames[c],game.s.equipped[c]===id?2:game.catalog[game.s.equipped[c]].tags.some(t=>game.catalog[id].tags.includes(t))?1:0,2]);
    h+=rules.map(r=>'<p>'+esc(r[0])+' <meter min="0" max="'+r[2]+'" value="'+r[1]+'"></meter></p>').join("")+btn("Comparar com tema","resultCompare()");
   }
   h+=btn("Continuar","go('world')");
  }else if(view==="resultCompare"){
   let m=DATA.missions[lastWebResult.mission],target=[...game.s.equipped];for(let c=0;c<6;c++)target[c]=m.target[c];for(let c=6;c<target.length;c++)target[c]=DATA.slots[c].empty;
-  h='<h2>Comparação</h2><div class="duel"><div>Seu visual'+lookStage(game.s.equipped)+'</div><div>Referência'+lookStage(target)+'</div></div>'+btn("Resultado","go('result')");
+  h='<h2>Comparação</h2><div class="duel"><div>Seu visual'+lookStage(lastWebResult.look||game.s.equipped)+'</div><div>Referência'+lookStage(target)+'</div></div>'+btn("Resultado","go('result')");
  }else if(view==="craftPreview"){
   let r=DATA.recipes[detailId],s=game.s;
   h='<h2>Montagem · '+esc(game.catalog[detailId].name)+'</h2>'+lookStage(game.outfitWith(detailId));
@@ -289,7 +294,11 @@ function gather(k){let ok=game.gather(k);save();render();msg(ok?"Material coleta
 function daily(){let ok=game.daily();save();render();msg(ok?"Você recebeu 20 moedas.":"Já resgatado hoje.")}
 function arenaPreview(i){arenaMission=i;arenaSkills=[];go("arenaPreview")}
 function toggleSkill(id){if(arenaSkills.includes(id))arenaSkills=arenaSkills.filter(k=>k!==id);else if(arenaSkills.length<2)arenaSkills.push(id);render()}
-function arena(i,skills=[]){let t=game.arena(i,Date.now(),skills);save();render();msg(t)}
+function arena(i,skills=[]){
+ const duel=game.arenaDetails(i,skills),look=[...game.s.equipped],t=game.arena(i,Date.now(),skills);
+ if(!duel||!t.includes(" · ")){msg(t);return}
+ lastWebResult={points:duel.points,text:t,mission:i,duel,look};save();go("result");
+}
 function quest(){let ok=game.claimQuest();save();render();msg(ok?"Diamantes recebidos.":"Missão incompleta ou já resgatada.")}
 function blueprint(id){let ok=game.unlockBlueprint(id);save();render();msg(ok?"Projeto liberado.":"Selos insuficientes.")}
 function specialBuy(id,c){let ok=game.specialBuy(id,c);save();render();msg(ok?"Peça adquirida.":"Recursos insuficientes.")}

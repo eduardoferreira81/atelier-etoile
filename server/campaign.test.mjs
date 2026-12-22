@@ -66,7 +66,11 @@ test('arena skills validate before spending and apply matching bonuses',()=>{
  assert.equal(c.state('a',now).energy,before.energy);
  const r=c.arena('a','invitation',look,now,['focus','spark']);
  assert.equal(r.points,100);assert.equal(r.won,true);assert.equal(r.opponent,60);
- assert.ok(r.bonus>0);s.db.close();
+ assert.ok(r.bonus>0);
+ assert.equal(r.base,100);
+ assert.equal(r.activations.length,2);
+ assert.equal(r.bonus,r.activations.reduce((n,a)=>n+a.points,0));
+ assert.equal(r.points,Math.min(100,r.base+r.bonus));s.db.close();
 });
 test('online dyes are paid once, account scoped and captured in competition submissions',()=>{
  const s=new Store(':memory:','x'.repeat(32),null);

@@ -127,12 +127,23 @@ class Atelier {
  }
  rollQuest(now){let day=Math.floor(now/86400000);if(day>this.s.questDay){this.s.questDay=day;this.s.questWins=0;this.s.questClaimed=false}}
  claimQuest(now=Date.now()){this.rollQuest(now);let s=this.s;if(s.questWins<2||s.questClaimed)return false;s.questClaimed=true;s.gems+=this.data.economy.daily_gems;return true}
+ arenaDetails(i,skills=[]){
+  if(!Number.isInteger(i)||i<0||i>=this.data.missions.length||!Array.isArray(skills)||skills.length>2||new Set(skills).size!==skills.length)return null;
+  const activations=[];
+  for(const id of skills){
+   const skill=this.data.arenaSkills.find(x=>x.id===id);if(!skill)return null;
+   const matches=this.s.equipped.some(p=>this.catalog[p]?.tags.includes(skill.tag));
+   activations.push({name:skill.name,points:matches?skill.bonus:0});
+  }
+  const base=this.score(i),bonus=activations.reduce((n,x)=>n+x.points,0),points=Math.min(100,base+bonus),opponent=60+(i*7)%23;
+  return {base,bonus,points,opponent,won:points>=opponent,activations};
+ }
  arena(i,now=Date.now(),skills=[]){this.tick(now);let s=this.s,e=this.data.economy,day=Math.floor(now/86400000);
   if(day>s.arenaDay){s.arenaDay=day;s.arenaPlays=0}
   if(!Number.isInteger(i)||i<0||i>=this.data.missions.length||s.arenaPlays>=e.arena_limit||s.energy<e.arena_cost)return "Sem tentativas ou energia.";
-  if(!Array.isArray(skills)||skills.length>2||new Set(skills).size!==skills.length||skills.some(id=>!this.data.arenaSkills.some(x=>x.id===id)))return "Habilidades inválidas.";
-  let bonus=skills.map(id=>this.data.arenaSkills.find(x=>x.id===id)).reduce((n,k)=>n+(s.equipped.some(p=>this.catalog[p]?.tags.includes(k.tag))?k.bonus:0),0);
-  s.energy-=e.arena_cost;s.arenaPlays++;let n=Math.min(100,this.score(i)+bonus),opponent=60+(i*7)%23;
+  const duel=this.arenaDetails(i,skills);
+  if(!duel)return "Habilidades inválidas.";
+  s.energy-=e.arena_cost;s.arenaPlays++;const {points:n,opponent}=duel;
   if(n>=opponent){s.seals+=e.arena_seals;s.ribbons+=e.arena_ribbons;return n+" contra "+opponent+" · selos e fitas recebidos."}
   return n+" contra "+opponent+" · Derrota.";
  }

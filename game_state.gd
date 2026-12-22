@@ -299,6 +299,7 @@ func arena_score(i: int, skills: Array = []) -> Dictionary:
  if i < 0 or i >= MISSIONS.size() or skills.size() > 2: return {}
  var used = []
  var bonus = 0
+ var activations = []
  for id in skills:
   var found = false
   for skill in ARENA_SKILLS:
@@ -308,11 +309,13 @@ func arena_score(i: int, skills: Array = []) -> Dictionary:
     found = true
     var matches = equipped.any(func(piece): return item(piece).get("tags",[]).has(skill.tag))
     if matches: bonus += int(skill.bonus)
+    activations.append({"name":skill.name,"points":int(skill.bonus) if matches else 0})
     break
   if not found: return {}
- var points = mini(100,score(i)+bonus)
+ var base = score(i)
+ var points = mini(100,base+bonus)
  var opponent = 60+(i*7)%23
- return {"points":points,"opponent":opponent,"won":points>=opponent,"bonus":bonus}
+ return {"points":points,"opponent":opponent,"won":points>=opponent,"bonus":bonus,"base":base,"activations":activations}
 
 func arena(i: int, now: int, skills: Array = []) -> Dictionary:
  var day = int(now / 86400)

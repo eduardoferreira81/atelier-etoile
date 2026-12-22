@@ -134,6 +134,7 @@ func navigate_back():
   "account_code": online_view()
   "connect": economy_view()
   "cloud", "online", "online_campaign", "competition", "arena", "daily": economy_view()
+  "cloud_compare": cloud_view()
   "result":
    if last_result.get("online_campaign",false): online_campaign()
    elif last_result.get("online_arena",false): online_arena()
@@ -681,10 +682,14 @@ func result_view():
  begin_view("result","RESULTADO","Arena" if last_result.get("arena",false) else "Prova de estilo")
  var online = bool(last_result.get("online_arena",false) or last_result.get("online_campaign",false))
  var hues = competition_hues(online_campaign_data.get("activeDyes",{})) if online else {}
- look_stage(Vector2(20,90),Vector2(680,435),state.equipped,null,hues,competition_local_makeup() if online else {},online)
+ var result_look = last_result.get("look",state.equipped)
+ look_stage(Vector2(20,90),Vector2(680,435),result_look,null,hues,competition_local_makeup() if online else {},online)
  var points = int(last_result.get("points",0))
  var grade = "S" if points >= 90 else ("A" if points >= 75 else ("B" if points >= 60 else "C"))
  label_at("Nota %s · %d/100" % [grade,points],Vector2(35,530),Vector2(650,55),28,Color("#ffe1a0"))
+ if last_result.get("arena",false):
+  arena_result_details()
+  return
  var mission = int(last_result.get("mission",0))
  var targets = State.MISSIONS[mission].get("style_targets",[])
  var rows = []
@@ -721,6 +726,26 @@ func result_view():
    var m = int(last_result.mission)
    location_view(State.MISSIONS[m].place))
 
+func arena_result_details():
+ var won = bool(last_result.get("won",false))
+ label_at("Vitória" if won else "Derrota",Vector2(35,588),Vector2(650,48),24,Color("#ffe1a0"))
+ var rows = [["Visual",int(last_result.get("base",0))],["Oponente",int(last_result.get("opponent",0))]]
+ for skill in last_result.get("activations",[]):
+  rows.append([str(skill.name),int(skill.points)])
+ for n in range(rows.size()):
+  var r = rows[n]
+  label_at("%s · %d" % [r[0],r[1]],Vector2(35,645+n*55),Vector2(330,48),20)
+  var bar = ProgressBar.new()
+  bar.max_value = 100 if n < 2 else 4
+  bar.value = r[1]
+  bar.show_percentage = false
+  put(bar,Vector2(385,660+n*55),Vector2(295,20))
+ label_at("As habilidades ativam quando o visual possui a característica exigida.",Vector2(35,890),Vector2(650,85),20).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+ button("Comparar com o tema",Vector2(30,1095),Vector2(660,60),result_compare)
+ button("Continuar",Vector2(30,1170),Vector2(660,66),func():
+  if last_result.get("online_arena",false): online_arena()
+  else: arena_view())
+
 func result_compare():
  var mission = int(last_result.get("mission",0))
  var target = state.equipped.duplicate()
@@ -730,7 +755,7 @@ func result_compare():
  label_at("Seu visual",Vector2(30,115),Vector2(320,50),22)
  label_at("Referência",Vector2(370,115),Vector2(320,50),22)
  var online = bool(last_result.get("online_arena",false) or last_result.get("online_campaign",false))
- look_stage(Vector2(20,170),Vector2(330,670),state.equipped,null,competition_hues(online_campaign_data.get("activeDyes",{})) if online else {},competition_local_makeup() if online else {},online)
+ look_stage(Vector2(20,170),Vector2(330,670),last_result.get("look",state.equipped),null,competition_hues(online_campaign_data.get("activeDyes",{})) if online else {},competition_local_makeup() if online else {},online)
  look_stage(Vector2(370,170),Vector2(330,670),target)
  label_at("A referência mostra as peças do tema. Tags semelhantes também pontuam.",Vector2(30,875),Vector2(660,110),21).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
  button("Voltar ao resultado",Vector2(30,1170),Vector2(660,66),result_view)
@@ -1493,7 +1518,8 @@ func online_arena_play(id: String):
   return
  online_campaign_data = result.state
  last_result = {"points":int(result.points),"mission":State.MISSION_IDS.find(id),"arena":true,"online_arena":true,
-  "text":"%s · %d contra %d · bônus +%d" % ["Vitória" if result.won else "Derrota",int(result.points),int(result.opponent),int(result.bonus)]}
+  "text":"%s · %d contra %d" % ["Vitória" if result.won else "Derrota",int(result.points),int(result.opponent)],
+  "look":state.equipped.duplicate(),"base":result.get("base",int(result.points)-int(result.bonus)),"opponent":result.opponent,"won":result.won,"activations":result.get("activations",[])}
  result_view()
 
 func online_acquire(id: String):
@@ -1552,7 +1578,33 @@ func cloud_view():
    label_at("Escolha qual progresso preservar. A geração anterior fica guardada.",Vector2(30,350),Vector2(660,90),20).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
    button("Enviar progresso deste aparelho",Vector2(30,465),Vector2(660,75),func(): cloud_confirm(true))
    button("Restaurar cópia online",Vector2(30,555),Vector2(660,75),func(): cloud_confirm(false)).disabled = revision == 0
+   button("Comparar diferenças",Vector2(30,645),Vector2(660,75),cloud_compare).disabled = summary.is_empty()
  button("Economia",Vector2(30,1170),Vector2(660,66),economy_view)
+
+func cloud_compare():
+ var diff = CloudTransfer.compare_snapshot(str(cloud_record.get("snapshot","")),str(cloud_record.get("digest","")),state.to_config())
+ begin_view("cloud_compare","COMPARAR PROGRESSO","Diferenças entre este aparelho e a cópia online")
+ var list = scroll_list()
+ if diff.is_empty():
+  row(list,"Não foi possível comparar esta versão da cópia.")
+ else:
+  var names = {"coins":"Moedas","gems":"Diamantes","seals":"Selos","ribbons":"Fitas","petals":"Pétalas","energy":"Energia","fabric":"Tecidos","flowers":"Flores"}
+  for balance in diff.balances:
+   row(list,"%s · local %d · online %d" % [names[balance.key],balance.local,balance.remote])
+  for key in ["owned","cleared_ids"]:
+   var d = diff.differences[key]
+   var title = "Peças" if key == "owned" else "Provas"
+   for side in ["local","remote"]:
+    var ids = d[side]
+    row(list,"%s · somente %s · %d" % [title,"local" if side == "local" else "online",ids.size()])
+    for id in ids:
+     var name = str(state.item(id).get("name",id)) if key == "owned" else str(State.MISSIONS[State.MISSION_IDS.find(id)].name) if State.MISSION_IDS.has(id) else str(id)
+     row(list,name)
+  var fields = {"equipped":"Visual equipado","looks":"Visuais salvos","favorites":"Favoritos","dyes":"Tinturas","makeup_custom":"Maquiagem","home_owned":"Objetos da casa","home_layout":"Decoração","event_progress":"Eventos","story_choices":"Escolhas da história","blueprints":"Projetos"}
+  for key in diff.changed: row(list,str(fields[key])+" · versões diferentes")
+  if diff.changed.is_empty() and diff.balances.is_empty() and diff.differences.owned.local.is_empty() and diff.differences.owned.remote.is_empty() and diff.differences.cleared_ids.local.is_empty() and diff.differences.cleared_ids.remote.is_empty():
+   row(list,"Saldos, peças e provas coincidem.")
+ button("Voltar à nuvem",Vector2(30,1170),Vector2(660,66),cloud_view)
 
 func cloud_recover_confirm():
  if cloud_busy: return
@@ -1812,7 +1864,8 @@ func arena_preview(i: int, online: bool = false):
    notify(result.text)
    return
   persist()
-  last_result = {"text":result.text,"points":result.points,"mission":i,"detail":state.score_details(i),"arena":true}
+  last_result = {"text":result.text,"points":result.points,"mission":i,"detail":state.score_details(i),"arena":true,
+   "look":state.equipped.duplicate(),"base":result.base,"opponent":result.opponent,"won":result.won,"activations":result.activations}
   result_view())
  button("Voltar à arena",Vector2(30,1170),Vector2(660,66),online_arena if online else arena_view)
 

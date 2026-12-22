@@ -55,3 +55,9 @@ console.log('Story choices, makeup and arena skills passed');
 run("go('zoom')");assert(elements.app.innerHTML.includes('stage zoom'));
 run("zoomPreset(.54,.13,2.5)");assert(run("zoomLevel===2.5"));
 console.log("Visual zoom rendering passed");
+
+run("arenaPreview(0); toggleSkill('focus'); arena(0,arenaSkills)");
+assert(run("view==='result' && lastWebResult.duel.activations.length===1"));
+assert(run("lastWebResult.duel.points===Math.min(100,lastWebResult.duel.base+lastWebResult.duel.bonus)"));
+assert(elements.app.innerHTML.includes("Oponente") && elements.app.innerHTML.includes("Foco"));
+console.log('Arena result breakdown passed');

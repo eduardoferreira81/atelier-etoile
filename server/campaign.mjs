@@ -133,19 +133,20 @@ export class Campaign {
    const s=this.state(id,now),m=data.MISSIONS[data.MISSION_IDS.indexOf(mission)];
    if(!m||s.energy<2||s.arenaRemaining<1||!this.validLook(id,look,now))throw Error('Invalid arena attempt');
    if(!Array.isArray(skills)||skills.length>2||new Set(skills).size!==skills.length)throw Error('Invalid skills');
-   let bonus=0;
+   let bonus=0;const activations=[];
    for(const skillId of skills){
     const skill=data.ARENA_SKILLS.find(s=>s.id===skillId);
     if(!skill)throw Error('Unknown skill');
-    if(look.some(id=>catalog.get(id)?.tags.includes(skill.tag)))bonus+=skill.bonus;
+    const points=look.some(id=>catalog.get(id)?.tags.includes(skill.tag))?skill.bonus:0;
+    bonus+=points;activations.push({name:skill.name,points});
    }
-   const day=Math.floor(now/86400000),points=Math.min(100,this.score(m,look)+bonus),e=data.ECONOMY;
+   const base=this.score(m,look),day=Math.floor(now/86400000),points=Math.min(100,base+bonus),e=data.ECONOMY;
    const opponent=60+(data.MISSION_IDS.indexOf(mission)*7)%23,won=points>=opponent;
    this.db.prepare('UPDATE campaign_state SET energy=energy-?,energy_time=CASE WHEN energy=30 THEN ? ELSE energy_time END WHERE account=?').run(e.arena_cost,now,id);
    this.db.prepare(`UPDATE campaign_rewards SET arena_plays=CASE WHEN arena_day=? THEN arena_plays+1 ELSE 1 END,
     arena_day=?,seals=seals+?,ribbons=ribbons+? WHERE account=?`)
     .run(day,day,won?e.arena_seals:0,won?e.arena_ribbons:0,id);
-   return {points,opponent,won,bonus,state:this.state(id,now)};
+   return {points,opponent,won,bonus,base,activations,state:this.state(id,now)};
   });
  }
  reward(id,action,item,currency,now=Date.now()){
