@@ -501,18 +501,19 @@ func wardrobe_view():
  var base = wardrobe_base()
  var look = state.outfit_with(preview,base) if preview != "" else base
  var makeup = state.makeup_custom.get(str(look[9]),{}) if online else {}
- look_stage(Vector2(20,90),Vector2(680,470),look,null,competition_hues(online_campaign_data.get("activeDyes",{})) if online else {},makeup,online)
- button("Ampliar",Vector2(565,105),Vector2(125,52),zoom_open)
- button("Camadas",Vector2(555,165),Vector2(135,52),layers_open)
+ look_stage(Vector2(20,90),Vector2(445,760),look,null,competition_hues(online_campaign_data.get("activeDyes",{})) if online else {},makeup,online)
+ button("Ampliar",Vector2(20,858),Vector2(215,52),zoom_open)
+ button("Camadas",Vector2(245,858),Vector2(220,52),layers_open)
  var group = int(category / 4)
- button("‹",Vector2(20,570),Vector2(60,72),func():
+ button("‹",Vector2(20,920),Vector2(60,72),func():
   category = maxi(0,(group-1)*4)
+  wardrobe_preview = ""
   wardrobe_page = 0
   wardrobe_view()).disabled = group == 0
  for j in range(4):
   var c = group*4+j
   if c >= State.CATEGORIES.size(): break
-  var tab = button("",Vector2(88+j*136,570),Vector2(130,72),func():
+  var tab = button("",Vector2(88+j*136,920),Vector2(130,72),func():
    category = c
    wardrobe_preview = ""
    wardrobe_page = 0
@@ -523,43 +524,43 @@ func wardrobe_view():
   var caption = label_at(State.CATEGORIES[c],Vector2(0,37),Vector2(130,32),16,Color("#ffe3ed"),tab)
   caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
   caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
- button("›",Vector2(638,570),Vector2(62,72),func():
+ button("›",Vector2(638,920),Vector2(62,72),func():
   category = mini(State.CATEGORIES.size()-1,(group+1)*4)
+  wardrobe_preview = ""
   wardrobe_page = 0
   wardrobe_view()).disabled = (group+1)*4 >= State.CATEGORIES.size()
- var visible_items = []
+ var items = []
  for entry in State.CATALOG:
   if entry.cat == category and (online_loadout.owned.has(entry.id) if online else state.owned.has(entry.id)) and (online or not favorites_only or state.favorites.has(entry.id)):
-   visible_items.append(entry)
- label_at("%s · %d itens" % [State.CATEGORIES[category],visible_items.size()],Vector2(28,645),Vector2(420,40),18)
+   items.append(entry)
+ label_at("%s · %d" % [State.CATEGORIES[category],items.size()],Vector2(475,90),Vector2(225,38),17,Color("#ffe1a0"))
  for j in range(6):
   var index = wardrobe_page*6+j
-  if index >= visible_items.size(): break
-  var entry = visible_items[index]
-  var id = entry.id
-  var card = button("",Vector2(28+(j%3)*224,693+int(j/3)*155),Vector2(212,150),func():
+  if index >= items.size(): break
+  var entry = items[index]
+  var id = str(entry.id)
+  var card = button("",Vector2(475,130+j*112),Vector2(225,104),func():
    wardrobe_preview = id
    wardrobe_view())
   card.accessibility_name = entry.name
   if preview == id: card.add_theme_stylebox_override("normal",style(Color("#75506f"),Color("#ffe1a0")))
   elif base[category] == id: card.add_theme_stylebox_override("normal",style(Color("#493452"),Color("#c8a6cf")))
   if entry.file != "":
-   var icon = picture(thumbnail(entry.file),Vector2(60,4),Vector2(92,96),card,true)
+   var icon = picture(thumbnail(entry.file),Vector2(5,7),Vector2(76,88),card,true)
    tint(icon,float(competition_hues(online_campaign_data.get("activeDyes",{})).get(id,state.item(id).get("hue",0))) if online else state.item_hue(id))
-  else: slot_icon(category,Vector2(75,6),Vector2(62,92),card)
-  if preview == id or base[category] == id:
-   var badge = label_at("Prévia" if preview == id else "Em uso",Vector2(4,4),Vector2(65,24),13,Color("#ffe1a0"),card)
-   badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-  var caption = label_at(("★ " if state.favorites.has(id) else "")+entry.name,Vector2(3,101),Vector2(206,46),16,Color("#ffe3ed"),card)
-  caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-  caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-  caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
- if visible_items.is_empty():
-  label_at("Nenhum item nesta categoria. Consulte a loja ou remova o filtro.",Vector2(28,720),Vector2(640,100),20)
- if wardrobe_page > 0:
-  button("‹",Vector2(465,645),Vector2(100,42),func(): wardrobe_page -= 1; wardrobe_view())
- if (wardrobe_page+1)*6 < visible_items.size():
-  button("›",Vector2(585,645),Vector2(100,42),func(): wardrobe_page += 1; wardrobe_view())
+  else: slot_icon(category,Vector2(15,17),Vector2(55,66),card)
+  var title = label_at(entry.name,Vector2(85,6),Vector2(134,64),16,Color("#ffe3ed"),card)
+  title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+  title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+  var status = "Prévia" if preview == id else "Em uso" if base[category] == id else "★ Favorito" if state.favorites.has(id) and not online else ""
+  var badge = label_at(status,Vector2(85,70),Vector2(134,27),13,Color("#ffe1a0"),card)
+  badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ if items.is_empty():
+  label_at("Nenhuma peça nesta categoria.",Vector2(480,145),Vector2(215,100),17).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+ button("‹",Vector2(475,806),Vector2(65,45),func(): wardrobe_page -= 1; wardrobe_view()).disabled = wardrobe_page == 0
+ var count = label_at("%d/%d" % [wardrobe_page+1,maxi(1,ceili(items.size()/6.0))],Vector2(540,806),Vector2(95,45),16)
+ count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+ button("›",Vector2(635,806),Vector2(65,45),func(): wardrobe_page += 1; wardrobe_view()).disabled = (wardrobe_page+1)*6 >= items.size()
  var wear_button = button("Vestir" if preview != "" else "Favorito",Vector2(28,1010),Vector2(155,55),func():
   if preview != "":
    if not wardrobe_wear(preview): notify("Peça indisponível nesta conta.")
@@ -567,13 +568,14 @@ func wardrobe_view():
   elif not online: state.toggle_favorite(base[category])
   if not online: persist()
   wardrobe_view())
- if online and preview == "": wear_button.disabled = true
  if online:
+  wear_button.disabled = preview == ""
   button("Salvar na conta",Vector2(192,1010),Vector2(300,55),save_online_look)
- if not online:
+ else:
   button("Todos" if favorites_only else "Só favoritos",Vector2(192,1010),Vector2(155,55),func():
    favorites_only = not favorites_only
    wardrobe_page = 0
+   wardrobe_preview = ""
    wardrobe_view())
   button("Salvar",Vector2(355,1010),Vector2(145,55),func():
    var ok = state.save_look()
@@ -592,6 +594,7 @@ func wardrobe_view():
  else:
   button("Inventário",Vector2(220,1130),Vector2(220,70),inventory_view)
   button("Loja",Vector2(452,1130),Vector2(238,70),shop_view)
+
 
 func layers_open():
  begin_view("layers","CAMADAS","Oculte peças temporariamente para inspecionar a composição")

@@ -10,6 +10,15 @@ button{min-height:44px}input,select{min-height:44px;max-width:100%;background:#3
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
 .stage.zoom .figure{left:50%;top:50%;transform-origin:0 0;transform:scale(var(--zoom)) translate(calc(-1 * var(--fx)),calc(-1 * var(--fy)))}
 .stage.zoom{touch-action:none;cursor:grab}.stage.zoom:active{cursor:grabbing}
+
+.wardrobe-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:8px;align-items:start}
+.wardrobe-layout .stage{aspect-ratio:445/760}
+.wardrobe-layout .figure{left:50%;top:50%;width:100%;height:auto;aspect-ratio:2/3;transform:translate(-50%,-50%)}
+.wardrobe-list{display:grid;gap:6px;min-width:0}
+.wardrobe-list .card{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;text-align:left;min-height:64px;padding:5px;overflow-wrap:anywhere}
+.wardrobe-list .card img{width:38%;height:52px;flex-shrink:0}
+.wardrobe-list .card span{min-width:0}
+@media(max-width:430px){.wardrobe-list .card{font-size:11px;gap:3px}.wardrobe-list .card img{height:42px}}
 </style></head><body><main><header><div><h1>Atelier Étoile</h1><small>Lúmen</small></div><div class="wallet" id="wallet"></div></header><section id="app"></section></main><dialog id="modal" aria-labelledby="message"><p id="message"></p><button onclick="document.getElementById('modal').close()">OK</button></dialog>
 <script>const DATA=__DATA__;const ASSETS=__ASSETS__;const THUMBS=__THUMBS__;</script>
 <script>__SAVE_STORE__</script>
@@ -101,11 +110,12 @@ function draw(){
  }else if(view==="storyChoice"){
   h='<h2>Escolha</h2>'+DATA.missions[mission].choices.map((c,n)=>btn(c.text,"chooseStory("+n+")")).join("")+btn("Voltar","go('story')");
  }else if(view==="dress"){
-  h='<h2>Provador</h2>'+lookStage(dressPreview?game.outfitWith(dressPreview):game.s.equipped);
-  h+='<div class="tabs">'+catNames.map((n,i)=>btn(n,"category("+i+")",i===cat?"selected":"")).join("")+'</div>';
-  h+= '<div class="bar">'+btn(favOnly?"Todos os itens":"Só favoritos","filterFav()")+btn("Salvar visual","saveLook()")+'</div>';
+  h='<h2>Provador</h2>';
   let list=DATA.catalog.filter(i=>i.cat===cat&&game.s.owned.includes(i.id)&&(!favOnly||game.s.favorites.includes(i.id))),pages=Math.ceil(list.length/6);
-  h+='<div class="cards">'+list.slice(page*6,page*6+6).map(i=>'<button class="card '+((game.s.equipped[cat]===i.id||dressPreview===i.id)?"selected":"")+'" onclick="previewDress(\''+i.id+'\')">'+image(i.file,"",game.hue(i.id))+esc((dressPreview===i.id?"Prévia · ":game.s.equipped[cat]===i.id?"Em uso · ":"")+(game.s.favorites.includes(i.id)?"★ ":"")+i.name)+'</button>').join("")+'</div>';
+  h+='<div class="wardrobe-layout">'+lookStage(dressPreview?game.outfitWith(dressPreview):game.s.equipped)+'<div class="wardrobe-list"><small>'+esc(catNames[cat])+' · '+list.length+'</small>';
+  h+=list.slice(page*6,page*6+6).map(i=>'<button class="card '+((game.s.equipped[cat]===i.id||dressPreview===i.id)?"selected":"")+'" onclick="previewDress(\''+i.id+'\')">'+(image(i.file,"",game.hue(i.id))||'<span>✦</span>')+'<span>'+esc((dressPreview===i.id?"Prévia · ":game.s.equipped[cat]===i.id?"Em uso · ":"")+(game.s.favorites.includes(i.id)?"★ ":"")+i.name)+'</span></button>').join('');
+  h+='</div></div><div class="tabs">'+catNames.map((n,i)=>btn(n,"category("+i+")",i===cat?"selected":"")).join("")+'</div>';
+  h+='<div class="bar">'+btn(favOnly?"Todos os itens":"Só favoritos","filterFav()")+btn("Salvar visual","saveLook()")+'</div>';
   h+='<div class="bar">'+btn("‹","turn(-1)")+'<small>'+(page+1)+' / '+Math.max(1,pages)+'</small>'+btn("›","turn(1)")+'</div>';
   h+='<div class="bar">'+btn("Mapa","go('map')")+btn("Loja","go('shop')")+btn("Oficina","go('workshop')")+'</div>';
   h+='<div class="bar">'+btn(dressPreview?"Vestir prévia":"Alternar favorito",dressPreview?"confirmDress()":"favoriteEquipped()")+btn("Visuais salvos","go('looks')")+'</div>';

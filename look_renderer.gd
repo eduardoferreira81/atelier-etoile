@@ -70,7 +70,7 @@ func setup(state, look: Array):
  var background = state.item(look[4])
  if not background.is_empty() and background.file != "":
   tex(ROOT+background.file,Vector2.ZERO,size,self,true)
- var h = size.y * 0.985
+ var h = minf(size.y * 0.985,size.x * 1.47)
  var extent = Vector2(h*2.0/3.0,h)
  var origin = Vector2((size.x-extent.x)/2.0,(size.y-h)/2.0)
  figure_origin = origin

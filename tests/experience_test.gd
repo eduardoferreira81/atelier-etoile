@@ -81,6 +81,14 @@ func run():
  scene.wardrobe_page = 1
  scene.wardrobe_view()
  assert(scene.screen == "wardrobe" and scene.wardrobe_page == 1)
+ var stages = scene.page.find_children("*","Control",true,false)
+ var found_portrait = false
+ for stage in stages:
+  if stage.get_script() != null and stage.get_script().resource_path == "res://look_renderer.gd":
+   found_portrait = true
+   assert(stage.figure_extent.x <= stage.size.x and stage.figure_extent.y <= stage.size.y)
+   assert(stage.figure_origin.x >= 0 and stage.figure_origin.y >= 0)
+ assert(found_portrait)
  scene.wardrobe_page = 0
  scene.wardrobe_preview = "rose"
  scene.wardrobe_view()
