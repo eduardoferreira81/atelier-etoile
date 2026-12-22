@@ -58,6 +58,8 @@ var nav_mission = 0
 var nav_region = "lumen"
 var nav_location = "palace"
 var matte: ShaderMaterial
+# Shared style resources are immutable after construction.
+var style_cache: Dictionary = {}
 
 func _ready():
  get_tree().quit_on_go_back = false
@@ -148,11 +150,14 @@ func navigate_back():
   _: map_view()
 
 func style(bg: Color, edge: Color, radius: int = 16) -> StyleBoxFlat:
+ var key = [bg,edge,radius]
+ if style_cache.has(key): return style_cache[key]
  var s = StyleBoxFlat.new()
  s.bg_color = bg
  s.border_color = edge
  s.set_border_width_all(2)
  s.set_corner_radius_all(radius)
+ style_cache[key] = s
  return s
 
 func put(n: Control, pos: Vector2, extent: Vector2, parent: Node = null):

@@ -7,6 +7,10 @@ func run():
  var scene = load("res://Main.tscn").instantiate()
  root.add_child(scene)
  await process_frame
+ var normal = scene.style(Color("#423052"),Color("#a27e9f"))
+ assert(normal == scene.style(Color("#423052"),Color("#a27e9f")))
+ assert(normal != scene.style(Color("#67466d"),Color("#f5d5e7")))
+ assert(normal != scene.style(Color("#423052"),Color("#a27e9f"),8))
  scene.open_wardrobe(-1)
  await process_frame
  await process_frame
@@ -21,6 +25,7 @@ func run():
   await process_frame
   await process_frame
  var orphan_end = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+ assert(scene.style_cache.size() < 100)
  times.sort()
  print("Wardrobe CPU build ms p50=",times[14]," p95=",times[28],
   " orphan nodes before=",orphan_start," after=",orphan_end,
