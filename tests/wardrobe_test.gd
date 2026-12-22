@@ -107,6 +107,9 @@ func run():
  var scene = load("res://Main.tscn").instantiate()
  root.add_child(scene)
  await process_frame
+ var thumb = scene.wardrobe_thumbnail("garments/knit_ivory.png")
+ assert(thumb is AtlasTexture and thumb.region.size.y < thumb.atlas.get_height())
+ assert(scene.wardrobe_thumbnail("garments/knit_ivory.png") == thumb)
  scene.open_wardrobe(-1)
  scene.wardrobe_change_category(6)
  scene.wardrobe_search_changed("blusa")

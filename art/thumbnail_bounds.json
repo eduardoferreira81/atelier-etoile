@@ -1,0 +1,392 @@
+{
+  "accessories_barrette.png": [
+    0,
+    8,
+    160,
+    111
+  ],
+  "accessories_belt.png": [
+    0,
+    12,
+    160,
+    97
+  ],
+  "accessories_bracelet_left.png": [
+    2,
+    7,
+    156,
+    99
+  ],
+  "accessories_bracelet_right.png": [
+    2,
+    28,
+    157,
+    112
+  ],
+  "accessories_earrings.png": [
+    13,
+    2,
+    131,
+    157
+  ],
+  "accessories_fan.png": [
+    0,
+    6,
+    160,
+    151
+  ],
+  "accessories_mask.png": [
+    0,
+    15,
+    159,
+    127
+  ],
+  "accessories_neck_emerald.png": [
+    0,
+    0,
+    192,
+    128
+  ],
+  "accessories_wings.png": [
+    0,
+    5,
+    160,
+    151
+  ],
+  "bodice_rose.png": [
+    70,
+    30,
+    38,
+    63
+  ],
+  "bodice_sapphire.png": [
+    70,
+    29,
+    39,
+    64
+  ],
+  "coral_tea.png": [
+    23,
+    22,
+    125,
+    218
+  ],
+  "dress_emerald.png": [
+    0,
+    0,
+    160,
+    203
+  ],
+  "dress_rose.png": [
+    0,
+    0,
+    160,
+    203
+  ],
+  "dress_sapphire.png": [
+    0,
+    0,
+    160,
+    203
+  ],
+  "emerald_cape.png": [
+    29,
+    25,
+    109,
+    110
+  ],
+  "garden.png": [
+    0,
+    0,
+    147,
+    220
+  ],
+  "garments_blouse_teal.png": [
+    0,
+    0,
+    160,
+    100
+  ],
+  "garments_knit_ivory.png": [
+    69,
+    37,
+    64,
+    69
+  ],
+  "garments_shorts_sapphire.png": [
+    0,
+    0,
+    134,
+    160
+  ],
+  "garments_skirt_rose.png": [
+    50,
+    76,
+    110,
+    99
+  ],
+  "garments_stockings_sapphire.png": [
+    0,
+    0,
+    43,
+    160
+  ],
+  "garments_trousers_herbarium.png": [
+    45,
+    73,
+    103,
+    196
+  ],
+  "garments_trousers_ivory.png": [
+    0,
+    0,
+    44,
+    160
+  ],
+  "hair_blue.png": [
+    2,
+    0,
+    156,
+    186
+  ],
+  "hair_chestnut_bob.png": [
+    67,
+    0,
+    57,
+    51
+  ],
+  "hair_lilac.png": [
+    3,
+    0,
+    154,
+    186
+  ],
+  "jewels_jewel_00.png": [
+    1,
+    13,
+    157,
+    118
+  ],
+  "jewels_jewel_01.png": [
+    0,
+    22,
+    160,
+    97
+  ],
+  "jewels_jewel_02.png": [
+    0,
+    6,
+    160,
+    133
+  ],
+  "jewels_jewel_03.png": [
+    0,
+    18,
+    160,
+    103
+  ],
+  "jewels_jewel_04.png": [
+    0,
+    6,
+    160,
+    107
+  ],
+  "jewels_jewel_05.png": [
+    0,
+    4,
+    160,
+    132
+  ],
+  "jewels_jewel_06.png": [
+    0,
+    5,
+    158,
+    129
+  ],
+  "jewels_jewel_07.png": [
+    0,
+    4,
+    160,
+    98
+  ],
+  "jewels_jewel_08.png": [
+    0,
+    0,
+    160,
+    125
+  ],
+  "necklace_rose.png": [
+    23,
+    29,
+    112,
+    120
+  ],
+  "outfit_crimson.png": [
+    15,
+    0,
+    132,
+    203
+  ],
+  "outfit_gothic.png": [
+    3,
+    0,
+    154,
+    203
+  ],
+  "outfit_sport.png": [
+    30,
+    0,
+    106,
+    188
+  ],
+  "outfit_street.png": [
+    27,
+    0,
+    113,
+    203
+  ],
+  "outfit_tailored.png": [
+    27,
+    0,
+    112,
+    192
+  ],
+  "outfit_tech.png": [
+    32,
+    0,
+    104,
+    189
+  ],
+  "outfit_winter.png": [
+    4,
+    0,
+    152,
+    192
+  ],
+  "palace.png": [
+    0,
+    0,
+    147,
+    220
+  ],
+  "plum_pleat.png": [
+    44,
+    14,
+    92,
+    180
+  ],
+  "props_prop_00.png": [
+    43,
+    0,
+    81,
+    160
+  ],
+  "props_prop_01.png": [
+    23,
+    0,
+    104,
+    159
+  ],
+  "props_prop_02.png": [
+    7,
+    1,
+    146,
+    140
+  ],
+  "props_prop_03.png": [
+    0,
+    1,
+    160,
+    154
+  ],
+  "props_prop_04.png": [
+    12,
+    12,
+    141,
+    125
+  ],
+  "props_prop_05.png": [
+    0,
+    18,
+    159,
+    130
+  ],
+  "props_prop_06.png": [
+    0,
+    8,
+    160,
+    150
+  ],
+  "props_prop_07.png": [
+    6,
+    1,
+    148,
+    155
+  ],
+  "props_prop_08.png": [
+    0,
+    0,
+    159,
+    160
+  ],
+  "props_prop_09.png": [
+    1,
+    16,
+    159,
+    113
+  ],
+  "sapphire_tide.png": [
+    23,
+    23,
+    105,
+    217
+  ],
+  "shoes_boots_ivory.png": [
+    76,
+    246,
+    44,
+    42
+  ],
+  "shoes_classic.png": [
+    76,
+    247,
+    46,
+    41
+  ],
+  "shoes_rose.png": [
+    6,
+    5,
+    142,
+    139
+  ],
+  "shoes_sapphire.png": [
+    0,
+    0,
+    155,
+    145
+  ],
+  "skirt_rose.png": [
+    13,
+    66,
+    140,
+    162
+  ],
+  "skirt_sapphire.png": [
+    11,
+    66,
+    143,
+    161
+  ],
+  "star_fan.png": [
+    0,
+    0,
+    160,
+    107
+  ],
+  "tiara.png": [
+    0,
+    0,
+    160,
+    80
+  ]
+}

@@ -38,6 +38,8 @@ var wardrobe_items_scroll: ScrollContainer
 var wardrobe_tabs: Array = []
 var wardrobe_tab_selected = -1
 var wardrobe_icon_cache: Dictionary = {}
+const THUMB_BOUNDS = preload("res://art/thumbnail_bounds.json")
+var wardrobe_thumbnails: Dictionary = {}
 const WARDROBE_ATLAS = preload("res://art/ui/wardrobe/categories.png")
 const WARDROBE_TILE = preload("res://art/ui/wardrobe/tile.png")
 const WARDROBE_TILE_SELECTED = preload("res://art/ui/wardrobe/tile-selected.png")
@@ -611,6 +613,22 @@ func wardrobe_fill():
   empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
   wardrobe_grid.add_child(empty)
 
+func wardrobe_thumbnail(file: String) -> Texture2D:
+ if wardrobe_thumbnails.has(file): return wardrobe_thumbnails[file]
+ var path = thumbnail(file)
+ var source = load(path) as Texture2D
+ var name = file.replace("/","_")
+ var bounds = THUMB_BOUNDS.data.get(name,[])
+ if source == null: return null
+ if bounds.size() != 4: return source
+ var atlas = AtlasTexture.new()
+ atlas.atlas = source
+ atlas.region = Rect2(bounds[0],bounds[1],bounds[2],bounds[3])
+ atlas.filter_clip = true
+ if wardrobe_thumbnails.size() >= 128: wardrobe_thumbnails.erase(wardrobe_thumbnails.keys()[0])
+ wardrobe_thumbnails[file] = atlas
+ return atlas
+
 func wardrobe_append(amount: int):
  if not is_instance_valid(wardrobe_grid): return
  var online = wardrobe_is_online()
@@ -619,24 +637,24 @@ func wardrobe_append(amount: int):
  for index in range(wardrobe_loaded,end):
   var entry = wardrobe_results[index]
   var id = str(entry.id)
-  var card = button("",Vector2.ZERO,Vector2(92,132),func():
+  var card = button("",Vector2.ZERO,Vector2(194,118),func():
    wardrobe_preview = id
    wardrobe_view(),wardrobe_grid)
-  card.custom_minimum_size = Vector2(92,132)
+  card.custom_minimum_size = Vector2(194,118)
   card.accessibility_name = localizer.text(str(entry.name))
   if wardrobe_preview == id: card.add_theme_stylebox_override("normal",style(Color("#75506f"),Color("#ffe1a0")))
   elif base[category] == id: card.add_theme_stylebox_override("normal",style(Color("#493452"),Color("#c8a6cf")))
   if entry.file != "":
-   var icon = picture(thumbnail(entry.file),Vector2(6,5),Vector2(80,75),card,true)
+   var icon = picture("",Vector2(6,8),Vector2(72,100),card,true)
+   icon.texture = wardrobe_thumbnail(str(entry.file))
    tint(icon,float(competition_hues(online_campaign_data.get("activeDyes",{})).get(id,state.item(id).get("hue",0))) if online else state.item_hue(id))
-  else: wardrobe_icon_view(category,Vector2(24,10),Vector2(44,44),card)
-  var title = label_at(str(entry.name),Vector2(4,80),Vector2(84,32),13,Color("#ffe3ed"),card)
+  else: wardrobe_icon_view(category,Vector2(15,38),Vector2(50,50),card)
+  var title = label_at(str(entry.name),Vector2(83,12),Vector2(104,66),18,Color("#ffe3ed"),card)
   title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-  title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+  title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
   title.mouse_filter = Control.MOUSE_FILTER_IGNORE
   var status = "Prévia" if wardrobe_preview == id else "Em uso" if base[category] == id else "★" if state.favorites.has(id) and not online else ""
-  var badge = label_at(status,Vector2(4,112),Vector2(84,18),11,Color("#ffe1a0"),card)
-  badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+  var badge = label_at(status,Vector2(83,78),Vector2(104,28),15,Color("#ffe1a0"),card)
   badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
  wardrobe_loaded = end
 
@@ -729,8 +747,8 @@ func wardrobe_view():
    heading.custom_minimum_size = Vector2(132,26)
    rail.add_child(heading)
    for c in group[1]:
-    var tab = button("",Vector2.ZERO,Vector2(132,48),func(): wardrobe_change_category(c),rail)
-    tab.custom_minimum_size = Vector2(132,48)
+    var tab = button("",Vector2.ZERO,Vector2(132,56),func(): wardrobe_change_category(c),rail)
+    tab.custom_minimum_size = Vector2(132,56)
     tab.accessibility_name = localizer.text(State.CATEGORIES[c])
     var flat = StyleBoxEmpty.new()
     for state_name in ["normal","hover","pressed","disabled"]:
@@ -741,9 +759,9 @@ func wardrobe_view():
     tile.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
     tile.stretch_mode = TextureRect.STRETCH_SCALE
     tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    put(tile,Vector2.ZERO,Vector2(132,48),tab)
-    wardrobe_icon_view(c,Vector2(8,5),Vector2(36,36),tab)
-    var caption = label_at(State.CATEGORIES[c],Vector2(46,3),Vector2(80,39),15 if State.CATEGORIES[c].length() < 14 else 13,Color("#594b4b"),tab)
+    put(tile,Vector2.ZERO,Vector2(132,56),tab)
+    wardrobe_icon_view(c,Vector2(7,9),Vector2(36,36),tab)
+    var caption = label_at(State.CATEGORIES[c],Vector2(46,4),Vector2(82,48),17 if State.CATEGORIES[c].length() < 14 else 15,Color("#594b4b"),tab)
     caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     caption.name = "Caption"
     caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -770,7 +788,7 @@ func wardrobe_view():
  put(items_scroll,Vector2(496,145),Vector2(204,707))
  wardrobe_items_scroll = items_scroll
  wardrobe_grid = GridContainer.new()
- wardrobe_grid.columns = 2
+ wardrobe_grid.columns = 1
  wardrobe_grid.add_theme_constant_override("h_separation",4)
  wardrobe_grid.add_theme_constant_override("v_separation",6)
  wardrobe_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
