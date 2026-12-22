@@ -133,6 +133,12 @@ func run():
  assert(scene.wardrobe_loaded == 96)
  scene.wardrobe_append(100)
  assert(scene.wardrobe_loaded == 150)
+ for group_index in range(scene.WARDROBE_GROUPS.size()):
+  scene.wardrobe_jump_group(group_index)
+  await process_frame
+  assert(scene.wardrobe_group_for(scene.category) == group_index)
+  assert(scene.category == scene.WARDROBE_GROUPS[group_index][1][0])
+ scene.wardrobe_jump_group(-1)
  scene.queue_free()
  await process_frame
  print("Wardrobe structure tests passed")

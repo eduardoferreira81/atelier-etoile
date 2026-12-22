@@ -49,6 +49,7 @@ const WARDROBE_GROUPS = [
  ["Acessórios",[15,3,17,12,18,19,5,20,4]]
 ]
 var wardrobe_categories_scroll: ScrollContainer
+var wardrobe_group_headings: Array = []
 var wardrobe_grid: GridContainer
 var wardrobe_category_offset = 0
 var wardrobe_results: Array = []
@@ -247,6 +248,13 @@ func button(t: String, pos: Vector2, extent: Vector2, callback: Callable, parent
  b.add_theme_stylebox_override("normal",style(Color("#423052"),Color("#a27e9f")))
  b.add_theme_stylebox_override("hover",style(Color("#67466d"),Color("#f5d5e7")))
  b.add_theme_stylebox_override("pressed",style(Color("#835779"),Color("#f5d5e7")))
+ if screen == "wardrobe":
+  b.add_theme_color_override("font_color",Color("#513952"))
+  b.add_theme_color_override("font_hover_color",Color("#38223a"))
+  b.add_theme_color_override("font_pressed_color",Color("#38223a"))
+  b.add_theme_stylebox_override("normal",style(Color("#f9f3e9"),Color("#c7adba")))
+  b.add_theme_stylebox_override("hover",style(Color("#f2e0e8"),Color("#a57796")))
+  b.add_theme_stylebox_override("pressed",style(Color("#e7cbdc"),Color("#946981")))
  put(b,pos,extent,parent)
  b.pressed.connect(callback)
  return b
@@ -642,19 +650,19 @@ func wardrobe_append(amount: int):
    wardrobe_view(),wardrobe_grid)
   card.custom_minimum_size = Vector2(194,118)
   card.accessibility_name = localizer.text(str(entry.name))
-  if wardrobe_preview == id: card.add_theme_stylebox_override("normal",style(Color("#75506f"),Color("#ffe1a0")))
-  elif base[category] == id: card.add_theme_stylebox_override("normal",style(Color("#493452"),Color("#c8a6cf")))
+  if wardrobe_preview == id: card.add_theme_stylebox_override("normal",style(Color("#e7c8da"),Color("#996787")))
+  elif base[category] == id: card.add_theme_stylebox_override("normal",style(Color("#eee0e8"),Color("#a8809b")))
   if entry.file != "":
    var icon = picture("",Vector2(6,8),Vector2(72,100),card,true)
    icon.texture = wardrobe_thumbnail(str(entry.file))
    tint(icon,float(competition_hues(online_campaign_data.get("activeDyes",{})).get(id,state.item(id).get("hue",0))) if online else state.item_hue(id))
   else: wardrobe_icon_view(category,Vector2(15,38),Vector2(50,50),card)
-  var title = label_at(str(entry.name),Vector2(83,12),Vector2(104,66),18,Color("#ffe3ed"),card)
+  var title = label_at(str(entry.name),Vector2(83,12),Vector2(104,66),18,Color("#513952"),card)
   title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
   title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
   title.mouse_filter = Control.MOUSE_FILTER_IGNORE
   var status = "Prévia" if wardrobe_preview == id else "Em uso" if base[category] == id else "★" if state.favorites.has(id) and not online else ""
-  var badge = label_at(status,Vector2(83,78),Vector2(104,28),15,Color("#ffe1a0"),card)
+  var badge = label_at(status,Vector2(83,78),Vector2(104,28),15,Color("#765268"),card)
   badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
  wardrobe_loaded = end
 
@@ -704,13 +712,25 @@ func wardrobe_select_tile(slot: int, selected: bool):
  var caption: Label = tab.get_node("Caption")
  caption.add_theme_color_override("font_color",Color("#365635") if selected else Color("#594b4b"))
 
+func wardrobe_group_for(slot: int) -> int:
+ for i in range(WARDROBE_GROUPS.size()):
+  if WARDROBE_GROUPS[i][1].has(slot): return i
+ return 0
+
+func wardrobe_jump_group(index: int):
+ if index < 0 or index >= WARDROBE_GROUPS.size(): return
+ wardrobe_change_category(int(WARDROBE_GROUPS[index][1][0]))
+ if is_instance_valid(wardrobe_categories_scroll) and index < wardrobe_group_headings.size():
+  wardrobe_categories_scroll.call_deferred("ensure_control_visible",wardrobe_group_headings[index])
+
 func wardrobe_view():
  var reuse_rail = is_instance_valid(wardrobe_categories_scroll)
  if screen == "wardrobe": wardrobe_remember_scroll()
  begin_view("wardrobe","PROVADOR","Visual livre" if active_mission < 0 else State.MISSIONS[active_mission].name)
- surface(Vector2(15,140),Vector2(330,660),Color("#34243f"),Color("#8b687d"))
- surface(Vector2(492,140),Vector2(212,716),Color("#30213d"),Color("#725580"))
- surface(Vector2(15,856),Vector2(690,354),Color("#30213d"),Color("#725580"))
+ surface(Vector2(15,90),Vector2(690,1120),Color("#eee5df"),Color("#b99eaa"))
+ surface(Vector2(15,140),Vector2(330,660),Color("#e4d7d6"),Color("#b496a5"))
+ surface(Vector2(492,140),Vector2(212,716),Color("#f4ece5"),Color("#c7adba"))
+ surface(Vector2(15,856),Vector2(690,354),Color("#f4ece5"),Color("#c7adba"))
  wardrobe_rendered_category = category
  var preview = wardrobe_preview if not wardrobe_preview.is_empty() and state.item(wardrobe_preview).get("cat",-1) == category else ""
  var online = wardrobe_is_online()
@@ -721,6 +741,9 @@ func wardrobe_view():
  var search = LineEdit.new()
  search.placeholder_text = localizer.text("ui.search_category")
  search.text = wardrobe_query
+ search.add_theme_stylebox_override("normal",style(Color("#faf5ec"),Color("#c7adba"),12))
+ search.add_theme_color_override("font_color",Color("#513952"))
+ search.add_theme_color_override("font_placeholder_color",Color("#765e70"))
  put(search,Vector2(20,92),Vector2(320,45))
  search.text_changed.connect(wardrobe_search_changed)
  var categories: ScrollContainer
@@ -730,7 +753,7 @@ func wardrobe_view():
  else:
   categories = ScrollContainer.new()
   categories.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-  put(categories,Vector2(346,92),Vector2(148,760),self)
+  put(categories,Vector2(346,145),Vector2(148,707),self)
   categories.add_theme_stylebox_override("panel",style(Color("#f4f0e5"),Color("#b9b5a0"),14))
   wardrobe_categories_scroll = categories
   wardrobe_tabs.resize(State.CATEGORIES.size())
@@ -738,6 +761,7 @@ func wardrobe_view():
   rail.add_theme_constant_override("separation",5)
   rail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
   categories.add_child(rail)
+  wardrobe_group_headings = []
   for group in WARDROBE_GROUPS:
    var heading = Label.new()
    heading.text = localizer.text(str(group[0])).to_upper()
@@ -746,6 +770,7 @@ func wardrobe_view():
    heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
    heading.custom_minimum_size = Vector2(132,26)
    rail.add_child(heading)
+   wardrobe_group_headings.append(heading)
    for c in group[1]:
     var tab = button("",Vector2.ZERO,Vector2(132,56),func(): wardrobe_change_category(c),rail)
     tab.custom_minimum_size = Vector2(132,56)
@@ -768,6 +793,17 @@ func wardrobe_view():
     caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
     wardrobe_tabs[c] = tab
   wardrobe_tab_selected = -1
+ var group_picker = OptionButton.new()
+ group_picker.add_theme_font_size_override("font_size",15)
+ group_picker.add_theme_color_override("font_color",Color("#513952"))
+ group_picker.add_theme_stylebox_override("normal",style(Color("#f9f3e9"),Color("#c7adba"),12))
+ group_picker.add_theme_stylebox_override("hover",style(Color("#f2e0e8"),Color("#a57796"),12))
+ for group in WARDROBE_GROUPS:
+  group_picker.add_item(localizer.text(str(group[0])))
+ group_picker.select(wardrobe_group_for(category))
+ group_picker.accessibility_name = localizer.text("CATEGORIAS")
+ put(group_picker,Vector2(346,92),Vector2(148,45))
+ group_picker.item_selected.connect(wardrobe_jump_group)
  if wardrobe_tab_selected != category:
   if wardrobe_tab_selected >= 0 and wardrobe_tab_selected < wardrobe_tabs.size():
    wardrobe_select_tile(wardrobe_tab_selected,false)
@@ -798,43 +834,42 @@ func wardrobe_view():
  items_scroll.set_deferred("scroll_vertical",int(wardrobe_offsets.get(category,0)))
  button("Ampliar",Vector2(20,805),Vector2(155,48),zoom_open)
  button("Camadas",Vector2(185,805),Vector2(155,48),layers_open)
- label_at(localizer.text("ui.pieces")+" · "+localizer.text(State.CATEGORIES[category])+" · %d" % wardrobe_results.size(),Vector2(20,858),Vector2(660,45),18,Color("#ffe1a0"))
- if preview == "":
-  var current = state.item(str(base[category]))
-  label_at(localizer.text("Em uso")+" · "+localizer.text(str(current.get("name",""))),Vector2(30,910),Vector2(660,60),20,Color("#d9b8d5"))
- if not online and preview != "":
-  button("★ Favoritar prévia" if not state.favorites.has(preview) else "★ Remover favorito",Vector2(28,920),Vector2(325,55),func():
-   state.toggle_favorite(preview)
-   persist()
-   wardrobe_view())
+ label_at(localizer.text("ui.pieces")+" · "+localizer.text(State.CATEGORIES[category])+" · %d" % wardrobe_results.size(),Vector2(20,858),Vector2(660,45),18,Color("#68435e"))
+ var selected_id = preview if preview != "" else str(base[category])
+ var selected = state.item(selected_id)
+ var status = "Prévia" if preview != "" else "Em uso"
+ label_at(localizer.text(status)+" · "+localizer.text(str(selected.get("name",""))),Vector2(30,900),Vector2(660,42),20,Color("#684d62"))
  if preview != "":
-  button("Cancelar prévia",Vector2(365,920),Vector2(325,55),func():
-   wardrobe_preview = ""
-   wardrobe_view())
- var wear_button = button("Vestir" if preview != "" else "Favorito",Vector2(28,1010),Vector2(155,55),func():
-  if preview != "":
+  var wear = button("Vestir",Vector2(28,950),Vector2(325,62),func():
    if not wardrobe_wear(preview): notify("Peça indisponível nesta conta.")
    wardrobe_preview = ""
-  elif not online: state.toggle_favorite(base[category])
-  if not online: persist()
-  wardrobe_view())
- if online:
-  wear_button.disabled = preview == ""
-  button("Salvar na conta",Vector2(192,1010),Vector2(300,55),save_online_look)
+   wardrobe_view())
+  wear.add_theme_stylebox_override("normal",style(Color("#805472"),Color("#69405d")))
+  wear.add_theme_color_override("font_color",Color("#fff4e8"))
+  button("Cancelar prévia",Vector2(365,950),Vector2(325,62),func():
+   wardrobe_preview = ""
+   wardrobe_view())
+ elif online:
+  label_at("Visual atual",Vector2(28,950),Vector2(660,62),20,Color("#684d62"))
  else:
-
-  button("Salvar",Vector2(355,1010),Vector2(145,55),func():
+  button("Salvar",Vector2(28,950),Vector2(325,62),func():
    var ok = state.save_look()
    if ok: persist()
    notify("Visual salvo." if ok else "Limite de 10 visuais."))
-  button("Visuais",Vector2(510,1010),Vector2(180,55),looks_view)
- if category == 9 and not online:
-  button("Editar maquiagem",Vector2(28,1075),Vector2(325,45),open_makeup_editor)
+  button("Visuais",Vector2(365,950),Vector2(325,62),looks_view)
+ if not online:
+  var fav = button("★ Remover favorito" if state.favorites.has(selected_id) else "★ Favoritar prévia" if preview != "" else "Favorito",Vector2(28,1020),Vector2(325,55),func():
+   state.toggle_favorite(selected_id)
+   persist()
+   wardrobe_view())
+  fav.add_theme_font_size_override("font_size",18)
  if preview != "":
-  button("Comparar visuais",Vector2(365,1075),Vector2(325,45),compare_view)
+  button("Comparar visuais",Vector2(365,1020),Vector2(325,55),compare_view)
+ if category == 9 and not online:
+  button("Editar maquiagem",Vector2(28,1080),Vector2(325,45),open_makeup_editor)
  button("Duelo" if wardrobe_return == "arena" else ("Prova" if active_mission >= 0 or wardrobe_return == "online_mission" else "Mapa"),Vector2(28,1130),Vector2(180,70),wardrobe_back)
  if online:
-  button("Voltar à conta",Vector2(220,1130),Vector2(470,70),wardrobe_back)
+  button("Salvar na conta",Vector2(220,1130),Vector2(470,70),save_online_look)
  elif active_mission >= 0:
   button("Avaliar visual",Vector2(220,1130),Vector2(470,70),evaluate)
  else:
@@ -1740,7 +1775,7 @@ func home_open():
    home_show_preview = true
    home_preview = ""
    home_open())
-  if slot == home_slot: b.add_theme_stylebox_override("normal",style(Color("#75506f"),Color("#ffe1a0")))
+  if slot == home_slot: b.add_theme_stylebox_override("normal",style(Color("#e7c8da"),Color("#996787")))
  var choices = []
  for entry in State.HOME:
   if entry.slot == home_slot: choices.append(entry.id)
@@ -2509,7 +2544,7 @@ func arena_preview(i: int, online: bool = false):
    arena_skills = arena_rounds.filter(func(x): return x != null)
    arena_preview(i,online))
   b.tooltip_text = localizer.text("Bonus for the required attribute")+": "+localizer.text(str(skill.tag)) if localizer.locale == "en" else "Bônus se o visual tiver a característica "+str(skill.tag)
-  if arena_rounds[arena_phase] == id: b.add_theme_stylebox_override("normal",style(Color("#75506f"),Color("#ffe1a0")))
+  if arena_rounds[arena_phase] == id: b.add_theme_stylebox_override("normal",style(Color("#e7c8da"),Color("#996787")))
   n += 1
  button("Etapa anterior",Vector2(30,865),Vector2(320,65),func(): arena_phase -= 1; arena_preview(i,online)).disabled = arena_phase == 0
  if arena_phase < 2:
