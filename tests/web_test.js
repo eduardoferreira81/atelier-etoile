@@ -8,6 +8,9 @@ function run(s){return vm.runInContext(s,context)}
 assert(run("locale==='en' && uiText('Provador')==='Wardrobe' && uiText('Aurora de Rosas')==='Rose Dawn'"));
 assert(run("uiText('Peça exigida: Aurora de Rosas')==='Required item: Rose Dawn'"));
 assert(run("uiText('100 M · 30 E · 0 D')==='100 C · 30 E · 0 G'"));
+assert(run("uiText('Nota S · 100/100')==='Grade S · 100/100'"));
+assert(run("uiText('Sua posição · 2º · 35 pontos')==='Your rank · 2 · 35 points'"));
+assert(run("uiText('Google Play indisponível neste dispositivo ou build.')==='Google Play is unavailable on this device or build.'"));
 assert(run("uiText(DATA.missions[0].name)==='The Invitation'"));
 run("setLocale('pt-BR')");
 assert(run("uiText('Provador')==='Provador' && uiText(DATA.missions[0].name)===DATA.missions[0].name"));

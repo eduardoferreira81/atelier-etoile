@@ -122,5 +122,69 @@
   {
     "pt": "%d contra %d · Derrota.",
     "en": "%d vs %d · Defeat."
+  },
+  {
+    "pt": "Visual # %d",
+    "en": "Look # %d"
+  },
+  {
+    "pt": "Versão online · %d",
+    "en": "Online version · %d"
+  },
+  {
+    "pt": "Saldo online · %d diamantes",
+    "en": "Online balance · %d gems"
+  },
+  {
+    "pt": "Estorno pendente · %d diamantes. Novos créditos compensam este valor.",
+    "en": "Pending reversal · %d gems. New credits offset this amount."
+  },
+  {
+    "pt": "%d diamantes · %d selos · %d fitas · %d pétalas",
+    "en": "%d gems · %d seals · %d ribbons · %d petals"
+  },
+  {
+    "pt": "%d diamantes · %d selos\n%d fitas · %d pétalas",
+    "en": "%d gems · %d seals\n%d ribbons · %d petals"
+  },
+  {
+    "pt": "Local · %d moedas · %d peças · %d provas",
+    "en": "Local · %d coins · %d items · %d challenges"
+  },
+  {
+    "pt": "Online · %d moedas · %d peças · %d provas",
+    "en": "Online · %d coins · %d items · %d challenges"
+  },
+  {
+    "pt": "Sua posição · %dº · %d pontos",
+    "en": "Your rank · %d · %d points"
+  },
+  {
+    "pt": "%d tentativas restantes · 2 energia por disputa",
+    "en": "%d attempts left · 2 energy per duel"
+  },
+  {
+    "pt": "%d pétalas",
+    "en": "%d petals"
+  },
+  {
+    "pt": "Visual %d",
+    "en": "Look %d"
+  },
+  {
+    "pt": "%d contra %d · selos e fitas recebidos.",
+    "en": "%d vs %d · seals and ribbons received."
+  },
+  {
+    "pt": "Equipe %s.",
+    "en": "Equip %s."
+  },
+  {
+    "pt": "#%d%s",
+    "en": "#%d%s"
+  },
+  {
+    "pt": "%dº lugar · %d votos",
+    "en": "Rank %d · %d votes"
   }
 ]

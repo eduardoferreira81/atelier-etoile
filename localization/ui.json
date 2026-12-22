@@ -2058,5 +2058,350 @@
     "pt-BR": "Escolha uma habilidade ou avance sem usar.",
     "en": "Choose a skill or continue without one.",
     "legacy": "Escolha uma habilidade ou avance sem usar."
+  },
+  "extra.0": {
+    "legacy": "Requisitos da região: ",
+    "pt-BR": "Requisitos da região: ",
+    "en": "Region requirements: "
+  },
+  "extra.1": {
+    "legacy": "Palácio de Lúmen",
+    "pt-BR": "Palácio de Lúmen",
+    "en": "Lumen Palace"
+  },
+  "extra.2": {
+    "legacy": "Mercado de Tecidos",
+    "pt-BR": "Mercado de Tecidos",
+    "en": "Fabric Market"
+  },
+  "extra.3": {
+    "legacy": "Limite de 10 visuais.",
+    "pt-BR": "Limite de 10 visuais.",
+    "en": "Limit of 10 looks."
+  },
+  "extra.4": {
+    "legacy": "Calçados",
+    "pt-BR": "Calçados",
+    "en": "Shoes"
+  },
+  "extra.5": {
+    "legacy": "Cor dos lábios",
+    "pt-BR": "Cor dos lábios",
+    "en": "Lip color"
+  },
+  "extra.6": {
+    "legacy": "Receita de criação",
+    "pt-BR": "Receita de criação",
+    "en": "Crafting recipe"
+  },
+  "extra.7": {
+    "legacy": "Prévia · ",
+    "pt-BR": "Prévia · ",
+    "en": "Preview · "
+  },
+  "extra.8": {
+    "legacy": "Liberar projeto",
+    "pt-BR": "Liberar projeto",
+    "en": "Unlock blueprint"
+  },
+  "extra.9": {
+    "legacy": "Troca concluída.",
+    "pt-BR": "Troca concluída.",
+    "en": "Exchange complete."
+  },
+  "extra.10": {
+    "legacy": "Faltam: ",
+    "pt-BR": "Faltam: ",
+    "en": "Missing: "
+  },
+  "extra.11": {
+    "legacy": "Conecte sua conta para acessar compras.",
+    "pt-BR": "Conecte sua conta para acessar compras.",
+    "en": "Connect your account to access purchases."
+  },
+  "extra.12": {
+    "legacy": "Google Play indisponível neste dispositivo ou build.",
+    "pt-BR": "Google Play indisponível neste dispositivo ou build.",
+    "en": "Google Play is unavailable on this device or build."
+  },
+  "extra.13": {
+    "legacy": "Inventário da conta",
+    "pt-BR": "Inventário da conta",
+    "en": "Account inventory"
+  },
+  "extra.14": {
+    "legacy": "Arena de estilo\n5 tentativas por dia",
+    "pt-BR": "Arena de estilo\n5 tentativas por dia",
+    "en": "Style arena\n5 attempts per day"
+  },
+  "extra.15": {
+    "legacy": "Campanha online · inventário verificado",
+    "pt-BR": "Campanha online · inventário verificado",
+    "en": "Online campaign · verified inventory"
+  },
+  "extra.16": {
+    "legacy": "Competição online",
+    "pt-BR": "Competição online",
+    "en": "Online competition"
+  },
+  "extra.17": {
+    "legacy": "Eventos · calendário",
+    "pt-BR": "Eventos · calendário",
+    "en": "Events · calendar"
+  },
+  "extra.18": {
+    "legacy": "Recompensas e missão diária",
+    "pt-BR": "Recompensas e missão diária",
+    "en": "Rewards and daily mission"
+  },
+  "extra.19": {
+    "legacy": "Associação · cooperação online",
+    "pt-BR": "Associação · cooperação online",
+    "en": "Guild · online cooperation"
+  },
+  "extra.20": {
+    "legacy": "Casa personalizável · estúdio privado",
+    "pt-BR": "Casa personalizável · estúdio privado",
+    "en": "Customizable home · private studio"
+  },
+  "extra.21": {
+    "legacy": "História · capítulos e progresso",
+    "pt-BR": "História · capítulos e progresso",
+    "en": "Story · chapters and progress"
+  },
+  "extra.22": {
+    "legacy": "Concluído",
+    "pt-BR": "Concluído",
+    "en": "Completed"
+  },
+  "extra.23": {
+    "legacy": "Disponível",
+    "pt-BR": "Disponível",
+    "en": "Available"
+  },
+  "extra.24": {
+    "legacy": "Carregando associação…",
+    "pt-BR": "Carregando associação…",
+    "en": "Loading guild…"
+  },
+  "extra.25": {
+    "legacy": " · líder",
+    "pt-BR": " · líder",
+    "en": " · leader"
+  },
+  "extra.26": {
+    "legacy": "Operação recusada. Confira o nome, convite e a conexão.",
+    "pt-BR": "Operação recusada. Confira o nome, convite e a conexão.",
+    "en": "Operation declined. Check the name, invite and connection."
+  },
+  "extra.27": {
+    "legacy": "Peças desta conta no provador online.",
+    "pt-BR": "Peças desta conta no provador online.",
+    "en": "This account’s pieces in the online wardrobe."
+  },
+  "extra.28": {
+    "legacy": "Presente diário · 20 moedas",
+    "pt-BR": "Presente diário · 20 moedas",
+    "en": "Daily gift · 20 coins"
+  },
+  "extra.29": {
+    "legacy": "Missões disponíveis",
+    "pt-BR": "Missões disponíveis",
+    "en": "Available missions"
+  },
+  "extra.30": {
+    "legacy": " · concluída",
+    "pt-BR": " · concluída",
+    "en": " · completed"
+  },
+  "extra.31": {
+    "legacy": "Peças para adquirir",
+    "pt-BR": "Peças para adquirir",
+    "en": "Pieces to acquire"
+  },
+  "extra.32": {
+    "legacy": "Operação recusada. Confira o saldo e a peça.",
+    "pt-BR": "Operação recusada. Confira o saldo e a peça.",
+    "en": "Operation declined. Check the balance and item."
+  },
+  "extra.33": {
+    "legacy": "Operação recusada. Confira recursos e período do evento.",
+    "pt-BR": "Operação recusada. Confira recursos e período do evento.",
+    "en": "Operation declined. Check resources and the event period."
+  },
+  "extra.34": {
+    "legacy": "Disputa recusada. Confira energia, tentativas e peças.",
+    "pt-BR": "Disputa recusada. Confira energia, tentativas e peças.",
+    "en": "Duel declined. Check energy, attempts and items."
+  },
+  "extra.35": {
+    "legacy": "Aquisição recusada. Confira seus recursos.",
+    "pt-BR": "Aquisição recusada. Confira seus recursos.",
+    "en": "Purchase declined. Check your resources."
+  },
+  "extra.36": {
+    "legacy": "Prova recusada. Confira energia, requisitos e peças online.",
+    "pt-BR": "Prova recusada. Confira energia, requisitos e peças online.",
+    "en": "Challenge declined. Check energy, requirements and online items."
+  },
+  "extra.37": {
+    "legacy": "Não foi possível comparar esta versão da cópia.",
+    "pt-BR": "Não foi possível comparar esta versão da cópia.",
+    "en": "This backup version could not be compared."
+  },
+  "extra.38": {
+    "legacy": "Visual equipado",
+    "pt-BR": "Visual equipado",
+    "en": "Equipped look"
+  },
+  "extra.39": {
+    "legacy": "Decoração",
+    "pt-BR": "Decoração",
+    "en": "Decoration"
+  },
+  "extra.40": {
+    "legacy": "Escolhas da história",
+    "pt-BR": "Escolhas da história",
+    "en": "Story choices"
+  },
+  "extra.41": {
+    "legacy": " · versões diferentes",
+    "pt-BR": " · versões diferentes",
+    "en": " · different versions"
+  },
+  "extra.42": {
+    "legacy": "Saldos, peças e provas coincidem.",
+    "pt-BR": "Saldos, peças e provas coincidem.",
+    "en": "Balances, items and challenges match."
+  },
+  "extra.43": {
+    "legacy": "Recuperação recusada. Consulte a versão online novamente.",
+    "pt-BR": "Recuperação recusada. Consulte a versão online novamente.",
+    "en": "Recovery declined. Check the online version again."
+  },
+  "extra.44": {
+    "legacy": "Operação não concluída. Confira a conexão e a versão da cópia.",
+    "pt-BR": "Operação não concluída. Confira a conexão e a versão da cópia.",
+    "en": "Operation incomplete. Check the connection and backup version."
+  },
+  "extra.45": {
+    "legacy": "Não foi possível carregar a página.",
+    "pt-BR": "Não foi possível carregar a página.",
+    "en": "The page could not be loaded."
+  },
+  "extra.46": {
+    "legacy": "Envio de visuais",
+    "pt-BR": "Envio de visuais",
+    "en": "Look submissions"
+  },
+  "extra.47": {
+    "legacy": "Votação",
+    "pt-BR": "Votação",
+    "en": "Voting"
+  },
+  "extra.48": {
+    "legacy": " · até ",
+    "pt-BR": " · até ",
+    "en": " · until "
+  },
+  "extra.49": {
+    "legacy": "Visual #",
+    "pt-BR": "Visual #",
+    "en": "Look #"
+  },
+  "extra.50": {
+    "legacy": "Nenhum visual disponível.",
+    "pt-BR": "Nenhum visual disponível.",
+    "en": "No looks available."
+  },
+  "extra.51": {
+    "legacy": "Nenhuma rodada concluída.",
+    "pt-BR": "Nenhuma rodada concluída.",
+    "en": "No completed rounds."
+  },
+  "extra.52": {
+    "legacy": " · você",
+    "pt-BR": " · você",
+    "en": " · you"
+  },
+  "extra.53": {
+    "legacy": "Nenhuma rodada encerrada disponível.",
+    "pt-BR": "Nenhuma rodada encerrada disponível.",
+    "en": "No closed rounds available."
+  },
+  "extra.54": {
+    "legacy": "Envio recusado. Verifique as peças elegíveis e a fase da rodada.",
+    "pt-BR": "Envio recusado. Verifique as peças elegíveis e a fase da rodada.",
+    "en": "Submission declined. Check eligible items and the round phase."
+  },
+  "extra.55": {
+    "legacy": "Não foi possível registrar a denúncia.",
+    "pt-BR": "Não foi possível registrar a denúncia.",
+    "en": "The report could not be recorded."
+  },
+  "extra.56": {
+    "legacy": "Oponente de treino",
+    "pt-BR": "Oponente de treino",
+    "en": "Training opponent"
+  },
+  "extra.57": {
+    "legacy": "Próximo início",
+    "pt-BR": "Próximo início",
+    "en": "Next start"
+  },
+  "extra.58": {
+    "legacy": "Presente diário\n20 moedas",
+    "pt-BR": "Presente diário\n20 moedas",
+    "en": "Daily gift\n20 coins"
+  },
+  "extra.59": {
+    "legacy": "Missão diária · vencer 2 provas\n5 diamantes",
+    "pt-BR": "Missão diária · vencer 2 provas\n5 diamantes",
+    "en": "Daily mission · win 2 challenges\n5 gems"
+  },
+  "extra.60": {
+    "legacy": "Energia recupera 1 ponto a cada 5 minutos, até 30.",
+    "pt-BR": "Energia recupera 1 ponto a cada 5 minutos, até 30.",
+    "en": "Energy regenerates by 1 every 5 minutes, up to 30."
+  },
+  "extra.61": {
+    "legacy": "ideal",
+    "pt-BR": "ideal",
+    "en": "ideal"
+  },
+  "extra.62": {
+    "legacy": "parcial",
+    "pt-BR": "parcial",
+    "en": "partial"
+  },
+  "extra.63": {
+    "legacy": "sem bônus",
+    "pt-BR": "sem bônus",
+    "en": "no bonus"
+  },
+  "extra.476": {
+    "legacy": "Coletar flores · 2 energia",
+    "pt-BR": "Coletar flores · 2 energia",
+    "en": "Gather flowers · 2 energy"
+  },
+  "extra.477": {
+    "legacy": "Coletar tecido · 2 energia",
+    "pt-BR": "Coletar tecido · 2 energia",
+    "en": "Gather fabric · 2 energy"
+  },
+  "extra.478": {
+    "legacy": "Base",
+    "pt-BR": "Base",
+    "en": "Base"
+  },
+  "extra.479": {
+    "legacy": "Vestir conjunto",
+    "pt-BR": "Vestir conjunto",
+    "en": "Equip set"
+  },
+  "extra.480": {
+    "legacy": "Renovar",
+    "pt-BR": "Renovar",
+    "en": "Renew"
   }
 }
