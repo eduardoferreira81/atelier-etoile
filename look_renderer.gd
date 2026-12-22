@@ -31,7 +31,11 @@ func update_makeup(makeup: Dictionary):
  var eye = makeup.eye
  makeup_material.set_shader_parameter("lip_color",Color(lip[0],lip[1],lip[2]))
  makeup_material.set_shader_parameter("eye_color",Color(eye[0],eye[1],eye[2]))
- makeup_material.set_shader_parameter("strength",float(makeup.strength))
+ var blush = makeup.get("blush",[0.78,0.29,0.38])
+ makeup_material.set_shader_parameter("blush_color",Color(blush[0],blush[1],blush[2]))
+ makeup_material.set_shader_parameter("lip_strength",float(makeup.get("lip_strength",makeup.strength)))
+ makeup_material.set_shader_parameter("eye_strength",float(makeup.get("eye_strength",makeup.strength)))
+ makeup_material.set_shader_parameter("blush_strength",float(makeup.get("blush_strength",0)))
 
 func tex(path: String, pos: Vector2, extent: Vector2, parent: Control, cover := false) -> TextureRect:
  var t = TextureRect.new()
@@ -90,8 +94,8 @@ func setup(state, look: Array):
   var eye = makeup.eye
   mat.set_shader_parameter("lip_color",Color(lip[0],lip[1],lip[2]))
   mat.set_shader_parameter("eye_color",Color(eye[0],eye[1],eye[2]))
-  mat.set_shader_parameter("strength",float(makeup.strength))
   body.material = mat
+  update_makeup(makeup)
  var anchors = {
   3:[0.426,0.006,0.16,0.069],
   10:[0.426,0.006,0.16,0.069],

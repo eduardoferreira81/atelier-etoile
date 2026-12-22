@@ -93,7 +93,8 @@ function lookStage(look,override=null,hues={},zoom=false){
  }
  let m=override||game.makeupFor(look[9]),cos="";
  if(m?.lip){let rgba=(c,a)=>"rgba("+c.map(n=>Math.round(n*255)).join(",")+","+a+")";
-  cos='<div class="cosmetics" style="background:radial-gradient(ellipse 1.3% .5% at 54.1% 11.1%,'+rgba(m.lip,m.strength)+',transparent),radial-gradient(ellipse 1.9% .6% at 50.6% 8.5%,'+rgba(m.eye,m.strength*.65)+',transparent),radial-gradient(ellipse 1.8% .6% at 56.3% 7.8%,'+rgba(m.eye,m.strength*.65)+',transparent)"></div>';
+  const lip=m.lip_strength??m.strength,eye=m.eye_strength??m.strength,blush=m.blush||[.78,.29,.38],blushStrength=m.blush_strength||0;
+  cos='<div class="cosmetics" style="background:radial-gradient(ellipse 1.3% .5% at 54.1% 11.1%,'+rgba(m.lip,lip)+',transparent),radial-gradient(ellipse 1.9% .6% at 50.6% 8.5%,'+rgba(m.eye,eye*.65)+',transparent),radial-gradient(ellipse 1.8% .6% at 56.3% 7.8%,'+rgba(m.eye,eye*.65)+',transparent),radial-gradient(ellipse 2.3% .8% at 50.3% 10.3%,'+rgba(blush,blushStrength*.3)+',transparent),radial-gradient(ellipse 2.2% .8% at 55.9% 9.8%,'+rgba(blush,blushStrength*.3)+',transparent)"></div>';
  }
  let description=eq.filter(Boolean).map(i=>i.name).join(", ");
  return '<div class="stage'+(zoom?' zoom':'')+'" role="img" aria-label="'+esc("Visual · "+description)+'" style="background-image:url('+bg+');--zoom:'+zoomLevel+';--fx:'+zoomX*100+'%;--fy:'+zoomY*100+'%"'+(zoom?' onpointerdown="zoomDown(event)" onpointermove="zoomMove(event)" onpointerup="zoomUp(event)" onpointercancel="zoomUp(event)"':'')+'><div class="figure">'+image("base.png","",0,true)+cos+DATA.slots.map((s,c)=>c).filter(c=>![4,9].includes(c)).sort((a,b)=>DATA.slots[a].layer-DATA.slots[b].layer).map(c=>sprite(eq[c],({3:"jewel",10:"head",12:"hand",5:"prop"})[c]||"",c)).join("")+'</div></div>';
@@ -184,8 +185,13 @@ function draw(){
  }else if(view==="makeup"){
   h='<h2>Maquiagem</h2><div id="makeupStage">'+lookStage(game.outfitWith(makeupId),makeupDraft)+'</div>';
   h+='<select aria-label="Preset" onchange="selectMakeup(this.value)">'+DATA.catalog.filter(i=>i.cat===9&&i.makeup&&game.s.owned.includes(i.id)).map(i=>'<option '+(i.id===makeupId?"selected":"")+' value="'+i.id+'">'+esc(i.name)+'</option>').join("")+'</select>';
-  for(let key of ["lip","eye"]){let hex="#"+makeupDraft[key].map(n=>Math.round(n*255).toString(16).padStart(2,"0")).join("");h+='<label>'+ (key==="lip"?"Lábios":"Olhos")+' <input type="color" value="'+hex+'" oninput="makeupColor(\''+key+'\',this.value)"></label>'}
-  h+='<label>Intensidade <input type="range" min="0" max="1" step=".01" value="'+makeupDraft.strength+'" oninput="makeupDraft.strength=Number(this.value);refreshMakeup()"></label>';
+  for(let key of ["lip","eye","blush"]){
+   let hex="#"+makeupDraft[key].map(n=>Math.round(n*255).toString(16).padStart(2,"0")).join("");
+   h+='<label>'+esc({lip:"Lábios",eye:"Olhos",blush:"Blush"}[key])+' <input type="color" value="'+hex+'" oninput="makeupColor(\''+key+'\',this.value)"></label>';
+  }
+  for(let key of ["lip_strength","eye_strength","blush_strength"]){
+   h+='<label>'+esc({lip_strength:"Intensidade dos lábios",eye_strength:"Intensidade dos olhos",blush_strength:"Intensidade do blush"}[key])+' <input type="range" min="0" max="1" step=".01" value="'+makeupDraft[key]+'" oninput="makeupStrength(\''+key+'\',this.value)"></label>';
+  }
   h+=btn("Restaurar","resetMakeup()")+btn("Aplicar","applyMakeup()")+btn("Cancelar","go('dress')");
  }else if(view==="result"){
   h='<h2>Resultado</h2>'+lookStage(lastWebResult.look||game.s.equipped)+'<p class="result">'+(lastWebResult.points>=90?"S":lastWebResult.points>=75?"A":lastWebResult.points>=60?"B":"C")+' · '+lastWebResult.points+'/100</p><p>'+esc(lastWebResult.text)+'</p>';
@@ -366,10 +372,15 @@ function openMakeup(){
  if(!ids.length){msg("Adquira uma maquiagem na loja.");return}
  selectMakeup(ids.includes(dressPreview)?dressPreview:ids[0]);go("makeup");
 }
-function selectMakeup(id){makeupId=id;makeupDraft=game.makeupFor(id);render()}
+function prepareMakeup(m){
+ return {...m,lip_strength:m.lip_strength??m.strength,eye_strength:m.eye_strength??m.strength,
+  blush:m.blush||[.78,.29,.38],blush_strength:m.blush_strength??0};
+}
+function selectMakeup(id){makeupId=id;makeupDraft=prepareMakeup(game.makeupFor(id));render()}
 function refreshMakeup(){document.getElementById("makeupStage").innerHTML=lookStage(game.outfitWith(makeupId),makeupDraft)}
 function makeupColor(key,value){makeupDraft[key]=[1,3,5].map(n=>parseInt(value.slice(n,n+2),16)/255);refreshMakeup()}
-function resetMakeup(){makeupDraft=structuredClone(game.catalog[makeupId].makeup);render()}
+function makeupStrength(key,value){makeupDraft[key]=Number(value);refreshMakeup()}
+function resetMakeup(){makeupDraft=prepareMakeup(structuredClone(game.catalog[makeupId].makeup));render()}
 function applyMakeup(){if(game.customizeMakeup(makeupId,makeupDraft)){game.equip(makeupId);save();dressPreview="";go("dress")}}
 function previewDress(id){dressPreview=id;render()}
 function confirmDress(){if(dressPreview){game.equip(dressPreview);dressPreview="";save();render()}}

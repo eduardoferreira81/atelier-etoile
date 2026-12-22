@@ -2443,5 +2443,30 @@
     "legacy": "Posição da decoração",
     "pt-BR": "Posição da decoração",
     "en": "Decoration position"
+  },
+  "extra.489": {
+    "legacy": "Blush",
+    "pt-BR": "Blush",
+    "en": "Blush"
+  },
+  "extra.490": {
+    "legacy": "Cor do blush",
+    "pt-BR": "Cor do blush",
+    "en": "Blush color"
+  },
+  "extra.491": {
+    "legacy": "Intensidade dos lábios",
+    "pt-BR": "Intensidade dos lábios",
+    "en": "Lip intensity"
+  },
+  "extra.492": {
+    "legacy": "Intensidade dos olhos",
+    "pt-BR": "Intensidade dos olhos",
+    "en": "Eye intensity"
+  },
+  "extra.493": {
+    "legacy": "Intensidade do blush",
+    "pt-BR": "Intensidade do blush",
+    "en": "Blush intensity"
   }
 }

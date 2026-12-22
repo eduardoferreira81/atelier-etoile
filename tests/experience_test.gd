@@ -38,7 +38,9 @@ func run():
  assert(s.buy("makeup_coral"))
  assert(not s.customize_makeup("none_makeup",[1,0,0],[0,0,0],0.5))
  assert(not s.customize_makeup("makeup_coral",[2,0,0],[0,0,0],0.5))
- assert(s.customize_makeup("makeup_coral",[1,0,0],[0,0,1],0.4))
+ assert(not s.customize_makeup("makeup_coral",[1,0,0],[0,0,1],0.4,{"blush":[0,2,0]}))
+ assert(not s.customize_makeup("makeup_coral",[1,0,0],[0,0,1],0.4,{"eye_strength":INF}))
+ assert(s.customize_makeup("makeup_coral",[1,0,0],[0,0,1],0.4,{"lip_strength":0.2,"eye_strength":0.8,"blush":[1,0.5,0.4],"blush_strength":0.6}))
  var event = State.EVENTS.petal_festival
  var now = int(event.epoch)
  s.record_event_win(0,now)
@@ -57,6 +59,8 @@ func run():
  var restored = State.new()
  assert(restored.restore(path))
  assert(restored.makeup_for("makeup_coral").lip == [1,0,0])
+ assert(is_equal_approx(restored.makeup_for("makeup_coral").eye_strength,0.8))
+ assert(restored.makeup_for("makeup_coral").blush == [1,0.5,0.4])
  assert(restored.event_progress == s.event_progress)
  assert(restored.story_choices == s.story_choices)
  assert(restored.home_owned.has("portrait") and restored.home_layout.table == "vase")
@@ -70,6 +74,11 @@ func run():
  scene.state.owned.append("makeup_coral")
  scene.makeup_open()
  assert(scene.screen == "makeup_editor")
+ scene.makeup_draft.blush_strength = 0.7
+ scene.makeup_draft.eye_strength = 0.2
+ scene.makeup_stage.update_makeup(scene.makeup_draft)
+ assert(is_equal_approx(float(scene.makeup_stage.makeup_material.get_shader_parameter("blush_strength")),0.7))
+ assert(is_equal_approx(float(scene.makeup_stage.makeup_material.get_shader_parameter("eye_strength")),0.2))
  await process_frame
  scene.layers_open()
  await process_frame

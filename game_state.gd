@@ -67,14 +67,26 @@ func item(id: String) -> Dictionary:
 func makeup_for(id: String) -> Dictionary:
  return makeup_custom.get(id,item(id).get("makeup",{})).duplicate(true)
 
-func customize_makeup(id: String, lip: Array, eye: Array, strength: float) -> bool:
+func customize_makeup(id: String, lip: Array, eye: Array, strength: float, effects: Dictionary = {}) -> bool:
  if not owned.has(id) or item(id).get("cat",-1) != 9 or not item(id).has("makeup"): return false
  for color in [lip,eye]:
   if color.size() != 3: return false
   for channel in color:
    if not (channel is float or channel is int) or not is_finite(float(channel)) or channel < 0 or channel > 1: return false
  if not is_finite(strength) or strength < 0 or strength > 1: return false
- makeup_custom[id] = {"lip":lip.duplicate(),"eye":eye.duplicate(),"strength":strength}
+ var result = {"lip":lip.duplicate(),"eye":eye.duplicate(),"strength":strength}
+ for key in ["lip_strength","eye_strength","blush_strength"]:
+  if effects.has(key):
+   var value = effects[key]
+   if not (value is float or value is int) or not is_finite(float(value)) or value < 0 or value > 1: return false
+   result[key] = value
+ if effects.has("blush"):
+  var blush = effects.blush
+  if not blush is Array or blush.size() != 3: return false
+  for channel in blush:
+   if not (channel is float or channel is int) or not is_finite(float(channel)) or channel < 0 or channel > 1: return false
+  result.blush = blush.duplicate()
+ makeup_custom[id] = result
  return true
 
 func update_energy(now: int):
@@ -500,7 +512,7 @@ func home_remove(slot: String) -> void:
 
 func to_config() -> ConfigFile:
  var cfg = ConfigFile.new()
- cfg.set_value("game","version",8)
+ cfg.set_value("game","version",9)
  for key in ["gems","seals","ribbons","petals","blueprints","arena_day","arena_plays","quest_day","quest_wins","quest_claimed","coins","energy","fabric","flowers","owned","equipped","cleared","energy_time","last_claim","favorites","looks","dyes","home_owned","home_layout","home_positions","makeup_custom","event_progress","story_choices","separate_memory"]:
   cfg.set_value("game",key,get(key))
  var ids = unknown_mission_ids.duplicate()
@@ -594,7 +606,7 @@ func restore(path: String = SAVE_PATH) -> bool:
   for id in saved_makeup:
    var m = saved_makeup[id]
    if id is String and m is Dictionary and m.get("lip") is Array and m.get("eye") is Array and (m.get("strength") is float or m.get("strength") is int):
-    customize_makeup(id,m.lip,m.eye,float(m.strength))
+    customize_makeup(id,m.lip,m.eye,float(m.strength),m)
  equipped = ["rose","lilac","classic","none","palace","empty","none_top","none_bottom","none_outer","none_makeup","none_head","none_hosiery","none_hand"]
  var saved_equipped = cfg.get_value("game","equipped",[])
  for slot in range(13,STYLE_SLOTS.size()): equipped.append(STYLE_SLOTS[slot].empty)

@@ -62,7 +62,10 @@ console.log('Home, preview and garment dye passed');
 assert(run("game.chooseStory(0,1) && !game.chooseStory(0,99)"));
 assert(run("game.customizeMakeup('makeup_coral',{lip:[1,0,0],eye:[0,0,1],strength:.4})===false"));
 run("game.s.coins=100; game.buy('makeup_coral')");
-assert(run("game.customizeMakeup('makeup_coral',{lip:[1,0,0],eye:[0,0,1],strength:.4})"));
+assert(run("!game.customizeMakeup('makeup_coral',{lip:[1,0,0],eye:[0,0,1],strength:.4,blush_strength:2})"));
+assert(run("game.customizeMakeup('makeup_coral',{lip:[1,0,0],eye:[0,0,1],strength:.4,lip_strength:.2,eye_strength:.8,blush:[1,.4,.3],blush_strength:.5})"));
+assert(run("new Atelier(DATA,game.exportState()).makeupFor('makeup_coral').blush_strength===.5"));
+assert(run("prepareMakeup({lip:[0,0,0],eye:[0,0,0],strength:.4}).eye_strength===.4"));
 assert(run("game.arena(0,Date.now(),['focus','focus']).includes('inválidas')"));
 for(let v of ["arenaPreview(0)","toggleSkill('focus')","openMakeup()","go('events')"]) {run(v);assert(!elements.app.innerHTML.includes("undefined"))}
 console.log('Story choices, makeup and arena skills passed');

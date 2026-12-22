@@ -80,9 +80,11 @@ test('custom makeup is validated and preserved in voting and historical results'
  const customLook=[...look];customLook[9]='makeup_coral';
  // Simulate a verified online purchase.
  s.db.prepare('INSERT INTO inventory VALUES(?,?)').run('a','makeup_coral');
- const makeup={lip:[1,0.2,0.3],eye:[0.2,0.4,1],strength:0.75};
+ const makeup={lip:[1,0.2,0.3],eye:[0.2,0.4,1],strength:0.75,lip_strength:0.3,eye_strength:0.8,blush:[1,0.4,0.3],blush_strength:0.5};
  assert.throws(()=>c.submit('a',customLook,start,{...makeup,strength:2}));
  assert.throws(()=>c.submit('a',customLook,start,{...makeup,eye:[0,1]}));
+ assert.throws(()=>c.submit('a',customLook,start,{...makeup,blush_strength:2}));
+ assert.throws(()=>c.submit('a',customLook,start,{...makeup,blush:[0,1]}));
  assert.throws(()=>c.submit('b',customLook,start,makeup));
  assert.throws(()=>c.submit('b',look,start,makeup));
  c.submit('a',customLook,start,makeup);

@@ -35,9 +35,12 @@ export class Competition {
  validMakeup(look,makeup){
   if(makeup==null)return true;
   if(typeof makeup!=='object'||Array.isArray(makeup)||!items.get(look[9])?.makeup)return false;
-  if(Object.keys(makeup).some(k=>!['lip','eye','strength'].includes(k)))return false;
+  if(Object.keys(makeup).some(k=>!['lip','eye','strength','lip_strength','eye_strength','blush','blush_strength'].includes(k)))return false;
   const unit=n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=1;
-  return [makeup.lip,makeup.eye].every(c=>Array.isArray(c)&&c.length===3&&c.every(unit))&&unit(makeup.strength);
+  const color=c=>Array.isArray(c)&&c.length===3&&c.every(unit);
+  return [makeup.lip,makeup.eye].every(color)&&unit(makeup.strength)&&
+   (makeup.blush===undefined||color(makeup.blush))&&
+   ['lip_strength','eye_strength','blush_strength'].every(k=>makeup[k]===undefined||unit(makeup[k]));
  }
  readMakeup(text){return text?JSON.parse(text):null}
  eligible(id,now=Date.now()){

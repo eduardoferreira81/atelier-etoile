@@ -52,6 +52,9 @@ class Atelier {
   if(!this.s.owned.includes(id)||this.catalog[id]?.cat!==9||!this.catalog[id]?.makeup||!m||
    ![m.lip,m.eye].every(c=>Array.isArray(c)&&c.length===3&&c.every(n=>Number.isFinite(n)&&n>=0&&n<=1))||
    !Number.isFinite(m.strength)||m.strength<0||m.strength>1)return false;
+  const unit=n=>Number.isFinite(n)&&n>=0&&n<=1;
+  if(m.blush!==undefined&&(!Array.isArray(m.blush)||m.blush.length!==3||!m.blush.every(unit)))return false;
+  if(["lip_strength","eye_strength","blush_strength"].some(k=>m[k]!==undefined&&!unit(m[k])))return false;
   if(!this.s.makeupCustom)this.s.makeupCustom={};
   this.s.makeupCustom[id]=structuredClone(m);return true;
  }

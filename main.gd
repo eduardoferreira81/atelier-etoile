@@ -900,43 +900,54 @@ func makeup_open(reset: bool = false):
  if not ids.has(makeup_id):
   makeup_id = wardrobe_preview if ids.has(wardrobe_preview) else ids[0]
  makeup_draft = state.item(makeup_id).makeup.duplicate(true) if reset else state.makeup_for(makeup_id)
+ for key in ["lip_strength","eye_strength"]:
+  if not makeup_draft.has(key): makeup_draft[key] = makeup_draft.strength
+ if not makeup_draft.has("blush"): makeup_draft.blush = [0.78,0.29,0.38]
+ if not makeup_draft.has("blush_strength"): makeup_draft.blush_strength = 0.0
  begin_view("makeup_editor","MAQUIAGEM","Cores independentes · personalização local")
- makeup_stage = look_stage(Vector2(20,90),Vector2(680,540),state.outfit_with(makeup_id),null,{},makeup_draft)
+ makeup_stage = look_stage(Vector2(20,90),Vector2(680,425),state.outfit_with(makeup_id),null,{},makeup_draft)
  var index = ids.find(makeup_id)
- button("‹",Vector2(30,640),Vector2(75,60),func():
+ button("‹",Vector2(30,525),Vector2(75,55),func():
   makeup_id = ids[posmod(index-1,ids.size())]
   makeup_open())
- label_at(str(state.item(makeup_id).name),Vector2(115,640),Vector2(490,60),22,Color("#ffe1a0"))
- button("›",Vector2(615,640),Vector2(75,60),func():
+ label_at(str(state.item(makeup_id).name),Vector2(115,525),Vector2(490,55),22,Color("#ffe1a0"))
+ button("›",Vector2(615,525),Vector2(75,55),func():
   makeup_id = ids[(index+1)%ids.size()]
   makeup_open())
- for n in range(2):
-  var key = "lip" if n == 0 else "eye"
+ var colors = ["lip","eye","blush"]
+ var labels = ["Lábios","Olhos","Blush"]
+ var accessible = ["Cor dos lábios","Cor dos olhos","Cor do blush"]
+ for n in range(3):
+  var key = colors[n]
   var rgb = makeup_draft[key]
-  label_at("Lábios" if n == 0 else "Olhos",Vector2(30,710+n*70),Vector2(200,60),20)
+  label_at(labels[n],Vector2(30,590+n*64),Vector2(200,55),20)
   var picker = ColorPickerButton.new()
   picker.color = Color(rgb[0],rgb[1],rgb[2])
   picker.edit_alpha = false
-  picker.accessibility_name = "Cor dos lábios" if n == 0 else "Cor dos olhos"
-  put(picker,Vector2(240,710+n*70),Vector2(450,60))
+  picker.accessibility_name = localizer.text(accessible[n])
+  put(picker,Vector2(240,590+n*64),Vector2(450,55))
   picker.color_changed.connect(func(color: Color):
    makeup_draft[key] = [color.r,color.g,color.b]
    makeup_stage.update_makeup(makeup_draft))
- label_at("Intensidade",Vector2(30,855),Vector2(200,60),20)
- var slider = HSlider.new()
- slider.min_value = 0
- slider.max_value = 1
- slider.step = 0.01
- slider.value = float(makeup_draft.strength)
- slider.accessibility_name = "Intensidade"
- put(slider,Vector2(240,855),Vector2(450,60))
- slider.value_changed.connect(func(value: float):
-  makeup_draft.strength = value
-  makeup_stage.update_makeup(makeup_draft))
- button("Restaurar preset",Vector2(30,935),Vector2(320,65),func():
+ var strengths = ["lip_strength","eye_strength","blush_strength"]
+ var strength_labels = ["Intensidade dos lábios","Intensidade dos olhos","Intensidade do blush"]
+ for n in range(3):
+  var key = strengths[n]
+  label_at(strength_labels[n],Vector2(30,785+n*62),Vector2(205,55),17)
+  var slider = HSlider.new()
+  slider.min_value = 0
+  slider.max_value = 1
+  slider.step = 0.01
+  slider.value = float(makeup_draft[key])
+  slider.accessibility_name = localizer.text(strength_labels[n])
+  put(slider,Vector2(245,785+n*62),Vector2(440,55))
+  slider.value_changed.connect(func(value: float):
+   makeup_draft[key] = value
+   makeup_stage.update_makeup(makeup_draft))
+ button("Restaurar preset",Vector2(30,990),Vector2(320,65),func():
   makeup_open(true))
- button("Aplicar",Vector2(370,935),Vector2(320,65),func():
-  if state.customize_makeup(makeup_id,makeup_draft.lip,makeup_draft.eye,float(makeup_draft.strength)):
+ button("Aplicar",Vector2(370,990),Vector2(320,65),func():
+  if state.customize_makeup(makeup_id,makeup_draft.lip,makeup_draft.eye,float(makeup_draft.strength),makeup_draft):
    state.equip(makeup_id)
    persist()
   wardrobe_view())
