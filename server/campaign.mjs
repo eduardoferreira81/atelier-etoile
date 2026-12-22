@@ -1,4 +1,4 @@
-import {expandLoadout} from './loadout.mjs';
+import {expandLoadout,legacySlotMatch,requiredSatisfied} from './loadout.mjs';
 import {readFileSync} from 'node:fs';
 const data=JSON.parse(readFileSync(new URL('../content/game.json',import.meta.url)));
 const catalog=new Map(data.CATALOG.map(x=>[x.id,x]));
@@ -112,8 +112,9 @@ export class Campaign {
   }
   let points=0;
   for(const [c,w] of [25,15,15,15,15,15].entries()){
-   if(look[c]===m.target[c])points+=w;
-   else if(catalog.get(look[c])?.tags.some(t=>catalog.get(m.target[c])?.tags.includes(t)))points+=Math.floor(w*0.65);
+   const match=legacySlotMatch(catalog,look,m.target,c);
+   if(match===2)points+=w;
+   else if(match===1)points+=Math.floor(w*0.65);
   }
   return points;
  }
@@ -122,7 +123,7 @@ export class Campaign {
    const s=this.state(id,now),i=data.MISSION_IDS.indexOf(mission),m=data.MISSIONS[i];
    if(!m||!this.available(m,s.cleared)||s.energy<3||!this.validLook(id,look,now))throw Error('Invalid campaign attempt');
    const required=m.required??data.REQUIRED[i];
-   if(required&&!look.includes(required))throw Error('Required item not equipped');
+   if(!requiredSatisfied(catalog,m,required,look))throw Error('Required item not equipped');
    const points=this.score(m,look);
    this.db.prepare('UPDATE campaign_state SET energy=energy-3,energy_time=CASE WHEN energy=30 THEN ? ELSE energy_time END WHERE account=?').run(now,id);
    if(points>=60){

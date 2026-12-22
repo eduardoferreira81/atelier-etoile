@@ -6,9 +6,12 @@ const mem={};const context=vm.createContext({document:{getElementById:k=>element
 for(let s of scripts)vm.runInContext(s,context);
 function run(s){return vm.runInContext(s,context)}
 assert(run("locale==='en' && uiText('Provador')==='Wardrobe' && uiText('Aurora de Rosas')==='Rose Dawn'"));
+assert(run("uiText('Peça exigida: Aurora de Rosas')==='Required item: Rose Dawn'"));
+assert(run("uiText('100 M · 30 E · 0 D')==='100 C · 30 E · 0 G'"));
 assert(run("uiText(DATA.missions[0].name)==='The Invitation'"));
 run("setLocale('pt-BR')");
 assert(run("uiText('Provador')==='Provador' && uiText(DATA.missions[0].name)===DATA.missions[0].name"));
+assert(run("uiText('100 M · 30 E · 0 D')==='100 M · 30 E · 0 D'"));
 run("setLocale('en')");
 for(let s of ["visit('palace')","selectMission(0)","go('dress')","category(5)","go('shop')","go('workshop')","go('inventory')","go('sets')","go('looks')","go('dye')","go('map')","visit('garden')"]){
  run(s);assert(elements.app.innerHTML.length>0);assert(!elements.app.innerHTML.includes('undefined'));
@@ -43,7 +46,7 @@ assert(run("DATA.missions.every(m=>m.dialogue.length>=2)"));
 console.log('Story navigation passed');
 assert(run("game.homeApply('portrait') && game.s.homeLayout.wall==='portrait'"));
 assert(run("game.homeApply('portrait') && game.s.homeOwned.length===1"));
-run("go('home')");assert(elements.app.innerHTML.includes("Casa"));
+run("go('home')");assert(elements.app.innerHTML.includes("Home"));
 run("previewDress('rose'); confirmDress()");assert(run("dressPreview===''"));
 run("game.s.coins=100")
 assert(run("game.dye('rose',2)"));
@@ -64,7 +67,7 @@ console.log("Visual zoom rendering passed");
 run("arenaPreview(0); toggleSkill('focus'); arena(0,arenaSkills)");
 assert(run("view==='result' && lastWebResult.duel.activations.length===1"));
 assert(run("lastWebResult.duel.points===Math.min(100,lastWebResult.duel.base+lastWebResult.duel.bonus)"));
-assert(elements.app.innerHTML.includes("Opponent") && elements.app.innerHTML.includes("Foco"));
+assert(elements.app.innerHTML.includes("Opponent") && elements.app.innerHTML.includes("Focus"));
 console.log('Arena result breakdown passed');
 
 run("game.s.owned=[...new Set([...game.s.owned,...DATA.catalog.filter(i=>i.cat===0).map(i=>i.id)])]; go('dress'); category(0)");
@@ -98,6 +101,11 @@ assert(run(`(()=>{
  let g=new Atelier(DATA);g.s.coins=500;
  return ["blouse_teal","shorts_sapphire","stockings_sapphire"].every(id=>g.buy(id)&&g.equip(id))
   &&g.s.equipped[6]==="blouse_teal"&&g.s.equipped[7]==="shorts_sapphire"&&g.s.equipped[11]==="stockings_sapphire";
+})()`));
+assert(run(`(()=>{
+ let g=new Atelier(DATA);g.equip("separates");if(g.score(0)!==100)return false;
+ if(!g.requiredSatisfied(0,g.s.equipped))return false;
+ g.s.owned.push("top_sapphire");g.equip("top_sapphire");return g.score(0)===91&&!g.requiredSatisfied(0,g.s.equipped);
 })()`));
 console.log('Separate garment composition passed');
 

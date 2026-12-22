@@ -4,6 +4,23 @@ import {Store} from './store.mjs';
 import {Campaign} from './campaign.mjs';
 import {Competition} from './competition.mjs';
 const look=['rose','lilac','classic','none','palace','empty','none_top','none_bottom','none_outer','none_makeup','none_head','none_hosiery','none_hand','none_hair_ornament','none_earrings','none_neck','none_face','none_waist','none_left_hand','none_right_hand','none_back'];
+test('legacy style scoring recognizes matching separate garments',()=>{
+ const s=new Store(':memory:','x'.repeat(32),null);s.provision('a');
+ const c=new Campaign(s),m={target:look.slice(0,6)},styled=[...look];
+ styled[0]='separates';styled[6]='top_rose';styled[7]='bottom_rose';
+ assert.equal(c.score(m,styled),100);
+ styled[6]='top_sapphire';assert.equal(c.score(m,styled),91);
+ styled[7]='bottom_sapphire';assert.equal(c.score(m,styled),75);
+ s.db.close();
+});
+test('invitation accepts matching separates without granting crafted items',()=>{
+ const s=new Store(':memory:','x'.repeat(32),null);s.provision('a');
+ const c=new Campaign(s),now=Date.UTC(2026,0,5),styled=[...look];
+ styled[0]='separates';styled[6]='top_rose';styled[7]='bottom_rose';
+ assert.equal(c.play('a','invitation',styled,now).points,100);
+ assert.equal(c.state('a',now).owned.includes('emerald'),false);
+ s.db.close();
+});
 test('independent accessory purchases require ownership and do not duplicate debits',()=>{
  const s=new Store(':memory:','x'.repeat(32),null);s.provision('a');s.provision('b');
  const c=new Campaign(s),now=Date.UTC(2026,0,5);

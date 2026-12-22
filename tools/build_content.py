@@ -41,6 +41,8 @@ def validate(d):
    for r in m['style_targets']:check(0<=r.get('slot',-1)<len(slots) and r.get('weight',0)>0 and bool(r.get('tag')),f'{id}: invalid style rule')
   req=m.get('required',d['REQUIRED'][n] if n<len(d['REQUIRED']) else '')
   check(not req or req in items,f'{id}: invalid required item')
+  if m.get('allow_separates'):
+   check(bool(req) and req==target[0],f'{id}: separates must replace the required outfit')
   for gate in m.get('requires',gates.get(id,[])):check(gate in mids and mids.index(gate)<n,f'{id}: gate must precede mission')
   check(any(r['id']==m['place'] or m['place'] in ['palace','garden'] for r in d['REGIONS']),f'{id}: invalid region')
  for id in d['RECIPES']:check(id in items,f'Unknown recipe item {id}')

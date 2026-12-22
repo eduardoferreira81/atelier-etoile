@@ -1,5 +1,6 @@
 """Check English coverage for catalog IDs, story lines and choices."""
 import json
+import re
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
@@ -24,4 +25,13 @@ for id, mission in zip(content["MISSION_IDS"], content["MISSIONS"]):
 for key, entry in ui.items():
     assert all(isinstance(entry.get(locale), str) and entry[locale].strip()
                for locale in ("en", "pt-BR", "legacy")), key
+formats = read("localization/formats.json")
+for rule in formats:
+    assert re.findall(r"%[ds]", rule["pt"]) == re.findall(r"%[ds]", rule["en"]), rule
+world = read("localization/world.en.json")
+for group, source in [("regions", content["REGIONS"]), ("home", content["HOME"]),
+                      ("skills", content["ARENA_SKILLS"])]:
+    assert {item["id"] for item in source} == set(world[group]), group
+assert set(content["EVENTS"]) == set(world["events"])
+assert {item["items"][0] for item in content["SETS"]} == set(world["sets"])
 print(f"Localization validated: {len(items)} items, {len(story)} stories, {len(ui)} UI entries")

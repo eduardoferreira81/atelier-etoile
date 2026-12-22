@@ -9,6 +9,9 @@ func run():
  assert(language.text("Provador") == "Wardrobe")
  assert(language.text("Aurora de Rosas") == "Rose Dawn")
  assert(language.text("Brincos Safira") == "Sapphire Earrings")
+ assert(language.text("Peça exigida: Aurora de Rosas") == "Required item: Rose Dawn")
+ assert(language.text("100 M · 30 E · 0 D") == "100 C · 30 E · 0 G")
+ assert(language.text("100/100 pontos. +35 moedas, +1 tecido, +0 flores.") == "100/100 points. +35 coins, +1 fabric, +0 flowers.")
  assert(language.text(State.MISSIONS[0].name) == "The Invitation")
  assert(language.set_locale("pt-BR") and language.text("Provador") == "Provador")
  var language_restored = preload("res://localization/localizer.gd").new()
@@ -19,6 +22,12 @@ func run():
  if FileAccess.file_exists(settings): DirAccess.remove_absolute(settings)
  var s = State.new()
  s.coins = 1000
+ var scoring = State.new()
+ assert(scoring.equip("separates") and scoring.score(0) == 100)
+ assert(scoring.required_satisfied(0,scoring.equipped))
+ scoring.owned.append("top_sapphire")
+ assert(scoring.equip("top_sapphire") and scoring.score(0) == 91)
+ assert(not scoring.required_satisfied(0,scoring.equipped))
  assert(s.equipped.size() == State.STYLE_SLOTS.size())
  # Synthetic entries exercise independent slots without adding production art or purchases.
  var earrings = {"id":"test_earrings","cat":14,"name":"Brincos","file":"","tags":[]}

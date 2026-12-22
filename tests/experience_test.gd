@@ -101,7 +101,7 @@ func run():
  await process_frame
  assert(scene.arena_phase == 0 and scene.arena_rounds == [null,null,null])
  for b in scene.find_children("*","Button",true,false):
-  if b.text.begins_with("Foco"):
+  if b.text.begins_with(scene.localizer.text("Foco")):
    b.pressed.emit()
    break
  assert(scene.arena_skills == ["focus"])

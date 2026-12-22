@@ -110,6 +110,12 @@ func region_available(id: String) -> bool:
 func required_item(i: int) -> String:
  return str(MISSIONS[i].get("required",REQUIRED[i] if i < REQUIRED.size() else ""))
 
+func required_satisfied(i: int, look: Array) -> bool:
+ var required = required_item(i)
+ if required == "" or look.has(required): return true
+ var mission = MISSIONS[i]
+ return bool(mission.get("allow_separates",false)) and required == mission.target[0] and legacy_slot_match(look,mission.target,0) == 2
+
 func buy(id: String) -> bool:
  var entry = item(id)
  if entry.is_empty() or entry.source != "shop" or owned.has(id) or coins < entry.price:
@@ -194,24 +200,29 @@ func score_style(look: Array, criteria: Array) -> int:
   if not entry.is_empty() and entry.tags.has(rule.get("tag","")): points += weight
  return roundi(100.0 * points / total) if total > 0 else 0
 
+func legacy_slot_match(look: Array, target: Array, slot: int) -> int:
+ var wanted = item(str(target[slot]))
+ if look[slot] == target[slot]: return 2
+ if slot == 0 and look[0] == "separates":
+  var matches = 0
+  for piece_slot in [6,7]:
+   var piece = item(str(look[piece_slot]))
+   if piece.get("tags",[]).any(func(tag): return wanted.get("tags",[]).has(tag)): matches += 1
+  return matches
+ var actual = item(str(look[slot]))
+ return 1 if actual.get("tags",[]).any(func(tag): return wanted.get("tags",[]).has(tag)) else 0
+
 func score(i: int) -> int:
  if not MISSIONS[i].get("style_targets",[]).is_empty():
   return score_style(equipped,MISSIONS[i].style_targets)
  var points = 0
  var weights = [25,15,15,15,15,15]
  for c in range(6):
-  var target_id: String = MISSIONS[i].target[c]
-  if equipped[c] == target_id:
+  var match_level = legacy_slot_match(equipped,MISSIONS[i].target,c)
+  if match_level == 2:
    points += weights[c]
-  else:
-   var actual = item(equipped[c])
-   var target = item(target_id)
-   var matches = 0
-   for tag in actual.tags:
-    if target.tags.has(tag):
-     matches += 1
-   if matches > 0:
-    points += int(weights[c] * 0.65)
+  elif match_level == 1:
+   points += int(weights[c] * 0.65)
  return points
 
 func score_details(i: int) -> String:
@@ -222,13 +233,8 @@ func score_details(i: int) -> String:
   return "\n".join(rules)
  var parts = PackedStringArray()
  for c in range(6):
-  var actual = item(equipped[c])
-  var target = item(MISSIONS[i].target[c])
-  var shared = false
-  for tag in actual.tags:
-   if target.tags.has(tag):
-    shared = true
-  var fit = "ideal" if equipped[c] == target.id else ("parcial" if shared else "sem bônus")
+  var match_level = legacy_slot_match(equipped,MISSIONS[i].target,c)
+  var fit = "ideal" if match_level == 2 else ("parcial" if match_level == 1 else "sem bônus")
   parts.append(CATEGORIES[c] + ": " + fit)
  return "\n".join(parts)
 
@@ -236,7 +242,7 @@ func play(i: int) -> Dictionary:
  if not available_mission(i) or energy < 3:
   return {"ok":false,"text":"Missão bloqueada ou energia insuficiente."}
  var required = required_item(i)
- if required != "" and not equipped.has(required):
+ if not required_satisfied(i,equipped):
   return {"ok":false,"text":"Equipe %s para esta prova." % item(required).name}
  energy -= 3
  var points = score(i)

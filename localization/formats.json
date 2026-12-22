@@ -1,0 +1,126 @@
+[
+  {
+    "pt": "Mapa da região  ·  %d/10 provas concluídas",
+    "en": "Region map · %d/10 challenges completed"
+  },
+  {
+    "pt": "História · %d / %d",
+    "en": "Story · %d / %d"
+  },
+  {
+    "pt": "Peça exigida: %s",
+    "en": "Required item: %s"
+  },
+  {
+    "pt": "Entrada: 3 energia · Primeira vitória: %d moedas",
+    "en": "Entry: 3 energy · First win: %d coins"
+  },
+  {
+    "pt": "Peças · %s · %d",
+    "en": "Items · %s · %d"
+  },
+  {
+    "pt": "Visual %d",
+    "en": "Look %d"
+  },
+  {
+    "pt": "VISUAL %d",
+    "en": "LOOK %d"
+  },
+  {
+    "pt": "Nota %s · %d/100",
+    "en": "Grade %s · %d/100"
+  },
+  {
+    "pt": "Visual %d · %s",
+    "en": "Look %d · %s"
+  },
+  {
+    "pt": "Comprar · %d moedas",
+    "en": "Buy · %d coins"
+  },
+  {
+    "pt": "%d moedas online",
+    "en": "%d online coins"
+  },
+  {
+    "pt": "Vitórias · %d/%d · %d participantes",
+    "en": "Wins · %d/%d · %d participants"
+  },
+  {
+    "pt": "Versão online · %d",
+    "en": "Online version · %d"
+  },
+  {
+    "pt": "Local · %d moedas · %d peças · %d provas",
+    "en": "Local · %d coins · %d items · %d challenges"
+  },
+  {
+    "pt": "Online · %d moedas · %d peças · %d provas",
+    "en": "Online · %d coins · %d items · %d challenges"
+  },
+  {
+    "pt": "Oponente: %d pontos · etapa %d/3",
+    "en": "Opponent: %d points · step %d/3"
+  },
+  {
+    "pt": "Habilidades · %d/2 · bônus previsto +%d",
+    "en": "Skills · %d/2 · expected bonus +%d"
+  },
+  {
+    "pt": "Projeto · %d selos",
+    "en": "Blueprint · %d seals"
+  },
+  {
+    "pt": "Visual · %d/100",
+    "en": "Look · %d/100"
+  },
+  {
+    "pt": "%d/100 pontos. Ajuste o visual e tente novamente.",
+    "en": "%d/100 points. Adjust the look and try again."
+  },
+  {
+    "pt": "Equipe %s para esta prova.",
+    "en": "Equip %s for this challenge."
+  },
+  {
+    "pt": "%d/100 pontos. +%d moedas, +%d tecido, +%d flores.%s",
+    "en": "%d/100 points. +%d coins, +%d fabric, +%d flowers.%s"
+  },
+  {
+    "pt": "Vitória · %d contra %d · +%d selos · +%d fitas.",
+    "en": "Victory · %d vs %d · +%d seals · +%d ribbons."
+  },
+  {
+    "pt": "Derrota · %d contra %d. Ajuste o visual.",
+    "en": "Defeat · %d vs %d. Adjust the look."
+  },
+  {
+    "pt": "Moedas %d/%d · Tecidos %d/%d · Flores %d/%d",
+    "en": "Coins %d/%d · Fabric %d/%d · Flowers %d/%d"
+  },
+  {
+    "pt": "%d M · %d E · %d D",
+    "en": "%d C · %d E · %d G"
+  },
+  {
+    "pt": "%d/100. Ajuste o visual.",
+    "en": "%d/100. Adjust the look."
+  },
+  {
+    "pt": "Equipe %s.",
+    "en": "Equip %s."
+  },
+  {
+    "pt": "%d/100. Vitória! +%d moedas.",
+    "en": "%d/100. Victory! +%d coins."
+  },
+  {
+    "pt": "%d contra %d · selos e fitas recebidos.",
+    "en": "%d vs %d · seals and ribbons received."
+  },
+  {
+    "pt": "%d contra %d · Derrota.",
+    "en": "%d vs %d · Defeat."
+  }
+]

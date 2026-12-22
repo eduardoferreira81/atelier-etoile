@@ -1773,7 +1773,8 @@
           "text": "Valorizar o cenário",
           "response": "Celeste concorda. O salão também participa da composição."
         }
-      ]
+      ],
+      "allow_separates": true
     },
     {
       "name": "A noite de safira",
@@ -2063,7 +2064,8 @@
           "text": "Estudar o bordado",
           "response": "Os fios formam um mapa que só aparece sob a luz."
         }
-      ]
+      ],
+      "allow_separates": true
     },
     {
       "name": "Pétalas ao amanhecer",

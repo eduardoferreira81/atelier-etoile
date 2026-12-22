@@ -27,7 +27,7 @@ button{min-height:44px}input,select{min-height:44px;max-width:100%;background:#3
 .wardrobe-tools input{flex:1;min-width:120px}
 @media(max-width:430px){.wardrobe-layout{grid-template-columns:minmax(0,1.45fr) minmax(86px,.8fr) minmax(0,.85fr);gap:4px}.wardrobe-items{grid-template-columns:1fr}.wardrobe-rail button,.wardrobe-items .card{font-size:12px}.wardrobe-rail .category-art{width:28px;height:28px}.wardrobe-items .card img{height:48px}}
 </style></head><body><main><header><div><h1>Atelier Étoile</h1><small>Lúmen</small></div><div class="wallet" id="wallet"></div><select aria-label="Language" id="locale" onchange="setLocale(this.value)"><option value="en">English</option><option value="pt-BR">Português brasileiro</option></select></header><section id="app"></section></main><dialog id="modal" aria-labelledby="message"><p id="message"></p><button onclick="document.getElementById('modal').close()">OK</button></dialog>
-<script>const DATA=__DATA__;const ASSETS=__ASSETS__;const THUMBS=__THUMBS__;const UI_CATALOG=__UI_CATALOG__;const STORY_EN=__STORY_EN__;const ITEMS_EN=__ITEMS_EN__;</script>
+<script>const DATA=__DATA__;const ASSETS=__ASSETS__;const THUMBS=__THUMBS__;const UI_CATALOG=__UI_CATALOG__;const STORY_EN=__STORY_EN__;const ITEMS_EN=__ITEMS_EN__;const UI_FORMATS=__UI_FORMATS__;const WORLD_EN=__WORLD_EN__;</script>
 <script>__SAVE_STORE__</script>
 <script>__ENGINE__</script>
 <script>
@@ -35,6 +35,11 @@ let loaded=AtelierSave.read(localStorage);
 const uiAliases=Object.fromEntries(Object.entries(UI_CATALOG).map(([key,v])=>[v.legacy,key]));
 const storyAliases=new Map();
 DATA.catalog.forEach(item=>{if(ITEMS_EN[item.id])storyAliases.set(item.name,ITEMS_EN[item.id])});
+DATA.regions.forEach(r=>{let en=WORLD_EN.regions[r.id];if(en){storyAliases.set(r.name,en[0]);storyAliases.set(r.subtitle,en[1])}});
+Object.entries(DATA.events).forEach(([id,e])=>{if(WORLD_EN.events[id])storyAliases.set(e.name,WORLD_EN.events[id])});
+DATA.home.forEach(i=>{if(WORLD_EN.home[i.id])storyAliases.set(i.name,WORLD_EN.home[i.id])});
+DATA.sets.forEach(i=>{if(WORLD_EN.sets[i.items[0]])storyAliases.set(i.name,WORLD_EN.sets[i.items[0]])});
+DATA.arenaSkills.forEach(i=>{if(WORLD_EN.skills[i.id])storyAliases.set(i.name,WORLD_EN.skills[i.id])});
 DATA.missionIds.forEach((id,i)=>{
  let src=DATA.missions[i],en=STORY_EN[id];if(!en)return;
  storyAliases.set(src.name,en.name);storyAliases.set(src.text,en.text);
@@ -43,7 +48,23 @@ DATA.missionIds.forEach((id,i)=>{
 });
 let locale="en";
 try{let savedLocale=localStorage.getItem("atelier-ui-locale");if(["en","pt-BR"].includes(savedLocale))locale=savedLocale}catch{}
-function uiText(value){if(locale==="en"&&storyAliases.has(value))return storyAliases.get(value);let key=UI_CATALOG[value]?value:uiAliases[value];return key?(UI_CATALOG[key][locale]||UI_CATALOG[key].en):value}
+const formatRules=UI_FORMATS.map(rule=>({
+ ...rule,
+ regex:new RegExp("^"+rule.pt.replace(/[.*+?^${}()|[\]\\]/g,"\\$&").replace(/%d/g,"(-?[0-9]+)").replace(/%s/g,"(.*?)")+"$")
+}));
+function uiText(value){
+ if(typeof value!=="string")return value;
+ if(locale==="en"&&storyAliases.has(value))return storyAliases.get(value);
+ let key=UI_CATALOG[value]?value:uiAliases[value];
+ if(key)return UI_CATALOG[key][locale]||UI_CATALOG[key].en;
+ if(locale==="en"&&value.length<=500){
+  for(const rule of formatRules){
+   let match=value.match(rule.regex);if(!match)continue;
+   let i=1;return rule.en.replace(/%[ds]/g,token=>token==="%s"?uiText(match[i++]):match[i++]);
+  }
+ }
+ return value;
+}
 function setLocale(value){
  if(!["en","pt-BR"].includes(value))return;
  locale=value;
@@ -58,8 +79,9 @@ let wardrobeQuery="",wardrobeSort=0,wardrobeLimit=48,wardrobeScroll={},wardrobeR
 let view="world",cat=0,mission=-1,page=0,place="palace",favOnly=false,dyeId="lilac",storyPage=0;
 const app=document.getElementById("app"), catNames=DATA.slots.map(s=>s.name);
 const esc=s=>String(uiText(s)).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function walletText(){return uiText(game.s.coins+" M · "+game.s.energy+" E · "+game.s.gems+" D")}
 function save(){if(!AtelierSave.write(localStorage,game.exportState()))msg("Não foi possível salvar. O progresso existente foi preservado.")}
-function msg(t){document.getElementById("message").textContent=t;document.getElementById("modal").showModal()}
+function msg(t){document.getElementById("message").textContent=uiText(t);document.getElementById("modal").showModal()}
 function image(file,cls="",hue=0,full=false){let src=full?ASSETS[file]:(THUMBS[file]||ASSETS[file]);return file&&src?'<img alt="" class="'+cls+'" style="filter:hue-rotate('+Math.round(hue*360)+'deg)" src="'+src+'">':""}
 function lookStage(look,override=null,hues={},zoom=false){
  let eq=look.map(id=>game.catalog[id]),bg=ASSETS[eq[4]?.file]||ASSETS['palace.png'];
@@ -97,7 +119,7 @@ function btn(t,action,cls=""){return '<button class="'+cls+'" onclick="'+action+
 function go(v){view=v;page=0;if(v==="map")mission=-1;render();if(typeof window!=="undefined")window.scrollTo(0,0)}
 function draw(){
  game.tick();
- document.getElementById("wallet").textContent=game.s.coins+" M · "+game.s.energy+" E · "+game.s.gems+" D";
+ document.getElementById("wallet").textContent=walletText();
  let h="";
  if(view==="world"){
   h='<h2>Mapa do mundo</h2><div class="map" style="background-image:url('+ASSETS.world+')">'+
@@ -129,7 +151,7 @@ function draw(){
   }
   h+=back();
  }else if(view==="mission"){
-  let m=DATA.missions[mission];h='<h2>'+esc(m.name)+'</h2><p>'+esc(m.text)+'</p><p>Peça exigida: '+esc(game.catalog[game.required(mission)]?.name||"Livre")+'</p><p>Entrada: 3 energia · Vitória: '+m.reward+' moedas</p>'+btn("Ler história","openStory()")+btn("Montar visual","go('dress')")+back();
+  let m=DATA.missions[mission];h='<h2>'+esc(m.name)+'</h2><p>'+esc(m.text)+'</p><p>'+(m.allow_separates?esc('ui.matching_separates'):'Peça exigida: '+esc(game.catalog[game.required(mission)]?.name||"Livre"))+'</p><p>Entrada: 3 energia · Vitória: '+m.reward+' moedas</p>'+btn("Ler história","openStory()")+btn("Montar visual","go('dress')")+back();
  }else if(view==="story"){
   let m=DATA.missions[mission],lines=storyLines(),line=lines[storyPage],choice=game.s.storyChoices?.[DATA.missionIds[mission]];
   h='<h2>'+esc(m.name)+'</h2><div class="stage" style="background-image:url('+ (ASSETS[m.place]||ASSETS[m.place+'.png']||ASSETS.map) +')"></div><div class="notice"><strong>'+esc(line.speaker)+'</strong><p>'+esc(line.text)+'</p></div><div class="bar">'+btn("Anterior","storyStep(-1)")+'<small>'+(storyPage+1)+' / '+lines.length+'</small>'+btn(storyPage===lines.length-1&&m.choices&&choice===undefined?"Escolher":"Próxima",storyPage===lines.length-1&&m.choices&&choice===undefined?"go('storyChoice')":"storyStep(1)")+'</div>'+btn("Voltar à prova","go('mission')")+btn("Montar visual","go('dress')");
@@ -225,7 +247,7 @@ function draw(){
   let m=DATA.missions[arenaMission],op=[...game.s.equipped];for(let c=0;c<6;c++)op[c]=m.target[c];for(let c=6;c<op.length;c++)op[c]=DATA.slots[c].empty;
   h='<h2>'+esc(m.name)+'</h2><div class="duel"><div>Seu visual'+lookStage(game.s.equipped)+'</div><div>Oponente'+lookStage(op)+'</div></div><p>Oponente · '+(60+(arenaMission*7)%23)+' pontos · etapa '+(arenaPhase+1)+'/3</p>';
   h+='<h3>'+["Preparação","Apresentação","Finalização"][arenaPhase]+'</h3><p>Escolha uma habilidade ou avance sem usar.</p><div class="bar">';
-  DATA.arenaSkills.filter(k=>k.phase===arenaPhase).forEach(k=>{h+=btn((arenaRounds[arenaPhase]===k.id?"✓ ":"")+k.name+" · +"+k.bonus+" "+k.tag,"toggleSkill(\'"+k.id+"\')",arenaRounds[arenaPhase]===k.id?"selected":"")});
+  DATA.arenaSkills.filter(k=>k.phase===arenaPhase).forEach(k=>{h+=btn((arenaRounds[arenaPhase]===k.id?"✓ ":"")+uiText(k.name)+" · +"+k.bonus+" "+uiText(k.tag),"toggleSkill(\'"+k.id+"\')",arenaRounds[arenaPhase]===k.id?"selected":"")});
   h+='</div><p>Habilidades · '+arenaSkills.length+'/2 · bônus previsto +'+(game.arenaDetails(arenaMission,arenaSkills)?.bonus||0)+'</p><div class="bar">'+btn("Anterior","arenaStep(-1)")+(arenaPhase<2?btn("Próxima etapa","arenaStep(1)"):btn("Disputar","arena(arenaMission,arenaSkills)"))+'</div>'+btn("Provador","freeDress()")+btn("Arena","go(\'arena\')");
  }else if(view==="detail"){
   let i=game.catalog[detailId],owned=game.s.owned.includes(i.id),locked=DATA.economy.blueprints[i.id]&&!game.s.blueprints.includes(i.id);
@@ -238,7 +260,7 @@ function draw(){
  }else if(["shop","workshop","inventory","special"].includes(view)){
   h='<h2>'+({shop:"Mercado",workshop:"Oficina",inventory:"Inventário",special:"Mercados especiais"}[view])+'</h2>';
   if(view==="workshop")h+=btn("Tinturaria","go('dye')")+'<p>'+game.s.fabric+' tecidos · '+game.s.flowers+' flores</p>';
-  h+='<div class="bar"><input aria-label="Buscar peça" placeholder="Buscar peça" oninput="filterGallery()" id="gallerySearch"><select aria-label="Categoria" id="galleryCategory" onchange="filterGallery()"><option value="">Todas</option>'+catNames.map((n,c)=>'<option value="'+c+'">'+esc(n)+'</option>').join("")+'</select></div>';
+  h+='<div class="bar"><input aria-label="'+esc(uiText("ui.search_item"))+'" placeholder="'+esc(uiText("ui.search_item"))+'" oninput="filterGallery()" id="gallerySearch"><select aria-label="Categoria" id="galleryCategory" onchange="filterGallery()"><option value="">Todas</option>'+catNames.map((n,c)=>'<option value="'+c+'">'+esc(n)+'</option>').join("")+'</select></div>';
   h+='<div class="gallery">';
   DATA.catalog.filter(i=>(view==="shop"&&i.source==="shop")||(view==="workshop"&&DATA.recipes[i.id])||(view==="inventory"&&game.s.owned.includes(i.id)&&!i.id.startsWith("none_")&&i.id!=="separates")||(view==="special"&&(["premium","event"].includes(i.source)||DATA.economy.ribbon_shop[i.id]))).forEach(i=>{
    h+='<button class="card" data-name="'+esc(i.name.toLowerCase())+'" data-cat="'+i.cat+'" onclick="preview(\''+i.id+'\',\''+view+'\')">'+(image(i.file)||'<span>✦</span>')+'<strong>'+esc(i.name)+'</strong><small>'+esc(game.s.owned.includes(i.id)?"Adquirido":detailCost(i))+'</small></button>';
@@ -250,7 +272,11 @@ function draw(){
   h+='</div>';
   if(mission>=0)h+='<div class="bar">'+btn("Voltar ao visual","go('dress')")+btn("Mapa","go('map')")+'</div>';else h+=back();
  }
- app.innerHTML=h;game.tick();document.getElementById("wallet").textContent=game.s.coins+" M · "+game.s.energy+" E · "+game.s.gems+" D";
+ h=h.replace(/>([^<>]+)</g,(whole,value)=>{
+  let trimmed=value.trim(),translated=uiText(trimmed);
+  return translated===trimmed?whole:">"+esc(translated)+"<";
+ });
+ app.innerHTML=h;game.tick();document.getElementById("wallet").textContent=walletText();
 }
 function render(){
  if(typeof document.documentElement!=="undefined")document.documentElement.lang=locale;
@@ -396,5 +422,5 @@ function setLook(i){let s=DATA.sets[i];let missing=s.items.filter(id=>!game.s.ow
 render();
 if(loaded.status==="recovered")msg("Progresso recuperado da cópia de segurança.");
 if(["corrupt","future","unavailable"].includes(loaded.status))msg("O save existente foi preservado. Verifique a versão do jogo e o armazenamento antes de continuar.");
-setInterval(()=>{game.tick();document.getElementById("wallet").textContent=game.s.coins+" M · "+game.s.energy+" E · "+game.s.gems+" D"},15000);
+setInterval(()=>{game.tick();document.getElementById("wallet").textContent=walletText()},15000);
 </script></body></html>

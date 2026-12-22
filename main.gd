@@ -124,7 +124,7 @@ func navigate_back():
  match screen:
   "world":
    var confirm = ConfirmationDialog.new()
-   confirm.dialog_text = "Sair do jogo?"
+   confirm.dialog_text = localizer.text("Sair do jogo?")
    add_child(confirm)
    confirm.confirmed.connect(func():
     persist()
@@ -390,7 +390,7 @@ func mission_info(i: int):
  story.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
  var required_id = state.required_item(i)
  var required_name = state.item(required_id).get("name","Livre")
- label_at("Peça exigida: %s" % required_name,Vector2(40,830),Vector2(640,45),20,Color("#ffe1a0"))
+ label_at("Vestido do tema ou peças separadas compatíveis" if State.MISSIONS[i].get("allow_separates",false) else "Peça exigida: %s" % required_name,Vector2(40,830),Vector2(640,45),20,Color("#ffe1a0"))
  label_at("Entrada: 3 energia · Primeira vitória: %d moedas" % m.reward,Vector2(40,875),Vector2(640,45),19,Color("#d9b8d5"))
  button("Ler história",Vector2(40,950),Vector2(310,75),func(): story_page = 0; story_view(i))
  button("Montar visual",Vector2(365,950),Vector2(315,75),func(): open_wardrobe(i))
@@ -988,12 +988,7 @@ func result_view():
    rows.append([State.CATEGORIES[c]+" · "+str(rule.tag),int(rule.weight) if match_tag else 0,int(rule.weight)])
  else:
   for c in range(6):
-   var actual = state.item(result_look[c])
-   var target = state.item(State.MISSIONS[mission].target[c])
-   var match_level = 2 if actual.id == target.id else 0
-   if match_level == 0:
-    for tag in actual.tags:
-     if target.tags.has(tag): match_level = 1
+   var match_level = state.legacy_slot_match(result_look,State.MISSIONS[mission].target,c)
    rows.append([State.CATEGORIES[c],match_level,2])
  for n in range(mini(rows.size(),6)):
   var r = rows[n]
@@ -1019,7 +1014,7 @@ func arena_result_details():
  label_at("Vitória" if won else "Derrota",Vector2(35,588),Vector2(650,48),24,Color("#ffe1a0"))
  var rows = [["Visual",int(last_result.get("base",0))],["Oponente",int(last_result.get("opponent",0))]]
  for skill in last_result.get("activations",[]):
-  rows.append([str(skill.name),int(skill.points)])
+  rows.append([localizer.text(str(skill.name)),int(skill.points)])
  for n in range(rows.size()):
   var r = rows[n]
   label_at("%s · %d" % [r[0],r[1]],Vector2(35,645+n*55),Vector2(330,48),20)
@@ -1082,7 +1077,7 @@ func gallery_view(mode: String):
  var region = state.region(region_id) if region_id != "" else {}
  begin_view(mode,region.get("name",titles.get(mode,"COLEÇÃO")),"Selecione uma peça para ver a prévia")
  var search = LineEdit.new()
- search.placeholder_text = "Buscar peça"
+ search.placeholder_text = localizer.text("Buscar peça")
  search.accessibility_name = "Buscar peça"
  put(search,Vector2(20,98),Vector2(430,60))
  var filter = OptionButton.new()
@@ -1269,7 +1264,7 @@ func saved_look_detail(index: int):
   open_wardrobe(-1))
  button("Excluir",Vector2(370,880),Vector2(320,70),func():
   var confirm = ConfirmationDialog.new()
-  confirm.dialog_text = "Excluir este visual salvo?"
+  confirm.dialog_text = localizer.text("Excluir este visual salvo?")
   add_child(confirm)
   confirm.confirmed.connect(func():
    state.delete_look(index)
@@ -1406,10 +1401,10 @@ func set_online_inventory(data: Dictionary) -> bool:
 func connect_online():
  begin_view("connect","CONTA ONLINE","Conexão com o servidor de compras")
  var url = LineEdit.new()
- url.placeholder_text = "https://servidor.exemplo"
+ url.placeholder_text = localizer.text("https://servidor.exemplo")
  put(url,Vector2(30,160),Vector2(660,70))
  var credential = LineEdit.new()
- credential.placeholder_text = "Credencial da conta"
+ credential.placeholder_text = localizer.text("Credencial da conta")
  credential.secret = true
  put(credential,Vector2(30,250),Vector2(660,70))
  button("Conectar",Vector2(30,350),Vector2(660,70),func():
@@ -1428,7 +1423,7 @@ func account_setup(url: String, recovering: bool):
  begin_view("account_setup","RECUPERAR CONTA" if recovering else "CRIAR CONTA","Conta online")
  var code = LineEdit.new()
  code.secret = true
- code.placeholder_text = "Código de recuperação"
+ code.placeholder_text = localizer.text("Código de recuperação")
  put(code,Vector2(30,180),Vector2(660,70))
  code.visible = recovering
  if not recovering:
@@ -1588,12 +1583,12 @@ func association_render():
  begin_view("association","ASSOCIAÇÃO","Cooperação online · progresso semanal")
  if not association_data.get("member",false):
   var input = LineEdit.new()
-  input.placeholder_text = "Nome da associação"
+  input.placeholder_text = localizer.text("Nome da associação")
   input.max_length = 24
   put(input,Vector2(30,170),Vector2(660,70))
   button("Criar associação",Vector2(30,255),Vector2(660,70),func(): association_change("create",input.text))
   var invite = LineEdit.new()
-  invite.placeholder_text = "Código de convite"
+  invite.placeholder_text = localizer.text("Código de convite")
   invite.max_length = 16
   put(invite,Vector2(30,390),Vector2(660,70))
   button("Entrar",Vector2(30,475),Vector2(660,70),func(): association_change("join",invite.text))
@@ -1620,7 +1615,7 @@ func association_render():
   button("Resgatar recompensa · 3 fitas",Vector2(30,995),Vector2(660,65),func(): association_change("claim","")).disabled = not association_data.canClaim
   button("Sair da associação",Vector2(30,1070),Vector2(660,65),func():
    var confirm = ConfirmationDialog.new()
-   confirm.dialog_text = "Sair da associação?"
+   confirm.dialog_text = localizer.text("Sair da associação?")
    add_child(confirm)
    confirm.confirmed.connect(func(): association_change("leave",""))
    confirm.canceled.connect(confirm.queue_free)
@@ -1907,7 +1902,7 @@ func cloud_compare():
 func cloud_recover_confirm():
  if cloud_busy: return
  var confirm = ConfirmationDialog.new()
- confirm.dialog_text = "Recuperar a geração anterior na nuvem? O save deste aparelho permanecerá intacto."
+ confirm.dialog_text = localizer.text("Recuperar a geração anterior na nuvem? O save deste aparelho permanecerá intacto.")
  add_child(confirm)
  confirm.confirmed.connect(func():
   confirm.queue_free()
@@ -1927,7 +1922,7 @@ func cloud_recover():
 func cloud_confirm(upload: bool):
  if cloud_busy: return
  var confirm = ConfirmationDialog.new()
- confirm.dialog_text = "Substituir a cópia online pela deste aparelho?" if upload else "Restaurar a cópia online neste aparelho? A geração local anterior será preservada."
+ confirm.dialog_text = localizer.text("Substituir a cópia online pela deste aparelho?") if upload else "Restaurar a cópia online neste aparelho? A geração local anterior será preservada."
  add_child(confirm)
  confirm.confirmed.connect(func():
   confirm.queue_free()
@@ -2154,18 +2149,18 @@ func arena_preview(i: int, online: bool = false):
  label_at(mission.name,Vector2(30,625),Vector2(650,60),26,Color("#ffe1a0"))
  label_at("Oponente: %d pontos · etapa %d/3" % [60+(i*7)%23,arena_phase+1],Vector2(30,685),Vector2(660,45),20)
  var names = ["Preparação","Apresentação","Finalização"]
- label_at(names[arena_phase]+" · escolha uma habilidade ou avance sem usar",Vector2(30,730),Vector2(660,48),18)
+ label_at(localizer.text(names[arena_phase])+" · "+localizer.text("Escolha uma habilidade ou avance sem usar."),Vector2(30,730),Vector2(660,48),18)
  var n = 0
  for skill in State.ARENA_SKILLS:
   if int(skill.phase) != arena_phase: continue
   var id = str(skill.id)
-  var b = button(("%s%s · %s +%d" % ["✓ " if arena_rounds[arena_phase] == id else "",skill.name,skill.tag,skill.bonus]),Vector2(30+n*335,785),Vector2(320,65),func():
+  var b = button(("%s%s · %s +%d" % ["✓ " if arena_rounds[arena_phase] == id else "",localizer.text(str(skill.name)),localizer.text(str(skill.tag)),skill.bonus]),Vector2(30+n*335,785),Vector2(320,65),func():
    if arena_rounds[arena_phase] == id: arena_rounds[arena_phase] = null
    elif arena_rounds.count(null) > 1 or arena_rounds[arena_phase] != null: arena_rounds[arena_phase] = id
    else: notify("Escolha até duas habilidades.")
    arena_skills = arena_rounds.filter(func(x): return x != null)
    arena_preview(i,online))
-  b.tooltip_text = "Bônus se o visual tiver a característica "+str(skill.tag)
+  b.tooltip_text = localizer.text("Bonus for the required attribute")+": "+localizer.text(str(skill.tag)) if localizer.locale == "en" else "Bônus se o visual tiver a característica "+str(skill.tag)
   if arena_rounds[arena_phase] == id: b.add_theme_stylebox_override("normal",style(Color("#75506f"),Color("#ffe1a0")))
   n += 1
  button("Etapa anterior",Vector2(30,865),Vector2(320,65),func(): arena_phase -= 1; arena_preview(i,online)).disabled = arena_phase == 0

@@ -1,0 +1,37 @@
+{
+  "regions": {
+    "lumen": ["Lumen", "Palace, market and garden"],
+    "rosalia": ["Rosalia", "Amelia and Celeste · Greenhouse and floral ball"],
+    "jade": ["Jade Valley", "Mei and Tao · Weaving and festival"]
+  },
+  "events": {
+    "petal_festival": "Petal Festival",
+    "moon_gala": "Lunar Ball"
+  },
+  "home": {
+    "portrait": "Pearl Portrait",
+    "moon": "Lunar Painting",
+    "vase": "Rose Vase",
+    "lamp": "Golden Lamp",
+    "rug": "Rosé Rug",
+    "rug_blue": "Sapphire Rug"
+  },
+  "sets": {
+    "rose": "Rose Dawn",
+    "sapphire": "Crystal Sea",
+    "emerald": "Emerald Garden",
+    "street": "Lavender Street",
+    "tailored": "Ruby Tailoring",
+    "gothic": "Onyx Night",
+    "tech": "Solar Orbit",
+    "winter": "Ivory Snow",
+    "sport": "Athletic Green",
+    "crimson": "Crimson Petals"
+  },
+  "skills": {
+    "focus": "Focus",
+    "poise": "Poise",
+    "spark": "Spark",
+    "bloom": "Bloom"
+  }
+}

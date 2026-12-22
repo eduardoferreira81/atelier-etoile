@@ -1263,5 +1263,800 @@
     "en": "Progress synced.",
     "pt-BR": "Progresso sincronizado.",
     "legacy": "Progresso sincronizado."
+  },
+  "ui.extra_0": {
+    "en": "WORLD",
+    "pt-BR": "WORLD",
+    "legacy": "WORLD"
+  },
+  "ui.extra_1": {
+    "en": "WORLD",
+    "pt-BR": "MUNDO",
+    "legacy": "MUNDO"
+  },
+  "ui.extra_2": {
+    "en": "LUMEN",
+    "pt-BR": "LÚMEN",
+    "legacy": "LÚMEN"
+  },
+  "ui.extra_3": {
+    "en": "LAYERS",
+    "pt-BR": "CAMADAS",
+    "legacy": "CAMADAS"
+  },
+  "ui.extra_4": {
+    "en": "DETAIL",
+    "pt-BR": "DETALHE",
+    "legacy": "DETALHE"
+  },
+  "ui.extra_5": {
+    "en": "COMPARE",
+    "pt-BR": "COMPARAR",
+    "legacy": "COMPARAR"
+  },
+  "ui.extra_6": {
+    "en": "MAKEUP",
+    "pt-BR": "MAQUIAGEM",
+    "legacy": "MAQUIAGEM"
+  },
+  "ui.extra_7": {
+    "en": "RESULT",
+    "pt-BR": "RESULTADO",
+    "legacy": "RESULTADO"
+  },
+  "ui.extra_8": {
+    "en": "COMPARISON",
+    "pt-BR": "COMPARAÇÃO",
+    "legacy": "COMPARAÇÃO"
+  },
+  "ui.extra_9": {
+    "en": "COLLECTION",
+    "pt-BR": "COLEÇÃO",
+    "legacy": "COLEÇÃO"
+  },
+  "ui.extra_10": {
+    "en": "SAVED LOOKS",
+    "pt-BR": "VISUAIS SALVOS",
+    "legacy": "VISUAIS SALVOS"
+  },
+  "ui.extra_11": {
+    "en": "DYE STUDIO",
+    "pt-BR": "TINTURARIA",
+    "legacy": "TINTURARIA"
+  },
+  "ui.extra_12": {
+    "en": "COMPARE COLORS",
+    "pt-BR": "COMPARAR CORES",
+    "legacy": "COMPARAR CORES"
+  },
+  "ui.extra_13": {
+    "en": "SETS",
+    "pt-BR": "CONJUNTOS",
+    "legacy": "CONJUNTOS"
+  },
+  "ui.extra_14": {
+    "en": "ONLINE ACCOUNT",
+    "pt-BR": "CONTA ONLINE",
+    "legacy": "CONTA ONLINE"
+  },
+  "ui.extra_15": {
+    "en": "RECOVER ACCOUNT",
+    "pt-BR": "RECUPERAR CONTA",
+    "legacy": "RECUPERAR CONTA"
+  },
+  "ui.extra_16": {
+    "en": "CREATE ACCOUNT",
+    "pt-BR": "CRIAR CONTA",
+    "legacy": "CRIAR CONTA"
+  },
+  "ui.extra_17": {
+    "en": "RECOVERY CODE",
+    "pt-BR": "CÓDIGO DE RECUPERAÇÃO",
+    "legacy": "CÓDIGO DE RECUPERAÇÃO"
+  },
+  "ui.extra_18": {
+    "en": "ONLINE STORE",
+    "pt-BR": "LOJA ONLINE",
+    "legacy": "LOJA ONLINE"
+  },
+  "ui.extra_19": {
+    "en": "STORY",
+    "pt-BR": "HISTÓRIA",
+    "legacy": "HISTÓRIA"
+  },
+  "ui.extra_20": {
+    "en": "HOME",
+    "pt-BR": "CASA",
+    "legacy": "CASA"
+  },
+  "ui.extra_21": {
+    "en": "ASSOCIATION",
+    "pt-BR": "ASSOCIAÇÃO",
+    "legacy": "ASSOCIAÇÃO"
+  },
+  "ui.extra_22": {
+    "en": "ONLINE CAMPAIGN",
+    "pt-BR": "CAMPANHA ONLINE",
+    "legacy": "CAMPANHA ONLINE"
+  },
+  "ui.extra_23": {
+    "en": "ONLINE DYE STUDIO",
+    "pt-BR": "TINTURARIA ONLINE",
+    "legacy": "TINTURARIA ONLINE"
+  },
+  "ui.extra_24": {
+    "en": "ONLINE ITEMS",
+    "pt-BR": "PEÇAS ONLINE",
+    "legacy": "PEÇAS ONLINE"
+  },
+  "ui.extra_25": {
+    "en": "ONLINE ARENA",
+    "pt-BR": "ARENA ONLINE",
+    "legacy": "ARENA ONLINE"
+  },
+  "ui.extra_26": {
+    "en": "ONLINE CHALLENGE",
+    "pt-BR": "PROVA ONLINE",
+    "legacy": "PROVA ONLINE"
+  },
+  "ui.extra_27": {
+    "en": "CLOUD PROGRESS",
+    "pt-BR": "PROGRESSO NA NUVEM",
+    "legacy": "PROGRESSO NA NUVEM"
+  },
+  "ui.extra_28": {
+    "en": "COMPARE PROGRESS",
+    "pt-BR": "COMPARAR PROGRESSO",
+    "legacy": "COMPARAR PROGRESSO"
+  },
+  "ui.extra_29": {
+    "en": "ONLINE COMPETITION",
+    "pt-BR": "COMPETIÇÃO ONLINE",
+    "legacy": "COMPETIÇÃO ONLINE"
+  },
+  "ui.extra_30": {
+    "en": "LEADERBOARD",
+    "pt-BR": "CLASSIFICAÇÃO",
+    "legacy": "CLASSIFICAÇÃO"
+  },
+  "ui.extra_31": {
+    "en": "VOTING",
+    "pt-BR": "VOTAÇÃO",
+    "legacy": "VOTAÇÃO"
+  },
+  "ui.extra_32": {
+    "en": "REPORT LOOK",
+    "pt-BR": "DENUNCIAR VISUAL",
+    "legacy": "DENUNCIAR VISUAL"
+  },
+  "ui.extra_33": {
+    "en": "ARENA",
+    "pt-BR": "ARENA",
+    "legacy": "ARENA"
+  },
+  "ui.extra_34": {
+    "en": "EVENTS",
+    "pt-BR": "EVENTOS",
+    "legacy": "EVENTOS"
+  },
+  "ui.extra_35": {
+    "en": "REWARDS",
+    "pt-BR": "RECOMPENSAS",
+    "legacy": "RECOMPENSAS"
+  },
+  "ui.extra_36": {
+    "en": "Lumen locations",
+    "pt-BR": "Locais de Lúmen",
+    "legacy": "Locais de Lúmen"
+  },
+  "ui.extra_37": {
+    "en": "Lumen locations",
+    "pt-BR": "Locais de Lúmen",
+    "legacy": "Locais de Lúmen"
+  },
+  "ui.extra_38": {
+    "en": "Style challenge",
+    "pt-BR": "Prova de estilo",
+    "legacy": "Prova de estilo"
+  },
+  "ui.extra_39": {
+    "en": "Regional challenge",
+    "pt-BR": "Prova regional",
+    "legacy": "Prova regional"
+  },
+  "ui.extra_40": {
+    "en": "Challenge unavailable",
+    "pt-BR": "Prova indisponível",
+    "legacy": "Prova indisponível"
+  },
+  "ui.extra_41": {
+    "en": "★ Remove favorite",
+    "pt-BR": "★ Remover favorito",
+    "legacy": "★ Remover favorito"
+  },
+  "ui.extra_42": {
+    "en": "★ Favorite preview",
+    "pt-BR": "★ Favoritar prévia",
+    "legacy": "★ Favoritar prévia"
+  },
+  "ui.extra_43": {
+    "en": "Temporarily hide items to inspect the composition",
+    "pt-BR": "Oculte peças temporariamente para inspecionar a composição",
+    "legacy": "Oculte peças temporariamente para inspecionar a composição"
+  },
+  "ui.extra_44": {
+    "en": "Drag to explore the look",
+    "pt-BR": "Arraste para explorar o visual",
+    "legacy": "Arraste para explorar o visual"
+  },
+  "ui.extra_45": {
+    "en": "Current look and preview",
+    "pt-BR": "Visual atual e prévia",
+    "legacy": "Visual atual e prévia"
+  },
+  "ui.extra_46": {
+    "en": "Independent colors · local customization",
+    "pt-BR": "Cores independentes · personalização local",
+    "legacy": "Cores independentes · personalização local"
+  },
+  "ui.extra_47": {
+    "en": "Submitted look and theme reference",
+    "pt-BR": "Visual apresentado e referência do tema",
+    "legacy": "Visual apresentado e referência do tema"
+  },
+  "ui.extra_48": {
+    "en": "Select an item to preview it",
+    "pt-BR": "Selecione uma peça para ver a prévia",
+    "legacy": "Selecione uma peça para ver a prévia"
+  },
+  "ui.extra_49": {
+    "en": "Materials will be used when you confirm.",
+    "pt-BR": "Os materiais serão usados ao confirmar.",
+    "legacy": "Os materiais serão usados ao confirmar."
+  },
+  "ui.extra_50": {
+    "en": "Up to 10 combinations",
+    "pt-BR": "Até 10 combinações",
+    "legacy": "Até 10 combinações"
+  },
+  "ui.extra_51": {
+    "en": "Saved combination",
+    "pt-BR": "Combinação salva",
+    "legacy": "Combinação salva"
+  },
+  "ui.extra_52": {
+    "en": "Color preview · 15 coins per color",
+    "pt-BR": "Prévia de cores · 15 moedas por cor",
+    "legacy": "Prévia de cores · 15 moedas por cor"
+  },
+  "ui.extra_53": {
+    "en": "Select an item to dye",
+    "pt-BR": "Selecione uma peça para tingir",
+    "legacy": "Selecione uma peça para tingir"
+  },
+  "ui.extra_54": {
+    "en": "Preview without changing the item",
+    "pt-BR": "Prévia sem alterar a peça",
+    "legacy": "Prévia sem alterar a peça"
+  },
+  "ui.extra_55": {
+    "en": "Suggested Lumen combinations",
+    "pt-BR": "Combinações sugeridas de Lúmen",
+    "legacy": "Combinações sugeridas de Lúmen"
+  },
+  "ui.extra_56": {
+    "en": "Set preview",
+    "pt-BR": "Prévia do conjunto",
+    "legacy": "Prévia do conjunto"
+  },
+  "ui.extra_57": {
+    "en": "Connect to the purchase server",
+    "pt-BR": "Conexão com o servidor de compras",
+    "legacy": "Conexão com o servidor de compras"
+  },
+  "ui.extra_58": {
+    "en": "Online account",
+    "pt-BR": "Conta online",
+    "legacy": "Conta online"
+  },
+  "ui.extra_59": {
+    "en": "Keep this code in a safe place",
+    "pt-BR": "Guarde este código em local seguro",
+    "legacy": "Guarde este código em local seguro"
+  },
+  "ui.extra_60": {
+    "en": "Purchases verified by the server",
+    "pt-BR": "Compras verificadas pelo servidor",
+    "legacy": "Compras verificadas pelo servidor"
+  },
+  "ui.extra_61": {
+    "en": "Private studio · local decoration",
+    "pt-BR": "Estúdio privado · decoração local",
+    "legacy": "Estúdio privado · decoração local"
+  },
+  "ui.extra_62": {
+    "en": "Online cooperation · weekly progress",
+    "pt-BR": "Cooperação online · progresso semanal",
+    "legacy": "Cooperação online · progresso semanal"
+  },
+  "ui.extra_63": {
+    "en": "Connection required",
+    "pt-BR": "Conexão necessária",
+    "legacy": "Conexão necessária"
+  },
+  "ui.extra_64": {
+    "en": "Progress verified by the server",
+    "pt-BR": "Progresso verificado pelo servidor",
+    "legacy": "Progresso verificado pelo servidor"
+  },
+  "ui.extra_65": {
+    "en": "Checking inventory",
+    "pt-BR": "Consultando inventário",
+    "legacy": "Consultando inventário"
+  },
+  "ui.extra_66": {
+    "en": "15 online coins per new color",
+    "pt-BR": "15 moedas online por cor nova",
+    "legacy": "15 moedas online por cor nova"
+  },
+  "ui.extra_67": {
+    "en": "Verified inventory",
+    "pt-BR": "Inventário verificado",
+    "legacy": "Inventário verificado"
+  },
+  "ui.extra_68": {
+    "en": "Online preview without spending",
+    "pt-BR": "Prévia online sem consumo",
+    "legacy": "Prévia online sem consumo"
+  },
+  "ui.extra_69": {
+    "en": "Choose a theme for your current look",
+    "pt-BR": "Escolha um tema para o visual atual",
+    "legacy": "Escolha um tema para o visual atual"
+  },
+  "ui.extra_70": {
+    "en": "Private copy of the connected account",
+    "pt-BR": "Cópia privada da conta conectada",
+    "legacy": "Cópia privada da conta conectada"
+  },
+  "ui.extra_71": {
+    "en": "Differences between this device and the cloud copy",
+    "pt-BR": "Diferenças entre este aparelho e a cópia online",
+    "legacy": "Diferenças entre este aparelho e a cópia online"
+  },
+  "ui.extra_72": {
+    "en": "Weekly round · UTC",
+    "pt-BR": "Rodada semanal · UTC",
+    "legacy": "Rodada semanal · UTC"
+  },
+  "ui.extra_73": {
+    "en": "Select a reason to send to moderation",
+    "pt-BR": "Selecione o motivo para enviar à moderação",
+    "legacy": "Selecione o motivo para enviar à moderação"
+  },
+  "ui.extra_74": {
+    "en": "Choose a challenge theme",
+    "pt-BR": "Escolha um tema para a disputa",
+    "legacy": "Escolha um tema para a disputa"
+  },
+  "ui.extra_75": {
+    "en": "Choose a skill or continue without one",
+    "pt-BR": "Escolha uma habilidade ou avance sem usar",
+    "legacy": "Escolha uma habilidade ou avance sem usar"
+  },
+  "ui.extra_76": {
+    "en": "Weekly calendar · UTC",
+    "pt-BR": "Calendário semanal · horário UTC",
+    "legacy": "Calendário semanal · horário UTC"
+  },
+  "ui.extra_77": {
+    "en": "Lumen tasks and progress",
+    "pt-BR": "Tarefas e progresso de Lúmen",
+    "legacy": "Tarefas e progresso de Lúmen"
+  },
+  "ui.extra_78": {
+    "en": "Progress unavailable",
+    "pt-BR": "Progresso indisponível",
+    "legacy": "Progresso indisponível"
+  },
+  "ui.extra_79": {
+    "en": "Save failed",
+    "pt-BR": "Falha ao salvar",
+    "legacy": "Falha ao salvar"
+  },
+  "ui.extra_80": {
+    "en": "LOOK CONFLICT",
+    "pt-BR": "CONFLITO DE VISUAL",
+    "legacy": "CONFLITO DE VISUAL"
+  },
+  "ui.extra_81": {
+    "en": "Choose which version to keep",
+    "pt-BR": "Escolha qual versão preservar",
+    "legacy": "Escolha qual versão preservar"
+  },
+  "ui.extra_82": {
+    "en": "Keep my preview",
+    "pt-BR": "Manter minha prévia",
+    "legacy": "Manter minha prévia"
+  },
+  "ui.extra_83": {
+    "en": "Unlock for 15 coins",
+    "pt-BR": "Liberar por 15 moedas",
+    "legacy": "Liberar por 15 moedas"
+  },
+  "ui.extra_84": {
+    "en": "Unlock · 15 coins",
+    "pt-BR": "Liberar · 15 moedas",
+    "legacy": "Liberar · 15 moedas"
+  },
+  "ui.extra_85": {
+    "en": "Submit current look",
+    "pt-BR": "Enviar visual atual",
+    "legacy": "Enviar visual atual"
+  },
+  "ui.extra_86": {
+    "en": "Points from completed rounds",
+    "pt-BR": "Pontos de rodadas encerradas",
+    "legacy": "Pontos de rodadas encerradas"
+  },
+  "ui.extra_87": {
+    "en": "Round result",
+    "pt-BR": "Resultado da rodada",
+    "legacy": "Resultado da rodada"
+  },
+  "ui.extra_88": {
+    "en": "Eyes",
+    "pt-BR": "Olhos",
+    "legacy": "Olhos"
+  },
+  "ui.extra_89": {
+    "en": "Wall",
+    "pt-BR": "Parede",
+    "legacy": "Parede"
+  },
+  "ui.extra_90": {
+    "en": "Table",
+    "pt-BR": "Mesa",
+    "legacy": "Mesa"
+  },
+  "ui.extra_91": {
+    "en": "Floor",
+    "pt-BR": "Piso",
+    "legacy": "Piso"
+  },
+  "ui.extra_92": {
+    "en": "All",
+    "pt-BR": "Todas",
+    "legacy": "Todas"
+  },
+  "ui.extra_93": {
+    "en": "Coins",
+    "pt-BR": "Moedas",
+    "legacy": "Moedas"
+  },
+  "ui.extra_94": {
+    "en": "Fabric",
+    "pt-BR": "Tecidos",
+    "legacy": "Tecidos"
+  },
+  "ui.extra_95": {
+    "en": "Flowers",
+    "pt-BR": "Flores",
+    "legacy": "Flores"
+  },
+  "ui.extra_96": {
+    "en": "Diamonds",
+    "pt-BR": "Diamantes",
+    "legacy": "Diamantes"
+  },
+  "ui.extra_97": {
+    "en": "Seals",
+    "pt-BR": "Selos",
+    "legacy": "Selos"
+  },
+  "ui.extra_98": {
+    "en": "Ribbons",
+    "pt-BR": "Fitas",
+    "legacy": "Fitas"
+  },
+  "ui.extra_99": {
+    "en": "Petals",
+    "pt-BR": "Pétalas",
+    "legacy": "Pétalas"
+  },
+  "ui.extra_100": {
+    "en": "Defeat",
+    "pt-BR": "Derrota",
+    "legacy": "Derrota"
+  },
+  "ui.extra_101": {
+    "en": "Skills",
+    "pt-BR": "Habilidades",
+    "legacy": "Habilidades"
+  },
+  "ui.extra_102": {
+    "en": "Save current look",
+    "pt-BR": "Salvar visual atual",
+    "legacy": "Salvar visual atual"
+  },
+  "ui.extra_103": {
+    "en": "Back to look",
+    "pt-BR": "Voltar ao visual",
+    "legacy": "Voltar ao visual"
+  },
+  "ui.extra_104": {
+    "en": "Back to result",
+    "pt-BR": "Voltar ao resultado",
+    "legacy": "Voltar ao resultado"
+  },
+  "ui.extra_105": {
+    "en": "Back to recipe",
+    "pt-BR": "Voltar à receita",
+    "legacy": "Voltar à receita"
+  },
+  "ui.extra_106": {
+    "en": "Back to collection",
+    "pt-BR": "Voltar à coleção",
+    "legacy": "Voltar à coleção"
+  },
+  "ui.extra_107": {
+    "en": "Back to region",
+    "pt-BR": "Voltar à região",
+    "legacy": "Voltar à região"
+  },
+  "ui.extra_108": {
+    "en": "Back to story",
+    "pt-BR": "Voltar à história",
+    "legacy": "Voltar à história"
+  },
+  "ui.extra_109": {
+    "en": "Back to cloud",
+    "pt-BR": "Voltar à nuvem",
+    "legacy": "Voltar à nuvem"
+  },
+  "ui.extra_110": {
+    "en": "Back to voting",
+    "pt-BR": "Voltar à votação",
+    "legacy": "Voltar à votação"
+  },
+  "ui.extra_111": {
+    "en": "Back to dye studio",
+    "pt-BR": "Voltar à tinturaria",
+    "legacy": "Voltar à tinturaria"
+  },
+  "ui.extra_112": {
+    "en": "Back to arena",
+    "pt-BR": "Voltar à arena",
+    "legacy": "Voltar à arena"
+  },
+  "ui.extra_113": {
+    "en": "Back to map",
+    "pt-BR": "Voltar ao mapa",
+    "legacy": "Voltar ao mapa"
+  },
+  "ui.extra_114": {
+    "en": "Compare with theme",
+    "pt-BR": "Comparar com o tema",
+    "legacy": "Comparar com o tema"
+  },
+  "ui.extra_115": {
+    "en": "Current look",
+    "pt-BR": "Visual atual",
+    "legacy": "Visual atual"
+  },
+  "ui.extra_116": {
+    "en": "Your look",
+    "pt-BR": "Seu visual",
+    "legacy": "Seu visual"
+  },
+  "ui.extra_117": {
+    "en": "Your preview",
+    "pt-BR": "Sua prévia",
+    "legacy": "Sua prévia"
+  },
+  "ui.extra_118": {
+    "en": "Look",
+    "pt-BR": "Visual",
+    "legacy": "Visual"
+  },
+  "ui.extra_119": {
+    "en": "Style look",
+    "pt-BR": "Visual de estilo",
+    "legacy": "Visual de estilo"
+  },
+  "ui.extra_120": {
+    "en": "Free styling",
+    "pt-BR": "Visual livre",
+    "legacy": "Visual livre"
+  },
+  "ui.extra_121": {
+    "en": "Items",
+    "pt-BR": "Peças",
+    "legacy": "Peças"
+  },
+  "ui.extra_122": {
+    "en": "Unlock",
+    "pt-BR": "Liberar",
+    "legacy": "Liberar"
+  },
+  "ui.extra_123": {
+    "en": "Next step",
+    "pt-BR": "Próxima etapa",
+    "legacy": "Próxima etapa"
+  },
+  "ui.extra_124": {
+    "en": "Previous step",
+    "pt-BR": "Etapa anterior",
+    "legacy": "Etapa anterior"
+  },
+  "ui.extra_125": {
+    "en": "Choose item",
+    "pt-BR": "Escolher peça",
+    "legacy": "Escolher peça"
+  },
+  "ui.extra_126": {
+    "en": "Load more",
+    "pt-BR": "Carregar mais",
+    "legacy": "Carregar mais"
+  },
+  "ui.extra_127": {
+    "en": "Save look",
+    "pt-BR": "Salvar visual",
+    "legacy": "Salvar visual"
+  },
+  "ui.extra_128": {
+    "en": "Look saved.",
+    "pt-BR": "Visual salvo.",
+    "legacy": "Visual salvo."
+  },
+  "ui.extra_129": {
+    "en": "Challenge locked or not enough energy.",
+    "pt-BR": "Prova bloqueada ou energia insuficiente.",
+    "legacy": "Prova bloqueada ou energia insuficiente."
+  },
+  "ui.extra_130": {
+    "en": "Mission locked or not enough energy.",
+    "pt-BR": "Missão bloqueada ou energia insuficiente.",
+    "legacy": "Missão bloqueada ou energia insuficiente."
+  },
+  "ui.extra_131": {
+    "en": "No attempts or energy remaining.",
+    "pt-BR": "Sem tentativas ou energia.",
+    "legacy": "Sem tentativas ou energia."
+  },
+  "ui.extra_132": {
+    "en": "Invalid skills.",
+    "pt-BR": "Habilidades inválidas.",
+    "legacy": "Habilidades inválidas."
+  },
+  "ui.extra_133": {
+    "en": "Gift already claimed today (UTC).",
+    "pt-BR": "Presente já resgatado hoje (UTC).",
+    "legacy": "Presente já resgatado hoje (UTC)."
+  },
+  "ui.extra_134": {
+    "en": "Mission incomplete or already claimed.",
+    "pt-BR": "Missão incompleta ou já resgatada.",
+    "legacy": "Missão incompleta ou já resgatada."
+  },
+  "ui.extra_135": {
+    "en": "Not enough ribbons.",
+    "pt-BR": "Fitas insuficientes.",
+    "legacy": "Fitas insuficientes."
+  },
+  "ui.extra_136": {
+    "en": "Progress unavailable.",
+    "pt-BR": "Progresso indisponível.",
+    "legacy": "Progresso indisponível."
+  },
+  "ui.garden_unlocked": {
+    "pt-BR": " Jardim desbloqueado.",
+    "en": " Garden unlocked.",
+    "legacy": " Jardim desbloqueado."
+  },
+  "ui.matching_separates": {
+    "pt-BR": "Vestido do tema ou peças separadas compatíveis",
+    "en": "Themed dress or matching separates",
+    "legacy": "Vestido do tema ou peças separadas compatíveis"
+  },
+  "ui.more_0": {
+    "pt-BR": "DUELO",
+    "en": "DUEL",
+    "legacy": "DUELO"
+  },
+  "ui.more_1": {
+    "pt-BR": "Preparação",
+    "en": "Preparation",
+    "legacy": "Preparação"
+  },
+  "ui.more_2": {
+    "pt-BR": "Apresentação",
+    "en": "Presentation",
+    "legacy": "Apresentação"
+  },
+  "ui.more_3": {
+    "pt-BR": "Finalização",
+    "en": "Finale",
+    "legacy": "Finalização"
+  },
+  "ui.more_4": {
+    "pt-BR": "Escolha um tema",
+    "en": "Choose a theme",
+    "legacy": "Escolha um tema"
+  },
+  "ui.more_5": {
+    "pt-BR": "Bônus se o visual tiver a característica",
+    "en": "Bonus for the required attribute",
+    "legacy": "Bônus se o visual tiver a característica"
+  },
+  "ui.more_6": {
+    "pt-BR": "Sair do jogo?",
+    "en": "Exit the game?",
+    "legacy": "Sair do jogo?"
+  },
+  "ui.more_7": {
+    "pt-BR": "Excluir este visual salvo?",
+    "en": "Delete this saved look?",
+    "legacy": "Excluir este visual salvo?"
+  },
+  "ui.more_8": {
+    "pt-BR": "Sair da associação?",
+    "en": "Leave the association?",
+    "legacy": "Sair da associação?"
+  },
+  "ui.more_9": {
+    "pt-BR": "Recuperar a geração anterior na nuvem? O save deste aparelho permanecerá intacto.",
+    "en": "Recover the previous cloud generation? This device’s save will remain intact.",
+    "legacy": "Recuperar a geração anterior na nuvem? O save deste aparelho permanecerá intacto."
+  },
+  "ui.more_10": {
+    "pt-BR": "Substituir a cópia online pela deste aparelho?",
+    "en": "Replace the cloud copy with this device’s save?",
+    "legacy": "Substituir a cópia online pela deste aparelho?"
+  },
+  "ui.more_11": {
+    "pt-BR": "Restaurar a cópia online neste aparelho? A geração local anterior será preservada.",
+    "en": "Restore the cloud copy on this device? The previous local generation will be retained.",
+    "legacy": "Restaurar a cópia online neste aparelho? A geração local anterior será preservada."
+  },
+  "ui.more_12": {
+    "pt-BR": "Buscar peça",
+    "en": "Search items",
+    "legacy": "Buscar peça"
+  },
+  "ui.more_13": {
+    "pt-BR": "Nome da associação",
+    "en": "Association name",
+    "legacy": "Nome da associação"
+  },
+  "ui.more_14": {
+    "pt-BR": "Código de convite",
+    "en": "Invite code",
+    "legacy": "Código de convite"
+  },
+  "ui.more_15": {
+    "pt-BR": "Credencial da conta",
+    "en": "Account credential",
+    "legacy": "Credencial da conta"
+  },
+  "ui.more_16": {
+    "pt-BR": "Código de recuperação",
+    "en": "Recovery code",
+    "legacy": "Código de recuperação"
+  },
+  "ui.more_17": {
+    "pt-BR": "Mapa de Lúmen",
+    "en": "Lumen map",
+    "legacy": "Mapa de Lúmen"
+  },
+  "ui.more_18": {
+    "pt-BR": "Casa · estúdio privado",
+    "en": "Home · private studio",
+    "legacy": "Casa · estúdio privado"
+  },
+  "ui.more_19": {
+    "pt-BR": "Escolha uma habilidade ou avance sem usar.",
+    "en": "Choose a skill or continue without one.",
+    "legacy": "Escolha uma habilidade ou avance sem usar."
   }
 }

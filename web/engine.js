@@ -125,19 +125,30 @@ class Atelier {
  }
  regionAvailable(id){let r=this.data.regions.find(r=>r.id===id);return !!r&&r.requires.every(g=>this.s.cleared.includes(this.data.missionIds.indexOf(g)))}
  required(i){return this.data.missions[i].required??this.data.required[i]??""}
+ requiredSatisfied(i,look){
+  let required=this.required(i),m=this.data.missions[i];
+  return !required||look.includes(required)||!!(m.allow_separates&&required===m.target[0]&&this.legacySlotMatch(look,m.target,0)===2);
+ }
+ legacySlotMatch(look,target,c){
+  if(look[c]===target[c])return 2;
+  let wanted=this.catalog[target[c]]?.tags||[],matches=id=>(this.catalog[id]?.tags||[]).some(t=>wanted.includes(t));
+  if(c===0&&look[0]==="separates")return Number(matches(look[6]))+Number(matches(look[7]));
+  return matches(look[c])?1:0;
+ }
  score(i){
   let m=this.data.missions[i],w=[25,15,15,15,15,15],v=0;
   if(m.style_targets?.length)return this.scoreStyle(this.s.equipped,m.style_targets);
   this.s.equipped.slice(0,6).forEach((id,c)=>{
-   if(id===m.target[c])v+=w[c];
-   else if(this.catalog[id].tags.some(t=>this.catalog[m.target[c]].tags.includes(t)))v+=Math.floor(w[c]*.65);
+   let match=this.legacySlotMatch(this.s.equipped,m.target,c);
+   if(match===2)v+=w[c];
+   else if(match===1)v+=Math.floor(w[c]*.65);
   });return v;
  }
  play(i){
   this.tick();let s=this.s,m=this.data.missions[i];
   if(!this.available(i)||s.energy<3)return "Prova bloqueada ou energia insuficiente.";
   let required=this.required(i);
-  if(required&&!s.equipped.includes(required))return "Equipe "+this.catalog[required].name+".";
+  if(!this.requiredSatisfied(i,s.equipped))return "Equipe "+this.catalog[required].name+".";
   s.energy-=3;let n=this.score(i);
   if(n<60)return n+"/100. Ajuste o visual.";
   let first=!s.cleared.includes(i),reward=first?m.reward:12;
