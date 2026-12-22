@@ -434,18 +434,18 @@ func wardrobe_view():
  var online = wardrobe_return == "online_mission" or (wardrobe_return == "arena" and arena_online)
  var look = state.outfit_with(preview) if preview != "" else state.equipped
  var makeup = state.makeup_custom.get(str(look[9]),{}) if online else {}
- look_stage(Vector2(20,90),Vector2(680,550),look,null,competition_hues(online_campaign_data.get("activeDyes",{})) if online else {},makeup,online)
+ look_stage(Vector2(20,90),Vector2(680,470),look,null,competition_hues(online_campaign_data.get("activeDyes",{})) if online else {},makeup,online)
  button("Ampliar",Vector2(565,105),Vector2(125,52),zoom_open)
  button("Camadas",Vector2(555,165),Vector2(135,52),layers_open)
  var group = int(category / 4)
- button("‹",Vector2(20,653),Vector2(60,72),func():
+ button("‹",Vector2(20,570),Vector2(60,72),func():
   category = maxi(0,(group-1)*4)
   wardrobe_page = 0
   wardrobe_view()).disabled = group == 0
  for j in range(4):
   var c = group*4+j
   if c >= State.CATEGORIES.size(): break
-  var tab = button("",Vector2(88+j*136,653),Vector2(130,72),func():
+  var tab = button("",Vector2(88+j*136,570),Vector2(130,72),func():
    category = c
    wardrobe_preview = ""
    wardrobe_page = 0
@@ -456,7 +456,7 @@ func wardrobe_view():
   var caption = label_at(State.CATEGORIES[c],Vector2(0,37),Vector2(130,32),16,Color("#ffe3ed"),tab)
   caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
   caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
- button("›",Vector2(638,653),Vector2(62,72),func():
+ button("›",Vector2(638,570),Vector2(62,72),func():
   category = mini(State.CATEGORIES.size()-1,(group+1)*4)
   wardrobe_page = 0
   wardrobe_view()).disabled = (group+1)*4 >= State.CATEGORIES.size()
@@ -464,31 +464,35 @@ func wardrobe_view():
  for entry in State.CATALOG:
   if entry.cat == category and state.owned.has(entry.id) and (not favorites_only or state.favorites.has(entry.id)):
    visible_items.append(entry)
- label_at("%s · %d itens" % [State.CATEGORIES[category],visible_items.size()],Vector2(28,729),Vector2(420,40),18)
- for j in range(3):
-  var index = wardrobe_page*3+j
+ label_at("%s · %d itens" % [State.CATEGORIES[category],visible_items.size()],Vector2(28,645),Vector2(420,40),18)
+ for j in range(6):
+  var index = wardrobe_page*6+j
   if index >= visible_items.size(): break
   var entry = visible_items[index]
   var id = entry.id
-  var card = button("",Vector2(28+j*224,775),Vector2(212,220),func():
+  var card = button("",Vector2(28+(j%3)*224,693+int(j/3)*155),Vector2(212,150),func():
    wardrobe_preview = id
    wardrobe_view())
   card.accessibility_name = entry.name
-  if state.equipped[category] == id or preview == id: card.add_theme_stylebox_override("normal",style(Color("#75506f"),Color("#ffe1a0")))
+  if preview == id: card.add_theme_stylebox_override("normal",style(Color("#75506f"),Color("#ffe1a0")))
+  elif state.equipped[category] == id: card.add_theme_stylebox_override("normal",style(Color("#493452"),Color("#c8a6cf")))
   if entry.file != "":
-   var icon = picture(thumbnail(entry.file),Vector2(35,8),Vector2(142,155),card,true)
+   var icon = picture(thumbnail(entry.file),Vector2(60,4),Vector2(92,96),card,true)
    tint(icon,state.item_hue(id))
-  else: slot_icon(category,Vector2(65,16),Vector2(82,120),card)
-  var caption = label_at(("★ " if state.favorites.has(id) else "")+entry.name,Vector2(3,163),Vector2(206,50),16,Color("#ffe3ed"),card)
+  else: slot_icon(category,Vector2(75,6),Vector2(62,92),card)
+  if preview == id or state.equipped[category] == id:
+   var badge = label_at("Prévia" if preview == id else "Em uso",Vector2(4,4),Vector2(65,24),13,Color("#ffe1a0"),card)
+   badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+  var caption = label_at(("★ " if state.favorites.has(id) else "")+entry.name,Vector2(3,101),Vector2(206,46),16,Color("#ffe3ed"),card)
   caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
   caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
   caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
  if visible_items.is_empty():
-  label_at("Nenhum item nesta categoria. Consulte a loja ou remova o filtro.",Vector2(28,800),Vector2(640,100),20)
+  label_at("Nenhum item nesta categoria. Consulte a loja ou remova o filtro.",Vector2(28,720),Vector2(640,100),20)
  if wardrobe_page > 0:
-  button("‹",Vector2(465,728),Vector2(100,42),func(): wardrobe_page -= 1; wardrobe_view())
- if (wardrobe_page+1)*3 < visible_items.size():
-  button("›",Vector2(585,728),Vector2(100,42),func(): wardrobe_page += 1; wardrobe_view())
+  button("‹",Vector2(465,645),Vector2(100,42),func(): wardrobe_page -= 1; wardrobe_view())
+ if (wardrobe_page+1)*6 < visible_items.size():
+  button("›",Vector2(585,645),Vector2(100,42),func(): wardrobe_page += 1; wardrobe_view())
  button("Vestir" if preview != "" else "Favorito",Vector2(28,1010),Vector2(155,55),func():
   if preview != "":
    state.equip(preview)

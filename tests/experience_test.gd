@@ -61,6 +61,12 @@ func run():
  scene.chapters_view()
  await process_frame
  scene.open_wardrobe(-1)
+ for entry in State.CATALOG:
+  if entry.cat == 0 and not scene.state.owned.has(entry.id): scene.state.owned.append(entry.id)
+ scene.wardrobe_page = 1
+ scene.wardrobe_view()
+ assert(scene.screen == "wardrobe" and scene.wardrobe_page == 1)
+ scene.wardrobe_page = 0
  scene.wardrobe_preview = "rose"
  scene.wardrobe_view()
  await process_frame

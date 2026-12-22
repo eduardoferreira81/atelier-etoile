@@ -104,8 +104,8 @@ function draw(){
   h='<h2>Provador</h2>'+lookStage(dressPreview?game.outfitWith(dressPreview):game.s.equipped);
   h+='<div class="tabs">'+catNames.map((n,i)=>btn(n,"category("+i+")",i===cat?"selected":"")).join("")+'</div>';
   h+= '<div class="bar">'+btn(favOnly?"Todos os itens":"Só favoritos","filterFav()")+btn("Salvar visual","saveLook()")+'</div>';
-  let list=DATA.catalog.filter(i=>i.cat===cat&&game.s.owned.includes(i.id)&&(!favOnly||game.s.favorites.includes(i.id))),pages=Math.ceil(list.length/3);
-  h+='<div class="cards">'+list.slice(page*3,page*3+3).map(i=>'<button class="card '+((game.s.equipped[cat]===i.id||dressPreview===i.id)?"selected":"")+'" onclick="previewDress(\''+i.id+'\')">'+image(i.file,"",game.hue(i.id))+esc((game.s.favorites.includes(i.id)?"★ ":"")+i.name)+'</button>').join("")+'</div>';
+  let list=DATA.catalog.filter(i=>i.cat===cat&&game.s.owned.includes(i.id)&&(!favOnly||game.s.favorites.includes(i.id))),pages=Math.ceil(list.length/6);
+  h+='<div class="cards">'+list.slice(page*6,page*6+6).map(i=>'<button class="card '+((game.s.equipped[cat]===i.id||dressPreview===i.id)?"selected":"")+'" onclick="previewDress(\''+i.id+'\')">'+image(i.file,"",game.hue(i.id))+esc((dressPreview===i.id?"Prévia · ":game.s.equipped[cat]===i.id?"Em uso · ":"")+(game.s.favorites.includes(i.id)?"★ ":"")+i.name)+'</button>').join("")+'</div>';
   h+='<div class="bar">'+btn("‹","turn(-1)")+'<small>'+(page+1)+' / '+Math.max(1,pages)+'</small>'+btn("›","turn(1)")+'</div>';
   h+='<div class="bar">'+btn("Mapa","go('map')")+btn("Loja","go('shop')")+btn("Oficina","go('workshop')")+'</div>';
   h+='<div class="bar">'+btn(dressPreview?"Vestir prévia":"Alternar favorito",dressPreview?"confirmDress()":"favoriteEquipped()")+btn("Visuais salvos","go('looks')")+'</div>';
@@ -285,7 +285,7 @@ function homeChoose(id){homeShowPreview=true;homePreview=id;render()}
 function homeApply(){let ok=game.homeApply(homePreview);if(ok)homeShowPreview=false;save();render();if(!ok)msg("Moedas insuficientes.")}
 function homeRemove(){game.homeRemove(homeSlot);homeShowPreview=false;save();render()}
 function category(i){cat=i;page=0;dressPreview="";render()}
-function turn(n){let count=DATA.catalog.filter(i=>i.cat===cat&&game.s.owned.includes(i.id)&&(!favOnly||game.s.favorites.includes(i.id))).length;page=Math.max(0,Math.min(Math.ceil(count/3)-1,page+n));render()}
+function turn(n){let count=DATA.catalog.filter(i=>i.cat===cat&&game.s.owned.includes(i.id)&&(!favOnly||game.s.favorites.includes(i.id))).length;page=Math.max(0,Math.min(Math.ceil(count/6)-1,page+n));render()}
 function equip(id){game.equip(id);save();render()}
 function wear(id){game.equip(id);cat=game.catalog[id].cat;mission=-1;go("dress");save()}
 function buy(id){let ok=game.buy(id);save();render();msg(ok?"Peça adquirida.":"Moedas insuficientes.")}

@@ -61,3 +61,10 @@ assert(run("view==='result' && lastWebResult.duel.activations.length===1"));
 assert(run("lastWebResult.duel.points===Math.min(100,lastWebResult.duel.base+lastWebResult.duel.bonus)"));
 assert(elements.app.innerHTML.includes("Oponente") && elements.app.innerHTML.includes("Foco"));
 console.log('Arena result breakdown passed');
+
+run("game.s.owned=[...new Set([...game.s.owned,...DATA.catalog.filter(i=>i.cat===0).map(i=>i.id)])]; go('dress'); category(0); turn(1)");
+assert(run("page===1"));
+assert(elements.app.innerHTML.includes("card"));
+run("turn(100)");
+assert(run("page===Math.ceil(DATA.catalog.filter(i=>i.cat===0&&game.s.owned.includes(i.id)).length/6)-1"));
+console.log('Wardrobe pagination passed');

@@ -2,7 +2,7 @@
 
 Jogo de moda para Godot 4.8 e Android, com demonstração web independente.
 
-A validação atual e as pendências estão em [docs/validacao-v0.12.md](docs/validacao-v0.12.md).
+A validação atual e as pendências estão em [docs/validacao-v0.13.md](docs/validacao-v0.13.md).
 
 A operação da nuvem, competição e critérios de lançamento estão em [docs/estrutura-v0.7.md](docs/estrutura-v0.7.md).
 
