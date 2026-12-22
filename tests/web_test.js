@@ -49,6 +49,10 @@ assert(run("DATA.missions.every(m=>m.dialogue.length>=2)"));
 console.log('Story navigation passed');
 assert(run("game.homeApply('portrait') && game.s.homeLayout.wall==='portrait'"));
 assert(run("game.homeApply('portrait') && game.s.homeOwned.length===1"));
+assert(run("game.homeMove('wall',[.5,.4]) && game.homePosition('wall')[0]===.5"));
+assert(run("!game.homeMove('table',[.5,.5]) && !game.homeMove('wall',[Infinity,0])"));
+assert(run("game.homeMove('wall',[100,-100]) && game.homePosition('wall')[0]===.9"));
+assert(run("new Atelier(DATA,game.exportState()).homePosition('wall')[0]===.9"));
 run("go('home')");assert(elements.app.innerHTML.includes("Home"));
 run("previewDress('rose'); confirmDress()");assert(run("dressPreview===''"));
 run("game.s.coins=100")

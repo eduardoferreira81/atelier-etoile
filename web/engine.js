@@ -1,8 +1,18 @@
 const DYE_COLORS=[0,0.17,0.33,0.50,0.67,0.83];
+const HOME_BOXES={
+ wall:{size:[125/680,180/770],center:[592.5/680,310/770],min:[.15,.22],max:[.90,.56]},
+ table:{size:[130/680,140/770],center:[315/680,355/770],min:[.12,.31],max:[.88,.74]},
+ floor:{size:[520/680,240/770],center:[340/680,615/770],min:[.40,.63],max:[.60,.84]}
+};
+function homeConstrain(slot,point){
+ const b=HOME_BOXES[slot];
+ if(!b||!Array.isArray(point)||point.length!==2||!point.every(Number.isFinite))return b?[...b.center]:[0,0];
+ return point.map((v,i)=>Math.max(Math.max(b.min[i],b.size[i]/2),Math.min(Math.min(b.max[i],1-b.size[i]/2),v)));
+}
 class Atelier {
  constructor(data, saved=null) {
   this.data=data; this.catalog=Object.fromEntries(data.catalog.map(x=>[x.id,x]));
-  this.s={gems:0,seals:0,ribbons:0,petals:0,blueprints:[],arenaDay:-1,arenaPlays:0,questDay:-1,questWins:0,questClaimed:false,coins:100,energy:30,fabric:0,flowers:0,owned:["rose","lilac","classic","none","palace","empty"],equipped:["rose","lilac","classic","none","palace","empty","none_top","none_bottom","none_outer","none_makeup","none_head","none_hosiery","none_hand"],cleared:[],time:Date.now(),daily:-1,favorites:[],looks:[],dyes:{},activeDyes:{},homeOwned:[],homeLayout:{},makeupCustom:{},eventProgress:{},storyChoices:{}};
+  this.s={gems:0,seals:0,ribbons:0,petals:0,blueprints:[],arenaDay:-1,arenaPlays:0,questDay:-1,questWins:0,questClaimed:false,coins:100,energy:30,fabric:0,flowers:0,owned:["rose","lilac","classic","none","palace","empty"],equipped:["rose","lilac","classic","none","palace","empty","none_top","none_bottom","none_outer","none_makeup","none_head","none_hosiery","none_hand"],cleared:[],time:Date.now(),daily:-1,favorites:[],looks:[],dyes:{},activeDyes:{},homeOwned:[],homeLayout:{},homePositions:{},makeupCustom:{},eventProgress:{},storyChoices:{}};
   if(saved && Array.isArray(saved.owned) && Array.isArray(saved.equipped) && [5,6,13,this.data.slots.length].includes(saved.equipped.length)) this.s={...this.s,...saved};
   const defaults=["none_top","none_bottom","none_outer","none_makeup","none_head","none_hosiery","none_hand"];
   const starters=["separates",...defaults,"top_rose","bottom_rose"];
@@ -53,7 +63,13 @@ class Atelier {
   if(!s.homeOwned.includes(id)){if(s.coins<i.price)return false;s.coins-=i.price;s.homeOwned.push(id)}
   s.homeLayout[i.slot]=id;return true;
  }
- homeRemove(slot){if(this.s.homeLayout&&["wall","table","floor"].includes(slot))delete this.s.homeLayout[slot]}
+ homePosition(slot){return homeConstrain(slot,this.s.homePositions?.[slot]||HOME_BOXES[slot]?.center)}
+ homeMove(slot,point){
+  if(!HOME_BOXES[slot]||!this.s.homeLayout?.[slot]||!Array.isArray(point)||point.length!==2||!point.every(Number.isFinite))return false;
+  if(!this.s.homePositions||typeof this.s.homePositions!=="object")this.s.homePositions={};
+  this.s.homePositions[slot]=homeConstrain(slot,point);return true;
+ }
+ homeRemove(slot){if(this.s.homeLayout&&HOME_BOXES[slot]){delete this.s.homeLayout[slot];if(this.s.homePositions)delete this.s.homePositions[slot]}}
  favorite(id){
   if(!this.s.owned.includes(id))return false;
   let f=this.s.favorites;if(f.includes(id))f.splice(f.indexOf(id),1);else f.push(id);return true;

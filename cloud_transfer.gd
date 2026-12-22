@@ -62,7 +62,7 @@ static func compare_snapshot(text: String, digest: String, local: ConfigFile) ->
    if id is String and not a.has(id): only_remote.append(id)
   differences[key] = {"local":only_local,"remote":only_remote}
  var changed = []
- for key in ["equipped","looks","favorites","dyes","makeup_custom","home_owned","home_layout","event_progress","story_choices","blueprints"]:
+ for key in ["equipped","looks","favorites","dyes","makeup_custom","home_owned","home_layout","home_positions","event_progress","story_choices","blueprints"]:
   if local.get_value("game",key,null) != remote.get_value("game",key,null): changed.append(key)
  return {"balances":balances,"differences":differences,"changed":changed}
 

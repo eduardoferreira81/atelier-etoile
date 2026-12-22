@@ -45,6 +45,12 @@ const WARDROBE_BATCH = 48
 var home_slot = "wall"
 var home_preview = ""
 var home_show_preview = true
+var home_draft_slot = ""
+var home_draft_position = Vector2.ZERO
+var home_drag_sprite: TextureRect
+var home_dragging = false
+var home_last_pointer = Vector2.ZERO
+const HomeLayout = preload("res://home_layout.gd")
 var association_data: Dictionary = {}
 var online_dye_data: Dictionary = {}
 var online_campaign_data: Dictionary = {}
@@ -1489,22 +1495,54 @@ func chapters_view():
   row(list,"%02d · %s\n%s" % [i+1,m.name,status],"Ler" if state.available_mission(i) else "",func(): story_page = 0; story_view(n))
  button("Economia",Vector2(30,1170),Vector2(660,66),economy_view)
 
+func home_adjust(delta: Vector2):
+ home_show_preview = true
+ home_draft_position = HomeLayout.constrain(home_slot,home_draft_position+delta)
+ home_open()
+
+func home_drag_input(event: InputEvent):
+ if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.device != -1:
+  home_dragging = event.pressed and is_instance_valid(home_drag_sprite)
+  home_last_pointer = event.position
+  if not event.pressed and is_instance_valid(home_drag_sprite) and home_show_preview: home_open()
+ elif event is InputEventScreenTouch:
+  home_dragging = event.pressed and is_instance_valid(home_drag_sprite)
+  home_last_pointer = event.position
+  if not event.pressed and is_instance_valid(home_drag_sprite) and home_show_preview: home_open()
+ elif home_dragging and (event is InputEventMouseMotion or event is InputEventScreenDrag):
+  var delta: Vector2 = event.position-home_last_pointer
+  home_last_pointer = event.position
+  home_show_preview = true
+  home_draft_position = HomeLayout.constrain(home_slot,home_draft_position+delta/Vector2(680,770))
+  var box = HomeLayout.rect(home_slot,home_draft_position,Rect2(20,100,680,770))
+  home_drag_sprite.position = box.position
+
 func home_open():
+ if screen != "home" or home_draft_slot != home_slot:
+  home_draft_slot = home_slot
+  home_draft_position = state.home_position(home_slot)
+  home_dragging = false
  if home_preview == "":
   for entry in State.HOME:
    if entry.slot == home_slot:
     home_preview = str(state.home_layout.get(home_slot,entry.id))
     break
- begin_view("home","CASA","Estúdio privado · decoração local")
+ begin_view("home","CASA","Estúdio privado · arraste ou use as setas")
  var bg = picture("res://art/world/private-atelier.webp",Vector2(20,100),Vector2(680,770))
  bg.stretch_mode = TextureRect.STRETCH_SCALE
- var boxes = {"wall":Rect2(550,320,125,180),"table":Rect2(270,385,130,140),"floor":Rect2(100,595,520,240)}
+ home_drag_sprite = null
  for slot in ["floor","wall","table"]:
   var id = home_preview if home_show_preview and home_slot == slot and home_preview != "" else str(state.home_layout.get(slot,""))
   var entry = state.home_item(id)
   if entry.is_empty(): continue
-  var box: Rect2 = boxes[slot]
-  picture("res://"+str(entry.art),box.position,box.size)
+  var center = home_draft_position if home_slot == slot else state.home_position(slot)
+  var box = HomeLayout.rect(slot,center,Rect2(20,100,680,770))
+  var sprite = picture("res://"+str(entry.art),box.position,box.size)
+  if slot == home_slot: home_drag_sprite = sprite
+ var surface = Control.new()
+ put(surface,Vector2(20,100),Vector2(680,770))
+ surface.mouse_filter = Control.MOUSE_FILTER_STOP
+ surface.gui_input.connect(home_drag_input)
  var slots = ["wall","table","floor"]
  for n in range(3):
   var slot = slots[n]
@@ -1534,6 +1572,7 @@ func home_open():
  button("Colocar" if state.home_owned.has(home_preview) else "Comprar · %d moedas" % selected.price,Vector2(20,1020),Vector2(440,65),func():
   var ok = state.home_apply(home_preview)
   if ok:
+   state.home_move(home_slot,home_draft_position)
    home_show_preview = false
    persist()
   home_open()
@@ -1541,7 +1580,18 @@ func home_open():
  button("Retirar",Vector2(470,1020),Vector2(230,65),func():
   state.home_remove(home_slot)
   home_show_preview = false
+  home_draft_slot = ""
   persist()
+  home_open())
+ for n in range(4):
+  var deltas = [Vector2(-0.02,0),Vector2(0,-0.02),Vector2(0,0.02),Vector2(0.02,0)]
+  var arrows = ["←","↑","↓","→"]
+  var names = ["Mover à esquerda","Mover para cima","Mover para baixo","Mover à direita"]
+  var arrow = button(arrows[n],Vector2(20+n*137,1095),Vector2(125,55),func(): home_adjust(deltas[n]))
+  arrow.accessibility_name = localizer.text(names[n])
+ button("Centralizar",Vector2(568,1095),Vector2(132,55),func():
+  home_show_preview = true
+  home_draft_position = HomeLayout.default_position(home_slot)
   home_open())
  button("Economia",Vector2(20,1170),Vector2(680,66),economy_view)
 
@@ -1873,7 +1923,7 @@ func cloud_compare():
     for id in ids:
      var name = str(state.item(id).get("name",id)) if key == "owned" else str(State.MISSIONS[State.MISSION_IDS.find(id)].name) if State.MISSION_IDS.has(id) else str(id)
      row(list,name)
-  var fields = {"equipped":"Visual equipado","looks":"Visuais salvos","favorites":"Favoritos","dyes":"Tinturas","makeup_custom":"Maquiagem","home_owned":"Objetos da casa","home_layout":"Decoração","event_progress":"Eventos","story_choices":"Escolhas da história","blueprints":"Projetos"}
+  var fields = {"equipped":"Visual equipado","looks":"Visuais salvos","favorites":"Favoritos","dyes":"Tinturas","makeup_custom":"Maquiagem","home_owned":"Objetos da casa","home_layout":"Decoração","home_positions":"Posição da decoração","event_progress":"Eventos","story_choices":"Escolhas da história","blueprints":"Projetos"}
   for key in diff.changed: row(list,str(fields[key])+" · versões diferentes")
   if diff.changed.is_empty() and diff.balances.is_empty() and diff.differences.owned.local.is_empty() and diff.differences.owned.remote.is_empty() and diff.differences.cleared_ids.local.is_empty() and diff.differences.cleared_ids.remote.is_empty():
    row(list,"Saldos, peças e provas coincidem.")

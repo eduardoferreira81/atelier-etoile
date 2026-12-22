@@ -2403,5 +2403,45 @@
     "legacy": "Renovar",
     "pt-BR": "Renovar",
     "en": "Renew"
+  },
+  "extra.481": {
+    "legacy": "Arraste ou use as setas",
+    "pt-BR": "Arraste ou use as setas",
+    "en": "Drag or use the arrows"
+  },
+  "extra.482": {
+    "legacy": "Estúdio privado · arraste ou use as setas",
+    "pt-BR": "Estúdio privado · arraste ou use as setas",
+    "en": "Private studio · drag or use the arrows"
+  },
+  "extra.483": {
+    "legacy": "Centralizar",
+    "pt-BR": "Centralizar",
+    "en": "Center"
+  },
+  "extra.484": {
+    "legacy": "Mover à esquerda",
+    "pt-BR": "Mover à esquerda",
+    "en": "Move left"
+  },
+  "extra.485": {
+    "legacy": "Mover para cima",
+    "pt-BR": "Mover para cima",
+    "en": "Move up"
+  },
+  "extra.486": {
+    "legacy": "Mover para baixo",
+    "pt-BR": "Mover para baixo",
+    "en": "Move down"
+  },
+  "extra.487": {
+    "legacy": "Mover à direita",
+    "pt-BR": "Mover à direita",
+    "en": "Move right"
+  },
+  "extra.488": {
+    "legacy": "Posição da decoração",
+    "pt-BR": "Posição da decoração",
+    "en": "Decoration position"
   }
 }

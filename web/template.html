@@ -8,6 +8,7 @@ button{min-height:44px}input,select{min-height:44px;max-width:100%;background:#3
 @media(max-width:420px){main{padding:8px 8px 28px}.tabs{grid-template-columns:repeat(3,minmax(0,1fr))}.tabs button,.card{overflow-wrap:anywhere}.row{flex-wrap:wrap}.row button{margin-left:auto}}
 @media(prefers-contrast:more){button,.row,.notice{border:2px solid #ffe0a1}body{color:#fff}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+.home-canvas{position:relative;aspect-ratio:680/770;background-size:100% 100%;touch-action:none;overflow:hidden;border-radius:16px}.home-canvas img{position:absolute;object-fit:contain;pointer-events:none}
 .stage.zoom .figure{left:50%;top:50%;transform-origin:0 0;transform:scale(var(--zoom)) translate(calc(-1 * var(--fx)),calc(-1 * var(--fy)))}
 .stage.zoom{touch-action:none;cursor:grab}.stage.zoom:active{cursor:grabbing}
 
@@ -74,7 +75,7 @@ function setLocale(value){
 let game=new Atelier(DATA,loaded.data||null);
 let arenaMission=0,arenaSkills=[],arenaRounds=[null,null,null],arenaPhase=0,dyePreview=-1,zoomLevel=1.8,zoomX=.54,zoomY=.13;
 const zoomPointers=new Map();
-let makeupId="",makeupDraft={},dressPreview="",homeSlot="wall",homePreview="portrait",homeShowPreview=true;
+let makeupId="",makeupDraft={},dressPreview="",homeSlot="wall",homePreview="portrait",homeShowPreview=true,homeDraft=null;
 let wardrobeQuery="",wardrobeSort=0,wardrobeLimit=48,wardrobeScroll={},wardrobeRailTop=0,wardrobeRenderedCat=-1,wardrobeResetScroll=false,wardrobeLimits={};
 let view="world",cat=0,mission=-1,page=0,place="palace",favOnly=false,dyeId="lilac",storyPage=0;
 const app=document.getElementById("app"), catNames=DATA.slots.map(s=>s.name);
@@ -116,7 +117,7 @@ function detailAct(currency=""){
  detailNotice=ok?"Operação concluída.":"Recursos insuficientes.";save();render();
 }
 function btn(t,action,cls=""){return '<button class="'+cls+'" onclick="'+action+'">'+esc(uiText(t))+'</button>'}
-function go(v){view=v;page=0;if(v==="map")mission=-1;render();if(typeof window!=="undefined")window.scrollTo(0,0)}
+function go(v){if(v==="home"&&view!=="home")homeDraft=null;view=v;page=0;if(v==="map")mission=-1;render();if(typeof window!=="undefined")window.scrollTo(0,0)}
 function draw(){
  game.tick();
  document.getElementById("wallet").textContent=walletText();
@@ -231,14 +232,21 @@ function draw(){
    if(active){let r=game.s.eventProgress?.[game.eventKey(id)]||{missions:[],claimed:false};h+=row("Desafio",r.missions.length+"/2 provas distintas · 10 pétalas",r.missions.length>=2&&!r.claimed?"claimEvent('"+id+"')":"","Resgatar","")}});
   h+='</div>'+btn("Mercados especiais","go(\'special\')")+btn("Economia","go(\'economy\')");
  }else if(view==="home"){
-  let slotBoxes={wall:[77,28,19,17],table:[39,42,20,15],floor:[15,65,70,27]},slots=["wall","table","floor"];
-  let layout=game.s.homeLayout||{},owned=game.s.homeOwned||[];
-  h='<h2>Casa · estúdio privado</h2><div style="position:relative;aspect-ratio:2/3;background-size:cover;background-image:url('+ASSETS.home+')">';
-  for(let slot of ["floor","wall","table"]){let id=homeShowPreview&&slot===homeSlot?homePreview:layout[slot],b=slotBoxes[slot];if(id)h+='<img alt="" style="position:absolute;left:'+b[0]+'%;top:'+b[1]+'%;width:'+b[2]+'%;height:'+b[3]+'%;object-fit:contain" src="'+ASSETS["home_"+id]+'">'}
-  h+='</div><div class="bar">'+slots.map((x,n)=>btn(["Parede","Mesa","Piso"][n],"selectHome(\'"+x+"\')",x===homeSlot?"selected":"")).join("")+'</div>';
+  let slots=["wall","table","floor"],layout=game.s.homeLayout||{},owned=game.s.homeOwned||[];
+  h='<h2>Casa · estúdio privado</h2><div class="home-canvas" style="background-image:url('+ASSETS.home+')">';
+  for(let slot of ["floor","wall","table"]){
+   let id=homeShowPreview&&slot===homeSlot?homePreview:layout[slot],b=HOME_BOXES[slot];
+   let center=slot===homeSlot&&homeDraft?homeDraft:game.homePosition(slot);
+   if(id)h+='<img data-home-slot="'+slot+'" alt="" style="'+homeStyle(center,b.size)+'" src="'+ASSETS["home_"+id]+'">';
+  }
+  h+='</div><p>'+esc("Arraste ou use as setas")+'</p><div class="bar">'+slots.map((x,n)=>btn(["Parede","Mesa","Piso"][n],"selectHome(\'"+x+"\')",x===homeSlot?"selected":"")).join("")+'</div>';
   h+='<div class="cards">'+DATA.home.filter(x=>x.slot===homeSlot).map(x=>'<button class="card '+(x.id===homePreview?"selected":"")+'" onclick="homeChoose(\''+x.id+'\')"><img alt="" src="'+ASSETS["home_"+x.id]+'">'+esc(x.name)+'</button>').join("")+'</div>';
   let item=DATA.home.find(x=>x.id===homePreview);
   h+=btn(owned.includes(homePreview)?"Colocar":"Comprar · "+item.price+" moedas","homeApply()")+btn("Retirar","homeRemove()")+btn("Economia","go(\'economy\')");
+  h+='<div class="bar">'+["←","↑","↓","→","Centralizar"].map((name,i)=>{
+   const labels=["Mover à esquerda","Mover para cima","Mover para baixo","Mover à direita","Centralizar"];
+   return '<button aria-label="'+esc(labels[i])+'" onclick="homeNudge('+i+')">'+esc(name)+'</button>';
+  }).join("")+'</div>';
  }else if(view==="arena"){
   h='<h2>Arena de estilo</h2><p>2 de energia por tentativa · 5 por dia · prêmio a partir de 60 pontos.</p>';
   DATA.missions.forEach((m,i)=>{h+=row(m.name,"Oponente · "+(60+(i*7)%23)+" pontos",'arenaPreview('+i+')',"Ver duelo",game.catalog[m.target[0]].file)});
@@ -365,10 +373,33 @@ function resetMakeup(){makeupDraft=structuredClone(game.catalog[makeupId].makeup
 function applyMakeup(){if(game.customizeMakeup(makeupId,makeupDraft)){game.equip(makeupId);save();dressPreview="";go("dress")}}
 function previewDress(id){dressPreview=id;render()}
 function confirmDress(){if(dressPreview){game.equip(dressPreview);dressPreview="";save();render()}}
-function selectHome(slot){homeShowPreview=true;homeSlot=slot;homePreview=(game.s.homeLayout||{})[slot]||DATA.home.find(x=>x.slot===slot).id;render()}
+function homeStyle(center,size){return 'left:'+(center[0]-size[0]/2)*100+'%;top:'+(center[1]-size[1]/2)*100+'%;width:'+size[0]*100+'%;height:'+size[1]*100+'%'}
+function selectHome(slot){if(!HOME_BOXES[slot])return;homeShowPreview=true;homeSlot=slot;homeDraft=game.homePosition(slot);homePreview=(game.s.homeLayout||{})[slot]||DATA.home.find(x=>x.slot===slot).id;render()}
 function homeChoose(id){homeShowPreview=true;homePreview=id;render()}
-function homeApply(){let ok=game.homeApply(homePreview);if(ok)homeShowPreview=false;save();render();if(!ok)msg("Moedas insuficientes.")}
-function homeRemove(){game.homeRemove(homeSlot);homeShowPreview=false;save();render()}
+function homeNudge(i){
+ const deltas=[[-.02,0],[0,-.02],[0,.02],[.02,0]],p=homeDraft||game.homePosition(homeSlot);
+ homeDraft=i===4?[...HOME_BOXES[homeSlot].center]:homeConstrain(homeSlot,p.map((v,n)=>v+deltas[i][n]));
+ homeShowPreview=true;render();
+}
+function homeApply(){let ok=game.homeApply(homePreview);if(ok){if(homeDraft)game.homeMove(homeSlot,homeDraft);homeShowPreview=false;homeDraft=game.homePosition(homeSlot)}save();render();if(!ok)msg("Moedas insuficientes.")}
+function homeRemove(){game.homeRemove(homeSlot);homeShowPreview=false;homeDraft=game.homePosition(homeSlot);save();render()}
+let homePointer=null;
+app.addEventListener?.("pointerdown",e=>{
+ const canvas=e.target.closest(".home-canvas"),sprite=canvas?.querySelector('[data-home-slot="'+homeSlot+'"]');
+ if(!canvas||!sprite||e.button!==0)return;
+ homePointer={id:e.pointerId,x:e.clientX,y:e.clientY,canvas,sprite};
+ canvas.setPointerCapture(e.pointerId);
+});
+app.addEventListener?.("pointermove",e=>{
+ if(!homePointer||e.pointerId!==homePointer.id)return;
+ const p=homePointer,r=p.canvas.getBoundingClientRect(),center=homeDraft||game.homePosition(homeSlot);
+ homeDraft=homeConstrain(homeSlot,[center[0]+(e.clientX-p.x)/r.width,center[1]+(e.clientY-p.y)/r.height]);
+ p.x=e.clientX;p.y=e.clientY;homeShowPreview=true;
+ p.sprite.style.cssText=homeStyle(homeDraft,HOME_BOXES[homeSlot].size);
+});
+function endHomePointer(e){if(homePointer&&e.pointerId===homePointer.id){homePointer=null;render()}}
+app.addEventListener?.("pointerup",endHomePointer);
+app.addEventListener?.("pointercancel",endHomePointer);
 function wardrobeRail(){
  const groups=[["Roupas",[0,6,7,8,11,2]],["Cabelo e rosto",[1,13,9,16,14,10]],["Acessórios",[15,3,17,12,18,19,5,20,4]]];
  return groups.map(([name,slots])=>'<div class="category-heading">'+esc(uiText(name))+'</div>'+slots.map(i=>

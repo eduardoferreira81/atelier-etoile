@@ -14,6 +14,8 @@ func clean():
 func run():
  clean()
  var source = State.new()
+ assert(source.home_apply("portrait"))
+ assert(source.home_move("wall",Vector2(0.5,0.4)))
  source.coins = 781
  source.gems = 29
  assert(source.save(SOURCE)==OK)
@@ -27,6 +29,7 @@ func run():
  var difference = Transfer.compare_snapshot(snapshot.snapshot,snapshot.digest,local.to_config())
  assert(difference.balances.any(func(b): return b.key == "coins" and b.local == 123 and b.remote == 781))
  assert(difference.differences.owned.local.has("sapphire"))
+ assert(difference.changed.has("home_positions"))
  assert(Transfer.compare_snapshot(snapshot.snapshot,"invalid",local.to_config()).is_empty())
  assert(Transfer.preview_snapshot(snapshot.snapshot,"invalid").is_empty())
  var target = State.new()
@@ -37,6 +40,7 @@ func run():
  assert(check.restore(TARGET) and check.coins==123)
  assert(Transfer.restore_snapshot(snapshot.snapshot,snapshot.digest,TARGET,STAGE))
  assert(check.restore(TARGET) and check.coins==781 and check.gems==29)
+ assert(check.home_position("wall").is_equal_approx(Vector2(0.5,0.4)))
  assert(check.restore(TARGET+".bak") and check.coins==123)
  assert(not Transfer.restore_snapshot("broken","broken".sha256_text(),TARGET,STAGE))
  assert(check.restore(TARGET) and check.coins==781)

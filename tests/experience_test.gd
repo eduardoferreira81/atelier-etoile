@@ -26,6 +26,13 @@ func run():
  s.home_remove("wall")
  assert(not s.home_layout.has("wall"))
  assert(s.home_apply("vase"))
+ assert(s.home_move("table",Vector2(0.7,0.55)))
+ assert(s.home_position("table").is_equal_approx(Vector2(0.7,0.55)))
+ assert(not s.home_move("wall",Vector2.ONE))
+ assert(not s.home_move("table",Vector2(INF,0)))
+ assert(s.home_move("table",Vector2(10,-10)))
+ assert(s.home_position("table").is_equal_approx(Vector2(0.88,0.31)))
+ assert(s.home_move("table",Vector2(0.7,0.55)))
  s.coins = 100
  assert(s.dye("rose",2))
  assert(s.buy("makeup_coral"))
@@ -53,6 +60,9 @@ func run():
  assert(restored.event_progress == s.event_progress)
  assert(restored.story_choices == s.story_choices)
  assert(restored.home_owned.has("portrait") and restored.home_layout.table == "vase")
+ assert(restored.home_position("table").is_equal_approx(Vector2(0.7,0.55)))
+ restored.home_remove("table")
+ assert(not restored.home_positions.has("table"))
  assert(is_equal_approx(restored.item_hue("rose"),0.33))
  var scene = load("res://Main.tscn").instantiate()
  root.add_child(scene)
@@ -73,6 +83,20 @@ func run():
  assert(scene.competition_entry_makeup({"makeup":null}).is_empty())
  scene.home_open()
  await process_frame
+ var original_position = scene.home_draft_position
+ var press = InputEventMouseButton.new()
+ press.button_index = MOUSE_BUTTON_LEFT
+ press.pressed = true
+ press.position = Vector2(100,100)
+ scene.home_drag_input(press)
+ var motion = InputEventMouseMotion.new()
+ motion.position = Vector2(70,110)
+ scene.home_drag_input(motion)
+ assert(scene.home_draft_position != original_position)
+ assert(scene.state.home_positions.is_empty())
+ press.pressed = false
+ press.position = motion.position
+ scene.home_drag_input(press)
  scene.chapters_view()
  await process_frame
  scene.open_wardrobe(-1)

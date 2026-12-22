@@ -2,6 +2,7 @@ extends RefCounted
 
 const Content = preload("res://game_content.gd")
 const SaveStore = preload("res://save_store.gd")
+const HomeLayout = preload("res://home_layout.gd")
 var load_status: String = "missing"
 const SAVE_PATH = "user://atelier_progress_v4.cfg"
 const STYLE_SLOTS = Content.STYLE_SLOTS
@@ -21,6 +22,7 @@ const HOME = Content.HOME
 const ARENA_SKILLS = Content.ARENA_SKILLS
 var home_owned: Array = []
 var home_layout: Dictionary = {}
+var home_positions: Dictionary = {}
 var makeup_custom: Dictionary = {}
 var event_progress: Dictionary = {}
 var story_choices: Dictionary = {}
@@ -483,13 +485,23 @@ func home_apply(id: String) -> bool:
  home_layout[entry.slot] = id
  return true
 
+func home_position(slot: String) -> Vector2:
+ var point = home_positions.get(slot,HomeLayout.default_position(slot))
+ return HomeLayout.constrain(slot,point) if point is Vector2 else HomeLayout.default_position(slot)
+
+func home_move(slot: String, point: Vector2) -> bool:
+ if not home_layout.has(slot) or not HomeLayout.BOXES.has(slot) or not point.is_finite(): return false
+ home_positions[slot] = HomeLayout.constrain(slot,point)
+ return true
+
 func home_remove(slot: String) -> void:
  home_layout.erase(slot)
+ home_positions.erase(slot)
 
 func to_config() -> ConfigFile:
  var cfg = ConfigFile.new()
- cfg.set_value("game","version",7)
- for key in ["gems","seals","ribbons","petals","blueprints","arena_day","arena_plays","quest_day","quest_wins","quest_claimed","coins","energy","fabric","flowers","owned","equipped","cleared","energy_time","last_claim","favorites","looks","dyes","home_owned","home_layout","makeup_custom","event_progress","story_choices","separate_memory"]:
+ cfg.set_value("game","version",8)
+ for key in ["gems","seals","ribbons","petals","blueprints","arena_day","arena_plays","quest_day","quest_wins","quest_claimed","coins","energy","fabric","flowers","owned","equipped","cleared","energy_time","last_claim","favorites","looks","dyes","home_owned","home_layout","home_positions","makeup_custom","event_progress","story_choices","separate_memory"]:
   cfg.set_value("game",key,get(key))
  var ids = unknown_mission_ids.duplicate()
  for i in cleared:
@@ -510,6 +522,7 @@ func restore(path: String = SAVE_PATH) -> bool:
  var cfg: ConfigFile = result.config
  home_owned = []
  home_layout = {}
+ home_positions = {}
  var saved_home = cfg.get_value("game","home_owned",[])
  if saved_home is Array:
   for id in saved_home:
@@ -519,6 +532,11 @@ func restore(path: String = SAVE_PATH) -> bool:
   for slot in ["wall","table","floor"]:
    var id = str(layout.get(slot,""))
    if home_owned.has(id) and home_item(id).get("slot","") == slot: home_layout[slot] = id
+ var positions = cfg.get_value("game","home_positions",{})
+ if positions is Dictionary:
+  for slot in home_layout:
+   var point = positions.get(slot)
+   if point is Vector2 and point.is_finite(): home_positions[slot] = HomeLayout.constrain(slot,point)
  for key in ["gems","seals","ribbons","petals","arena_plays","quest_wins"]:
   set(key,maxi(0,int(cfg.get_value("game",key,0))))
  arena_plays = mini(arena_plays,ECONOMY.arena_limit)
@@ -537,7 +555,7 @@ func restore(path: String = SAVE_PATH) -> bool:
  energy_time = int(cfg.get_value("game","energy_time",Time.get_unix_time_from_system()))
  last_claim = int(cfg.get_value("game","last_claim",-1))
  extra_game = {}
- var known = ["version","gems","seals","ribbons","petals","blueprints","arena_day","arena_plays","quest_day","quest_wins","quest_claimed","coins","energy","fabric","flowers","owned","equipped","cleared","cleared_ids","energy_time","last_claim","favorites","looks","dyes","home_owned","home_layout","makeup_custom","event_progress","story_choices","separate_memory"]
+ var known = ["version","gems","seals","ribbons","petals","blueprints","arena_day","arena_plays","quest_day","quest_wins","quest_claimed","coins","energy","fabric","flowers","owned","equipped","cleared","cleared_ids","energy_time","last_claim","favorites","looks","dyes","home_owned","home_layout","home_positions","makeup_custom","event_progress","story_choices","separate_memory"]
  for key in cfg.get_section_keys("game"):
   if not known.has(key): extra_game[key] = cfg.get_value("game",key)
  unknown_owned = []
