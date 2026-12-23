@@ -2738,5 +2738,15 @@
     "en": "Jade Elegance",
     "pt-BR": "Elegância de jade",
     "legacy": "Elegância de jade"
+  },
+  "Desfazer": {
+    "en": "Undo",
+    "pt-BR": "Desfazer",
+    "legacy": "Desfazer"
+  },
+  "Refazer": {
+    "en": "Redo",
+    "pt-BR": "Refazer",
+    "legacy": "Refazer"
   }
 }

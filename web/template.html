@@ -90,7 +90,7 @@ let game=new Atelier(DATA,loaded.data||null);
 let arenaMission=0,arenaSkills=[],arenaRounds=[null,null,null],arenaPhase=0,dyePreview=-1,zoomLevel=1.8,zoomX=.54,zoomY=.13;
 const zoomPointers=new Map();
 let makeupId="",makeupDraft={},dressPreview="",homeSlot="wall",homePreview="portrait",homeShowPreview=true,homeDraft=null;
-let wardrobeMobileItems=false;
+let wardrobeMobileItems=false, outfitPast=[], outfitFuture=[];
 let wardrobeQuery="",wardrobeSort=0,wardrobeLimit=48,wardrobeScroll={},wardrobeRailTop=0,wardrobeRenderedCat=-1,wardrobeResetScroll=false,wardrobeLimits={};
 const gallerySessions={},galleryTermIndexes=new Map(),GALLERY_BATCH=24;
 let view="world",cat=0,mission=-1,page=0,place="palace",favOnly=false,dyeId="lilac",storyPage=0;
@@ -223,6 +223,7 @@ function draw(){
   h+=btn("Ampliar visual","go('zoom')");
   if(cat===9)h+=btn("Editar maquiagem","openMakeup()");
   if(dressPreview)h+=btn("Comparar","go('compare')");
+  h+='<div class="bar"><button onclick="wardrobeHistory(false)" '+(!wardrobeHistoryAvailable(false)?'disabled':'')+'>'+esc(uiText("Desfazer"))+'</button><button onclick="wardrobeHistory(true)" '+(!wardrobeHistoryAvailable(true)?'disabled':'')+'>'+esc(uiText("Refazer"))+'</button></div>';
   if(mission>=0)h+=btn("Avaliar visual","evaluate()");
  }else if(view==="zoom"){
   h='<h2>Detalhe do visual</h2><p>Arraste para explorar. Use os controles para ampliar.</p>'+lookStage(dressPreview?game.outfitWith(dressPreview):game.s.equipped,null,{},true);
@@ -465,7 +466,32 @@ function makeupStrength(key,value){makeupDraft[key]=Number(value);refreshMakeup(
 function resetMakeup(){makeupDraft=prepareMakeup(structuredClone(game.catalog[makeupId].makeup));render()}
 function applyMakeup(){if(game.customizeMakeup(makeupId,makeupDraft)){game.equip(makeupId);save();dressPreview="";go("dress")}}
 function previewDress(id){dressPreview=id;render()}
-function confirmDress(){if(dressPreview){game.equip(dressPreview);dressPreview="";save();render()}}
+function wardrobeSnapshot(){return {look:[...game.s.equipped],memory:{...game.s.separateMemory}}}
+function confirmDress(){
+ if(!dressPreview)return;
+ const before=wardrobeSnapshot();
+ if(game.equip(dressPreview)){
+  const after=wardrobeSnapshot();
+  if(JSON.stringify(before)!==JSON.stringify(after)){
+   if(outfitPast.length&&JSON.stringify(outfitPast.at(-1).after)!==JSON.stringify(before))outfitPast=[];
+   outfitPast.push({before,after});if(outfitPast.length>32)outfitPast.shift();outfitFuture=[];
+  }
+  save();
+ }
+ dressPreview="";render();
+}
+function wardrobeHistoryAvailable(redo){
+ const entries=redo?outfitFuture:outfitPast,entry=entries.at(-1);
+ return !!entry&&JSON.stringify(wardrobeSnapshot())===JSON.stringify(redo?entry.before:entry.after);
+}
+function wardrobeHistory(redo){
+ const from=redo?outfitFuture:outfitPast,to=redo?outfitPast:outfitFuture,entry=from.at(-1);
+ if(!entry||JSON.stringify(wardrobeSnapshot())!==JSON.stringify(redo?entry.before:entry.after))return;
+ const target=redo?entry.after:entry.before;
+ if(!target.look.every(id=>game.s.owned.includes(id)&&game.catalog[id]))return;
+ from.pop();to.push(entry);game.s.equipped=[...target.look];game.s.separateMemory={...target.memory};
+ dressPreview="";save();render();
+}
 function homeStyle(center,size){return 'left:'+(center[0]-size[0]/2)*100+'%;top:'+(center[1]-size[1]/2)*100+'%;width:'+size[0]*100+'%;height:'+size[1]*100+'%'}
 function selectHome(slot){if(!HOME_BOXES[slot])return;homeShowPreview=true;homeSlot=slot;homeDraft=game.homePosition(slot);homePreview=(game.s.homeLayout||{})[slot]||DATA.home.find(x=>x.slot===slot).id;render()}
 function homeChoose(id){homeShowPreview=true;homePreview=id;render()}

@@ -19,6 +19,7 @@ var gallery_loaded = 0
 var gallery_busy = false
 const GALLERY_BATCH = 24
 var online_loadout = OnlineLoadout.new()
+var outfit_history = preload("res://outfit_history.gd").new()
 const CHROME_BACKGROUND = preload("res://art/ui/chrome/background.png")
 const STAGE_FRAME = preload("res://art/ui/chrome/stage-frame.png")
 const SpriteShader = preload("res://style_sprite.gdshader")
@@ -553,11 +554,39 @@ func wardrobe_outfit(id: String, base: Array) -> Array:
   return state.outfit_with(id,base,online_loadout.separate_memory,online_loadout.owned)
  return state.outfit_with(id,base)
 
+func wardrobe_history_snapshot() -> Dictionary:
+ outfit_history.select_scope("online:"+online_loadout.account if wardrobe_is_online() else "local")
+ return {"look":wardrobe_base().duplicate(),"memory":(online_loadout.separate_memory if wardrobe_is_online() else state.separate_memory).duplicate(true)}
+
 func wardrobe_wear(id: String) -> bool:
- if wardrobe_is_online(): return online_loadout.equip(id,state)
- var ok = state.equip(id)
- if ok: persist()
+ var before = wardrobe_history_snapshot()
+ var ok = online_loadout.equip(id,state) if wardrobe_is_online() else state.equip(id)
+ if ok:
+  outfit_history.record(before,wardrobe_history_snapshot())
+  if not wardrobe_is_online(): persist()
  return ok
+
+func wardrobe_history_step(redo: bool):
+ if wardrobe_is_online() and online_look_busy: return
+ var current = wardrobe_history_snapshot()
+ var snapshot = outfit_history.redo(current) if redo else outfit_history.undo(current)
+ if snapshot.is_empty(): return
+ if wardrobe_is_online():
+  if not online_loadout.valid(snapshot.look):
+   outfit_history.select_scope("")
+   return
+  online_loadout.look = snapshot.look.duplicate()
+  online_loadout.separate_memory = snapshot.memory.duplicate(true)
+  online_loadout.dirty = true
+ else:
+  if not state.valid_look(snapshot.look):
+   outfit_history.select_scope("")
+   return
+  state.equipped = snapshot.look.duplicate()
+  state.separate_memory = snapshot.memory.duplicate(true)
+  persist()
+ wardrobe_preview = ""
+ wardrobe_view()
 
 var online_look_busy = false
 var online_conflict_data: Dictionary = {}
@@ -959,8 +988,16 @@ func wardrobe_view():
   fav.add_theme_font_size_override("font_size",18)
  if preview != "":
   button("Comparar visuais",Vector2(365,1020),Vector2(325,55),compare_view)
- if category == 9 and not online:
-  button("Editar maquiagem",Vector2(28,1080),Vector2(325,45),open_makeup_editor)
+ var history_current = wardrobe_history_snapshot()
+ var history_busy = online and online_look_busy
+ var compact_history = category == 9 and not online
+ var history_width = 210 if compact_history else 325
+ var undo_button = button("Desfazer",Vector2(28,1080),Vector2(history_width,45),func(): wardrobe_history_step(false))
+ undo_button.disabled = history_busy or not outfit_history.can_undo(history_current)
+ var redo_button = button("Refazer",Vector2(38+history_width,1080),Vector2(history_width,45),func(): wardrobe_history_step(true))
+ redo_button.disabled = history_busy or not outfit_history.can_redo(history_current)
+ if compact_history:
+  button("Editar maquiagem",Vector2(48+history_width*2,1080),Vector2(212,45),open_makeup_editor)
  button("Duelo" if wardrobe_return == "arena" else ("Prova" if active_mission >= 0 or wardrobe_return == "online_mission" else "Mapa"),Vector2(28,1130),Vector2(180,70),wardrobe_back)
  if online:
   button("Salvar na conta",Vector2(220,1130),Vector2(470,70),save_online_look)

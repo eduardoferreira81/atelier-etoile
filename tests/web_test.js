@@ -182,3 +182,11 @@ assert(elements.app.innerHTML.includes('data-panel="items"'));
 run("wardrobeCategories()");
 assert(elements.app.innerHTML.includes('data-panel="categories"'));
 console.log('Mobile wardrobe panel navigation passed');
+
+run("freeDress();dressPreview='top_rose';confirmDress()");
+assert(run("game.s.equipped[6]==='top_rose' && wardrobeHistoryAvailable(false)"));
+run("wardrobeHistory(false)");
+assert(run("wardrobeHistoryAvailable(true)"));
+run("wardrobeHistory(true)");
+assert(run("game.s.equipped[6]==='top_rose'"));
+console.log('Wardrobe undo and redo passed');
