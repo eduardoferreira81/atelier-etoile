@@ -48,6 +48,8 @@ const WARDROBE_GROUPS = [
  ["Cabelo e rosto",[1,13,9,16,14,10]],
  ["Acessórios",[15,3,17,12,18,19,5,20,4]]
 ]
+var wardrobe_touch_layout = OS.has_feature("mobile")
+var wardrobe_touch_items = false
 var wardrobe_categories_scroll: ScrollContainer
 var wardrobe_group_headings: Array = []
 var wardrobe_grid: GridContainer
@@ -179,7 +181,8 @@ func navigate_back():
    story_page = maxi(0,State.MISSIONS[nav_mission].dialogue.size()-1)
    story_view(nav_mission)
   "wardrobe":
-   wardrobe_back()
+   if wardrobe_touch_layout and wardrobe_touch_items: wardrobe_touch_categories()
+   else: wardrobe_back()
   "detail": gallery_view(detail_origin)
   "makeup_editor", "compare": wardrobe_view()
   "zoom": wardrobe_view()
@@ -511,6 +514,7 @@ func open_wardrobe(mission: int, return_to: String = ""):
  wardrobe_category_offset = 0
  wardrobe_limits = {}
  wardrobe_rendered_category = -1
+ wardrobe_touch_items = false
  wardrobe_view()
 
 func wardrobe_back():
@@ -657,10 +661,11 @@ func wardrobe_append(amount: int):
  for index in range(wardrobe_loaded,end):
   var entry = wardrobe_results[index]
   var id = str(entry.id)
-  var card = button("",Vector2.ZERO,Vector2(194,118),func():
+  var card_width = 316 if wardrobe_touch_layout else 194
+  var card = button("",Vector2.ZERO,Vector2(card_width,118),func():
    wardrobe_preview = id
    wardrobe_view(),wardrobe_grid)
-  card.custom_minimum_size = Vector2(194,118)
+  card.custom_minimum_size = Vector2(card_width,118)
   card.accessibility_name = localizer.text(str(entry.name))
   if wardrobe_preview == id: card.add_theme_stylebox_override("normal",style(Color("#e7c8da"),Color("#996787")))
   elif base[category] == id: card.add_theme_stylebox_override("normal",style(Color("#eee0e8"),Color("#a8809b")))
@@ -669,12 +674,12 @@ func wardrobe_append(amount: int):
    icon.texture = wardrobe_thumbnail(str(entry.file))
    tint(icon,float(competition_hues(online_campaign_data.get("activeDyes",{})).get(id,state.item(id).get("hue",0))) if online else state.item_hue(id))
   else: wardrobe_icon_view(category,Vector2(15,38),Vector2(50,50),card)
-  var title = label_at(str(entry.name),Vector2(83,12),Vector2(104,66),18,Color("#513952"),card)
+  var title = label_at(str(entry.name),Vector2(83,12),Vector2(card_width-90,66),20 if wardrobe_touch_layout else 18,Color("#513952"),card)
   title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
   title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
   title.mouse_filter = Control.MOUSE_FILTER_IGNORE
   var status = "Prévia" if wardrobe_preview == id else "Em uso" if base[category] == id else "★" if state.favorites.has(id) and not online else ""
-  var badge = label_at(status,Vector2(83,78),Vector2(104,28),15,Color("#765268"),card)
+  var badge = label_at(status,Vector2(83,78),Vector2(card_width-90,28),15,Color("#765268"),card)
   badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
  wardrobe_loaded = end
 
@@ -735,13 +740,72 @@ func wardrobe_jump_group(index: int):
  if is_instance_valid(wardrobe_categories_scroll) and index < wardrobe_group_headings.size():
   wardrobe_categories_scroll.call_deferred("ensure_control_visible",wardrobe_group_headings[index])
 
+func wardrobe_touch_categories():
+ wardrobe_touch_items = false
+ wardrobe_preview = ""
+ wardrobe_query = ""
+ wardrobe_view()
+
+func wardrobe_touch_select(c: int):
+ wardrobe_touch_items = true
+ wardrobe_change_category(c)
+
+func wardrobe_touch_panel():
+ if wardrobe_touch_items:
+  button("ui.categories",Vector2(370,92),Vector2(326,45),wardrobe_touch_categories)
+  button("Nome" if wardrobe_sort == 1 else "Padrão",Vector2(370,150),Vector2(158,50),func():
+   wardrobe_sort = 1-wardrobe_sort
+   wardrobe_view())
+  var filter = button("★ Todos" if favorites_only else "★ Filtrar",Vector2(538,150),Vector2(158,50),func():
+   favorites_only = not favorites_only
+   wardrobe_offsets[category] = 0
+   wardrobe_limits.erase(category)
+   wardrobe_view())
+  filter.disabled = wardrobe_is_online()
+  return
+ var picker = OptionButton.new()
+ picker.add_theme_font_size_override("font_size",20)
+ picker.add_theme_color_override("font_color",Color("#513952"))
+ picker.add_theme_stylebox_override("normal",style(Color("#f9f3e9"),Color("#c7adba"),12))
+ for group in WARDROBE_GROUPS:
+  picker.add_item(localizer.text(str(group[0])))
+ picker.select(wardrobe_group_for(category))
+ put(picker,Vector2(370,92),Vector2(326,45))
+ picker.item_selected.connect(func(index: int):
+  if index < 0 or index >= WARDROBE_GROUPS.size(): return
+  category = int(WARDROBE_GROUPS[index][1][0])
+  wardrobe_preview = ""
+  wardrobe_query = ""
+  wardrobe_view())
+ var scroll = ScrollContainer.new()
+ scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+ put(scroll,Vector2(370,150),Vector2(326,700))
+ var list = VBoxContainer.new()
+ list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+ list.add_theme_constant_override("separation",8)
+ scroll.add_child(list)
+ for c in WARDROBE_GROUPS[wardrobe_group_for(category)][1]:
+  var tab = button("",Vector2.ZERO,Vector2(316,72),func(): wardrobe_touch_select(c),list)
+  tab.custom_minimum_size = Vector2(316,72)
+  tab.accessibility_name = localizer.text(State.CATEGORIES[c])
+  var tile = TextureRect.new()
+  tile.texture = WARDROBE_TILE_SELECTED if c == category else WARDROBE_TILE
+  tile.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+  tile.stretch_mode = TextureRect.STRETCH_SCALE
+  tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+  put(tile,Vector2.ZERO,Vector2(316,72),tab)
+  wardrobe_icon_view(c,Vector2(12,10),Vector2(52,52),tab)
+  var caption = label_at(State.CATEGORIES[c],Vector2(78,6),Vector2(225,60),22,Color("#594b4b"),tab)
+  caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
 func wardrobe_view():
- var reuse_rail = is_instance_valid(wardrobe_categories_scroll)
+ if wardrobe_touch_layout and is_instance_valid(wardrobe_categories_scroll): wardrobe_categories_scroll.hide()
+ var reuse_rail = not wardrobe_touch_layout and is_instance_valid(wardrobe_categories_scroll)
  if screen == "wardrobe": wardrobe_remember_scroll()
  begin_view("wardrobe","PROVADOR","Visual livre" if active_mission < 0 else State.MISSIONS[active_mission].name)
  surface(Vector2(15,90),Vector2(690,1120),Color("#eee5df"),Color("#b99eaa"))
- surface(Vector2(15,140),Vector2(330,660),Color("#e4d7d6"),Color("#b496a5"))
- surface(Vector2(492,140),Vector2(212,716),Color("#f4ece5"),Color("#c7adba"))
+ surface(Vector2(15,140),Vector2(340,660) if wardrobe_touch_layout else Vector2(330,660),Color("#e4d7d6"),Color("#b496a5"))
+ surface(Vector2(362,140) if wardrobe_touch_layout else Vector2(492,140),Vector2(342,716) if wardrobe_touch_layout else Vector2(212,716),Color("#f4ece5"),Color("#c7adba"))
  surface(Vector2(15,856),Vector2(690,354),Color("#f4ece5"),Color("#c7adba"))
  wardrobe_rendered_category = category
  var preview = wardrobe_preview if not wardrobe_preview.is_empty() and state.item(wardrobe_preview).get("cat",-1) == category else ""
@@ -749,7 +813,7 @@ func wardrobe_view():
  var base = wardrobe_base()
  var look = wardrobe_outfit(preview,base) if preview != "" else base
  var makeup = state.makeup_custom.get(str(look[9]),{}) if online else {}
- look_stage(Vector2(20,145),Vector2(320,650),look,null,competition_hues(online_campaign_data.get("activeDyes",{})) if online else {},makeup,online)
+ look_stage(Vector2(20,145),Vector2(335,650) if wardrobe_touch_layout else Vector2(320,650),look,null,competition_hues(online_campaign_data.get("activeDyes",{})) if online else {},makeup,online)
  var search = LineEdit.new()
  search.placeholder_text = localizer.text("ui.search_category")
  search.text = wardrobe_query
@@ -758,82 +822,92 @@ func wardrobe_view():
  search.add_theme_color_override("font_placeholder_color",Color("#765e70"))
  put(search,Vector2(20,92),Vector2(320,45))
  search.text_changed.connect(wardrobe_search_changed)
- var categories: ScrollContainer
- if reuse_rail:
-  categories = wardrobe_categories_scroll
-  categories.show()
+ if wardrobe_touch_layout and not wardrobe_touch_items:
+  search.hide()
+  label_at(localizer.text("ui.categories"),Vector2(20,92),Vector2(320,45),22,Color("#68435e"))
+ if wardrobe_touch_layout:
+  wardrobe_touch_panel()
  else:
-  categories = ScrollContainer.new()
-  categories.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-  put(categories,Vector2(346,145),Vector2(148,707),self)
-  categories.add_theme_stylebox_override("panel",style(Color("#f4f0e5"),Color("#b9b5a0"),14))
-  wardrobe_categories_scroll = categories
-  wardrobe_tabs.resize(State.CATEGORIES.size())
-  var rail = VBoxContainer.new()
-  rail.add_theme_constant_override("separation",5)
-  rail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-  categories.add_child(rail)
-  wardrobe_group_headings = []
+  var categories: ScrollContainer
+  if reuse_rail:
+   categories = wardrobe_categories_scroll
+   categories.show()
+  else:
+   categories = ScrollContainer.new()
+   categories.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+   put(categories,Vector2(346,145),Vector2(148,707),self)
+   categories.add_theme_stylebox_override("panel",style(Color("#f4f0e5"),Color("#b9b5a0"),14))
+   wardrobe_categories_scroll = categories
+   wardrobe_tabs.resize(State.CATEGORIES.size())
+   var rail = VBoxContainer.new()
+   rail.add_theme_constant_override("separation",5)
+   rail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+   categories.add_child(rail)
+   wardrobe_group_headings = []
+   for group in WARDROBE_GROUPS:
+    var heading = Label.new()
+    heading.text = localizer.text(str(group[0])).to_upper()
+    heading.add_theme_font_size_override("font_size",12)
+    heading.add_theme_color_override("font_color",Color("#587451"))
+    heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    heading.custom_minimum_size = Vector2(132,26)
+    rail.add_child(heading)
+    wardrobe_group_headings.append(heading)
+    for c in group[1]:
+     var tab = button("",Vector2.ZERO,Vector2(132,56),func(): wardrobe_change_category(c),rail)
+     tab.custom_minimum_size = Vector2(132,56)
+     tab.accessibility_name = localizer.text(State.CATEGORIES[c])
+     var flat = StyleBoxEmpty.new()
+     for state_name in ["normal","hover","pressed","disabled"]:
+      tab.add_theme_stylebox_override(state_name,flat)
+     var tile = TextureRect.new()
+     tile.name = "Tile"
+     tile.texture = WARDROBE_TILE
+     tile.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+     tile.stretch_mode = TextureRect.STRETCH_SCALE
+     tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+     put(tile,Vector2.ZERO,Vector2(132,56),tab)
+     wardrobe_icon_view(c,Vector2(7,9),Vector2(36,36),tab)
+     var caption = label_at(State.CATEGORIES[c],Vector2(46,4),Vector2(82,48),17 if State.CATEGORIES[c].length() < 14 else 15,Color("#594b4b"),tab)
+     caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+     caption.name = "Caption"
+     caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+     caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+     wardrobe_tabs[c] = tab
+   wardrobe_tab_selected = -1
+  var group_picker = OptionButton.new()
+  group_picker.add_theme_font_size_override("font_size",15)
+  group_picker.add_theme_color_override("font_color",Color("#513952"))
+  group_picker.add_theme_stylebox_override("normal",style(Color("#f9f3e9"),Color("#c7adba"),12))
+  group_picker.add_theme_stylebox_override("hover",style(Color("#f2e0e8"),Color("#a57796"),12))
   for group in WARDROBE_GROUPS:
-   var heading = Label.new()
-   heading.text = localizer.text(str(group[0])).to_upper()
-   heading.add_theme_font_size_override("font_size",12)
-   heading.add_theme_color_override("font_color",Color("#587451"))
-   heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-   heading.custom_minimum_size = Vector2(132,26)
-   rail.add_child(heading)
-   wardrobe_group_headings.append(heading)
-   for c in group[1]:
-    var tab = button("",Vector2.ZERO,Vector2(132,56),func(): wardrobe_change_category(c),rail)
-    tab.custom_minimum_size = Vector2(132,56)
-    tab.accessibility_name = localizer.text(State.CATEGORIES[c])
-    var flat = StyleBoxEmpty.new()
-    for state_name in ["normal","hover","pressed","disabled"]:
-     tab.add_theme_stylebox_override(state_name,flat)
-    var tile = TextureRect.new()
-    tile.name = "Tile"
-    tile.texture = WARDROBE_TILE
-    tile.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-    tile.stretch_mode = TextureRect.STRETCH_SCALE
-    tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    put(tile,Vector2.ZERO,Vector2(132,56),tab)
-    wardrobe_icon_view(c,Vector2(7,9),Vector2(36,36),tab)
-    var caption = label_at(State.CATEGORIES[c],Vector2(46,4),Vector2(82,48),17 if State.CATEGORIES[c].length() < 14 else 15,Color("#594b4b"),tab)
-    caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    caption.name = "Caption"
-    caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-    caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    wardrobe_tabs[c] = tab
-  wardrobe_tab_selected = -1
- var group_picker = OptionButton.new()
- group_picker.add_theme_font_size_override("font_size",15)
- group_picker.add_theme_color_override("font_color",Color("#513952"))
- group_picker.add_theme_stylebox_override("normal",style(Color("#f9f3e9"),Color("#c7adba"),12))
- group_picker.add_theme_stylebox_override("hover",style(Color("#f2e0e8"),Color("#a57796"),12))
- for group in WARDROBE_GROUPS:
-  group_picker.add_item(localizer.text(str(group[0])))
- group_picker.select(wardrobe_group_for(category))
- group_picker.accessibility_name = localizer.text("CATEGORIAS")
- put(group_picker,Vector2(346,92),Vector2(148,45))
- group_picker.item_selected.connect(wardrobe_jump_group)
- if wardrobe_tab_selected != category:
-  if wardrobe_tab_selected >= 0 and wardrobe_tab_selected < wardrobe_tabs.size():
-   wardrobe_select_tile(wardrobe_tab_selected,false)
-  wardrobe_select_tile(category,true)
-  wardrobe_tab_selected = category
- categories.set_deferred("scroll_vertical",wardrobe_category_offset)
- button("Nome" if wardrobe_sort == 1 else "Padrão",Vector2(496,92),Vector2(96,45),func():
-  wardrobe_sort = 1-wardrobe_sort
-  wardrobe_view())
- button("★ Todos" if favorites_only else "★ Filtrar",Vector2(596,92),Vector2(104,45),func():
-  favorites_only = not favorites_only
-  wardrobe_offsets[category] = 0
-  wardrobe_limits.erase(category)
-  if is_instance_valid(wardrobe_items_scroll): wardrobe_items_scroll.scroll_vertical = 0
-  wardrobe_view()).disabled = online
+   group_picker.add_item(localizer.text(str(group[0])))
+  group_picker.select(wardrobe_group_for(category))
+  group_picker.accessibility_name = localizer.text("CATEGORIAS")
+  put(group_picker,Vector2(346,92),Vector2(148,45))
+  group_picker.item_selected.connect(wardrobe_jump_group)
+  if wardrobe_tab_selected != category:
+   if wardrobe_tab_selected >= 0 and wardrobe_tab_selected < wardrobe_tabs.size():
+    wardrobe_select_tile(wardrobe_tab_selected,false)
+   wardrobe_select_tile(category,true)
+   wardrobe_tab_selected = category
+  categories.set_deferred("scroll_vertical",wardrobe_category_offset)
+  button("Nome" if wardrobe_sort == 1 else "Padrão",Vector2(496,92),Vector2(96,45),func():
+   wardrobe_sort = 1-wardrobe_sort
+   wardrobe_view())
+  button("★ Todos" if favorites_only else "★ Filtrar",Vector2(596,92),Vector2(104,45),func():
+   favorites_only = not favorites_only
+   wardrobe_offsets[category] = 0
+   wardrobe_limits.erase(category)
+   if is_instance_valid(wardrobe_items_scroll): wardrobe_items_scroll.scroll_vertical = 0
+   wardrobe_view()).disabled = online
  var items_scroll = ScrollContainer.new()
  items_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
- put(items_scroll,Vector2(496,145),Vector2(204,707))
+ if wardrobe_touch_layout:
+  put(items_scroll,Vector2(370,210),Vector2(326,640))
+  items_scroll.visible = wardrobe_touch_items
+ else:
+  put(items_scroll,Vector2(496,145),Vector2(204,707))
  wardrobe_items_scroll = items_scroll
  wardrobe_grid = GridContainer.new()
  wardrobe_grid.columns = 1

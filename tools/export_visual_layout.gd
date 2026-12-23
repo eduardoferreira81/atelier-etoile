@@ -113,14 +113,23 @@ func capture():
  var initial_look = scene.state.equipped.duplicate()
  root.add_child(scene)
  await process_frame
- for name in ["world","wardrobe","wardrobe_catalog","wardrobe_separates","wardrobe_variety","wardrobe_waistcoat","wardrobe_bolero","shop","workshop","arena","arena_result"]:
+ for name in ["world","wardrobe","wardrobe_touch_categories","wardrobe_touch_items","wardrobe_catalog","wardrobe_separates","wardrobe_variety","wardrobe_waistcoat","wardrobe_bolero","shop","workshop","arena","arena_result"]:
   match name:
    "world": scene.map_view()
    "wardrobe":
     scene.open_wardrobe(-1)
     scene.wardrobe_preview = "rose"
     scene.wardrobe_view()
+   "wardrobe_touch_categories":
+    scene.wardrobe_touch_layout = true
+    scene.open_wardrobe(-1)
+   "wardrobe_touch_items":
+    if not scene.state.owned.has("knit_ivory"): scene.state.owned.append("knit_ivory")
+    scene.wardrobe_touch_select(6)
+    scene.wardrobe_preview = "knit_ivory"
+    scene.wardrobe_view()
    "wardrobe_catalog":
+    scene.wardrobe_touch_layout = false
     for entry in scene.State.CATALOG:
      if entry.cat == 0 and not scene.state.owned.has(entry.id): scene.state.owned.append(entry.id)
     scene.wardrobe_page = 0
@@ -171,7 +180,7 @@ func capture():
   f.store_string(JSON.stringify(commands))
   f.close()
   print(name,": ",commands.size()," controls")
-  if name == "wardrobe_catalog": scene.state.owned = initial_owned
+  if name in ["wardrobe_catalog","wardrobe_touch_items"]: scene.state.owned = initial_owned
   if name == "wardrobe_separates": scene.state.equipped = initial_look
   if name in ["wardrobe_variety","wardrobe_waistcoat","wardrobe_bolero"]:
    scene.state.owned = initial_owned

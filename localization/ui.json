@@ -1,4 +1,9 @@
 {
+  "ui.categories": {
+    "en": "Categories",
+    "pt-BR": "Categorias",
+    "legacy": "Categorias"
+  },
   "slot.outfit": {
     "en": "Dress",
     "pt-BR": "Vestido",
