@@ -1741,6 +1741,25 @@
       ]
     },
     {
+      "id": "skort_midnight",
+      "name": "Saia-Short Meia-Noite",
+      "cat": 7,
+      "file": "garments/skort_midnight.png",
+      "source": "shop",
+      "price": 70,
+      "tags": [
+        "elegante",
+        "gala",
+        "urbano"
+      ],
+      "frame": [
+        415,
+        420,
+        300,
+        246
+      ]
+    },
+    {
       "id": "trousers_herbarium",
       "name": "Calças Herbário",
       "cat": 7,
