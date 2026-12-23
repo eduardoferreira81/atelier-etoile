@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Atelier Étoile — Lúmen</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#21162e;color:#ffe6f2;font:16px system-ui,sans-serif}main{max-width:720px;margin:auto;padding:12px 12px 32px}header{position:sticky;top:0;z-index:5;background:#21162e;padding:8px 0;border-bottom:1px solid #785c85;display:flex;justify-content:space-between;align-items:center;gap:8px}h1{font: bold 23px Georgia,serif;margin:0;color:#ffe2ee}h2{font: bold 24px Georgia,serif}small,.muted{color:#d3b9d8}.wallet{font-size:13px;color:#ffe0a1;text-align:right}button{font:inherit;color:#ffe6f2;background:#493357;border:1px solid #b58cad;border-radius:13px;padding:11px 9px;cursor:pointer;touch-action:manipulation}button:active,.selected{background:#805575;border-color:#ffd6e9}button:disabled{opacity:.45}nav,.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.map{position:relative;aspect-ratio:2/3;background-size:cover;border-radius:18px;overflow:hidden}.map button{position:absolute;padding:8px 13px;box-shadow:0 3px 12px #24162c99}.stage{position:relative;aspect-ratio:1.03;background-size:cover;background-position:center;border-radius:16px;overflow:hidden}.figure{position:absolute;left:18%;top:1%;width:64%;height:98%}.figure img{position:absolute;object-fit:fill;width:100%;height:100%;pointer-events:none}.figure img.jewel{left:42.6%;top:.6%;width:16%;height:7%;object-fit:contain}.figure img.prop{left:79%;top:31%;width:20%;height:17%;object-fit:contain}.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.card{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;font-size:13px;padding:7px;gap:5px}.card img{height:105px;width:100%;object-fit:contain}.list{display:grid;gap:9px}.row{background:#352440;border:1px solid #795a83;border-radius:13px;padding:12px;display:flex;align-items:center;gap:10px}.row img{width:60px;height:80px;object-fit:contain}.row div{flex:1}.notice{padding:12px;background:#4a3155;border:1px solid #d6a6c8;border-radius:12px;margin:9px 0;white-space:pre-line}.bar{display:flex;gap:8px;margin:10px 0}.bar button{flex:1}p{line-height:1.45}dialog{background:#352440;color:#ffe6f2;border:1px solid #c795bb;border-radius:16px;max-width:90%}
+*{box-sizing:border-box}body{margin:0;background:#21162e;color:#ffe6f2;font:16px system-ui,sans-serif}main{max-width:720px;margin:auto;padding:12px 12px 32px}header{position:sticky;top:0;z-index:5;background:#21162e;padding:8px 0;border-bottom:1px solid #785c85;display:flex;justify-content:space-between;align-items:center;gap:8px}h1{font: bold 23px Georgia,serif;margin:0;color:#ffe2ee}h2{font: bold 24px Georgia,serif}small,.muted{color:#d3b9d8}.wallet{font-size:13px;color:#ffe0a1;text-align:right}button{font:inherit;color:#ffe6f2;background:#493357;border:1px solid #b58cad;border-radius:13px;padding:11px 9px;cursor:pointer;touch-action:manipulation}button:active,.selected{background:#805575;border-color:#ffd6e9}button:disabled{opacity:.45}nav,.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.map{position:relative;aspect-ratio:2/3;background-size:cover;border-radius:18px;overflow:hidden}.map button{position:absolute;padding:8px 13px;box-shadow:0 3px 12px #24162c99}.stage{position:relative;aspect-ratio:1.03;background-size:cover;background-position:center;border-radius:16px;overflow:hidden}.figure{position:absolute;left:18%;top:1%;width:64%;height:98%}.figure img{position:absolute;left:0;top:0;object-fit:fill;width:100%;height:100%;pointer-events:none}.figure img.jewel{left:42.6%;top:.6%;width:16%;height:7%;object-fit:contain}.figure img.prop{left:79%;top:31%;width:20%;height:17%;object-fit:contain}.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.card{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;font-size:13px;padding:7px;gap:5px}.card img{height:105px;width:100%;object-fit:contain}.list{display:grid;gap:9px}.row{background:#352440;border:1px solid #795a83;border-radius:13px;padding:12px;display:flex;align-items:center;gap:10px}.row img{width:60px;height:80px;object-fit:contain}.row div{flex:1}.notice{padding:12px;background:#4a3155;border:1px solid #d6a6c8;border-radius:12px;margin:9px 0;white-space:pre-line}.bar{display:flex;gap:8px;margin:10px 0}.bar button{flex:1}p{line-height:1.45}dialog{background:#352440;color:#ffe6f2;border:1px solid #c795bb;border-radius:16px;max-width:90%}
 .figure .sprite{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.figure .cosmetics{position:absolute;inset:0;pointer-events:none}.figure img.head{left:42.6%;top:.6%;width:16%;height:7%;object-fit:contain}.figure img.hand{left:79%;top:31%;width:20%;height:17%;object-fit:contain}.tabs{grid-template-columns:repeat(4,1fr)}.tabs button{font-size:13px}.gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.gallery .card{min-height:180px}.gallery .card img{height:135px}.result{font: bold 26px Georgia;color:#ffe0a1}.duel{display:grid;grid-template-columns:1fr 1fr;gap:8px}.duel .stage{aspect-ratio:2/3}.duel .figure{left:0;width:100%;height:100%}
 
 button:focus-visible,[tabindex]:focus-visible{outline:3px solid #ffe0a1;outline-offset:3px}
@@ -26,7 +26,21 @@ button{min-height:44px}input,select{min-height:44px;max-width:100%;background:#3
 .wardrobe-items .card img{height:65px;width:100%;object-fit:contain}
 .wardrobe-tools{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
 .wardrobe-tools input{flex:1;min-width:120px}
-@media(max-width:430px){.wardrobe-layout{grid-template-columns:minmax(0,1.45fr) minmax(86px,.8fr) minmax(0,.85fr);gap:4px}.wardrobe-items{grid-template-columns:1fr}.wardrobe-rail button,.wardrobe-items .card{font-size:12px}.wardrobe-rail .category-art{width:28px;height:28px}.wardrobe-items .card img{height:48px}}
+ .wardrobe-panel{display:block}.wardrobe-panel-toggle{display:none}
+@media(max-width:600px){
+ .wardrobe-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px}
+ .wardrobe-panel{display:block;min-width:0}
+ .wardrobe-layout[data-panel="items"] .wardrobe-categories,.wardrobe-layout[data-panel="categories"] .wardrobe-pieces{display:none}
+ .wardrobe-panel-toggle{display:block;width:100%;margin-bottom:6px;min-height:44px}
+ .wardrobe-rail,.wardrobe-items{max-height:min(60vh,84vw)}
+ .wardrobe-rail button{font-size:15px;min-height:48px;gap:6px}
+ .wardrobe-rail .category-art{width:32px;height:32px}
+ .wardrobe-items{grid-template-columns:1fr}
+ .wardrobe-items .card{font-size:15px;min-height:78px;display:flex;align-items:center;text-align:left;gap:5px}
+ .wardrobe-items .card img{width:50px;height:65px;flex:none}
+ .wardrobe-tools input{min-width:100%;font-size:16px}
+ .wardrobe-tools button{flex:1}
+}
 </style></head><body><main><header><div><h1>Atelier Étoile</h1><small>Lúmen</small></div><div class="wallet" id="wallet"></div><select aria-label="Language" id="locale" onchange="setLocale(this.value)"><option value="en">English</option><option value="pt-BR">Português brasileiro</option></select></header><section id="app"></section></main><dialog id="modal" aria-labelledby="message"><p id="message"></p><button onclick="document.getElementById('modal').close()">OK</button></dialog><dialog id="spend-modal" aria-labelledby="spend-message" oncancel="cancelSpend()"><p id="spend-message"></p><button id="spend-cancel" onclick="cancelSpend()">Cancel</button><button id="spend-accept" onclick="acceptSpend()">Confirm</button></dialog>
 <script>const DATA=__DATA__;const ASSETS=__ASSETS__;const THUMBS=__THUMBS__;const UI_CATALOG=__UI_CATALOG__;const STORY_EN=__STORY_EN__;const ITEMS_EN=__ITEMS_EN__;const UI_FORMATS=__UI_FORMATS__;const WORLD_EN=__WORLD_EN__;</script>
 <script>__SAVE_STORE__</script>
@@ -76,6 +90,7 @@ let game=new Atelier(DATA,loaded.data||null);
 let arenaMission=0,arenaSkills=[],arenaRounds=[null,null,null],arenaPhase=0,dyePreview=-1,zoomLevel=1.8,zoomX=.54,zoomY=.13;
 const zoomPointers=new Map();
 let makeupId="",makeupDraft={},dressPreview="",homeSlot="wall",homePreview="portrait",homeShowPreview=true,homeDraft=null;
+let wardrobeMobileItems=false;
 let wardrobeQuery="",wardrobeSort=0,wardrobeLimit=48,wardrobeScroll={},wardrobeRailTop=0,wardrobeRenderedCat=-1,wardrobeResetScroll=false,wardrobeLimits={};
 const gallerySessions={},galleryTermIndexes=new Map(),GALLERY_BATCH=24;
 let view="world",cat=0,mission=-1,page=0,place="palace",favOnly=false,dyeId="lilac",storyPage=0;
@@ -89,16 +104,27 @@ function lookStage(look,override=null,hues={},zoom=false){
  let eq=look.map(id=>game.catalog[id]),bg=ASSETS[eq[4]?.file]||ASSETS['palace.png'];
  function sprite(i,cls="",slot=-1){if(!i||!i.file||!ASSETS[i.file])return "";
   let cut=i.slice,clip=cut?'clip-path:inset('+Math.round(cut[0]*100)+'% 0 '+Math.round((1-cut[1])*100)+'% 0);':"";
-  let f=i.frame,a=f?[f[0]/1024,f[1]/1536,f[2]/1024,f[3]/1536]:(i.anchor||(slot>=13?DATA.slots[slot].anchor:null)),position=a?'left:'+a[0]*100+'%;top:'+a[1]*100+'%;width:'+a[2]*100+'%;height:'+a[3]*100+'%;object-fit:'+(i.fit==='contain'?'contain':'fill')+';':"";
-  return '<img alt="" class="'+(a?"":cls)+'" style="'+position+clip+'filter:hue-rotate('+Math.round((hues[i.id]??game.hue(i.id))*360)+'deg)" src="'+ASSETS[i.file]+'">';
+  let f=i.frame,a=f?[f[0]/1024,f[1]/1536,f[2]/1024,f[3]/1536]:(i.anchor||(slot>=13?DATA.slots[slot].anchor:null)),position=a?'left:'+a[0]*100+'%;top:'+a[1]*100+'%;width:'+a[2]*100+'%;height:'+a[3]*100+'%;object-fit:'+(i.fit==='contain'||[3,5,10,12].includes(i.cat)?'contain':'fill')+';':"";
+  return '<img alt="" data-slot="'+slot+'" class="'+(a?"":cls)+'" style="'+position+clip+'filter:hue-rotate('+Math.round((hues[i.id]??game.hue(i.id))*360)+'deg)" src="'+ASSETS[i.file]+'">';
  }
  let m=override||game.makeupFor(look[9]),cos="";
  if(m?.lip){let rgba=(c,a)=>"rgba("+c.map(n=>Math.round(n*255)).join(",")+","+a+")";
   const lip=m.lip_strength??m.strength,eye=m.eye_strength??m.strength,blush=m.blush||[.78,.29,.38],blushStrength=m.blush_strength||0;
   cos='<div class="cosmetics" style="background:radial-gradient(ellipse 1.3% .5% at 54.1% 11.1%,'+rgba(m.lip,lip)+',transparent),radial-gradient(ellipse 1.9% .6% at 50.6% 8.5%,'+rgba(m.eye,eye*.65)+',transparent),radial-gradient(ellipse 1.8% .6% at 56.3% 7.8%,'+rgba(m.eye,eye*.65)+',transparent),radial-gradient(ellipse 2.3% .8% at 50.3% 10.3%,'+rgba(blush,blushStrength*.3)+',transparent),radial-gradient(ellipse 2.2% .8% at 55.9% 9.8%,'+rgba(blush,blushStrength*.3)+',transparent)"></div>';
  }
+ let slots=DATA.slots.map((s,c)=>c).filter(c=>![4,9,20].includes(c)).sort((a,b)=>DATA.slots[a].layer-DATA.slots[b].layer);
+ let hands=['hand_screen_left.png','hand_screen_right.png'].map((file,n)=>{
+  let f=n?[788,540,122,125]:[175,540,115,125],src=ASSETS['figure/'+file];
+  return src?'<img alt="" data-hand="'+n+'" style="left:'+f[0]/1024*100+'%;top:'+f[1]/1536*100+'%;width:'+f[2]/1024*100+'%;height:'+f[3]/1536*100+'%" src="'+src+'">':"";
+ }).join("");
+ let foreground="",added=false;
+ for(let c of slots){
+  if(!added&&DATA.slots[c].layer>=60){foreground+=hands;added=true}
+  foreground+=sprite(eq[c],({3:"jewel",10:"head",12:"hand",5:"prop"})[c]||"",c);
+ }
+ if(!added)foreground+=hands;
  let description=eq.filter(Boolean).map(i=>i.name).join(", ");
- return '<div class="stage'+(zoom?' zoom':'')+'" role="img" aria-label="'+esc("Visual · "+description)+'" style="background-image:url('+bg+');--zoom:'+zoomLevel+';--fx:'+zoomX*100+'%;--fy:'+zoomY*100+'%"'+(zoom?' onpointerdown="zoomDown(event)" onpointermove="zoomMove(event)" onpointerup="zoomUp(event)" onpointercancel="zoomUp(event)"':'')+'><div class="figure">'+image("base.png","",0,true)+cos+DATA.slots.map((s,c)=>c).filter(c=>![4,9].includes(c)).sort((a,b)=>DATA.slots[a].layer-DATA.slots[b].layer).map(c=>sprite(eq[c],({3:"jewel",10:"head",12:"hand",5:"prop"})[c]||"",c)).join("")+'</div></div>';
+ return '<div class="stage'+(zoom?' zoom':'')+'" role="img" aria-label="'+esc("Visual · "+description)+'" style="background-image:url('+bg+');--zoom:'+zoomLevel+';--fx:'+zoomX*100+'%;--fy:'+zoomY*100+'%"'+(zoom?' onpointerdown="zoomDown(event)" onpointermove="zoomMove(event)" onpointerup="zoomUp(event)" onpointercancel="zoomUp(event)"':'')+'><div class="figure">'+sprite(eq[20],"",20)+image("base.png","",0,true)+cos+foreground+'</div></div>';
 }
 function preview(id,origin){if(gallerySessions[origin]&&typeof window!=="undefined")gallerySessions[origin].scroll=window.scrollY;detailId=id;detailOrigin=origin;detailNotice="";view="detail";render();if(typeof window!=="undefined")window.scrollTo(0,0)}
 let detailId="",detailOrigin="shop",detailNotice="";
@@ -185,9 +211,9 @@ function draw(){
   h='<h2>'+esc(uiText("ui.wardrobe"))+'</h2>';
   let list=wardrobeList();
   h+='<div class="wardrobe-tools"><input id="wardrobe-search" aria-label="'+esc(uiText("ui.search_category"))+'" placeholder="'+esc(uiText("ui.search_category"))+'" value="'+esc(wardrobeQuery)+'" oninput="wardrobeSearch(this)">'+btn(wardrobeSort?"Nome":"Padrão","wardrobeSortToggle()")+btn(favOnly?"★ Todos":"★ Filtrar","filterFav()")+'</div>';
-  h+='<div class="wardrobe-layout">'+lookStage(dressPreview?game.outfitWith(dressPreview):game.s.equipped);
-  h+='<div class="wardrobe-rail" id="wardrobe-rail" aria-label="Categorias">'+wardrobeRail()+'</div>';
-  h+='<div><small>'+esc(uiText(catNames[cat]))+' · '+list.length+'</small><div class="wardrobe-items" id="wardrobe-items" aria-label="'+esc(uiText("ui.pieces"))+'">';
+  h+='<div class="wardrobe-layout" data-panel="'+(wardrobeMobileItems?'items':'categories')+'">'+lookStage(dressPreview?game.outfitWith(dressPreview):game.s.equipped);
+  h+='<div class="wardrobe-panel wardrobe-categories"><div class="wardrobe-rail" id="wardrobe-rail" aria-label="'+esc(uiText("ui.categories"))+'">'+wardrobeRail()+'</div></div>';
+  h+='<div class="wardrobe-panel wardrobe-pieces"><button class="wardrobe-panel-toggle" onclick="wardrobeCategories()">'+esc(uiText("ui.categories"))+'</button><small>'+esc(uiText(catNames[cat]))+' · '+list.length+'</small><div class="wardrobe-items" id="wardrobe-items" aria-label="'+esc(uiText("ui.pieces"))+'">';
   h+=list.slice(0,wardrobeLimit).map(i=>'<button class="card '+((game.s.equipped[cat]===i.id||dressPreview===i.id)?"selected":"")+'" onclick="previewDress(\''+i.id+'\')">'+(image(i.file,"",game.hue(i.id))||'<span>✦</span>')+'<span>'+esc((dressPreview===i.id?"Prévia · ":game.s.equipped[cat]===i.id?"Em uso · ":"")+(game.s.favorites.includes(i.id)?"★ ":"")+i.name)+'</span></button>').join('');
   h+=list.length===0?'<small>'+esc(uiText("ui.no_results"))+'</small>':'';
   h+='</div>'+(list.length>wardrobeLimit?btn("Carregar mais","wardrobeMore()"):'')+'</div></div>';
@@ -318,7 +344,7 @@ function render(){
  if(view==="dress"&&wardrobeRenderedCat>=0){
   let list=document.getElementById("wardrobe-items"),rail=document.getElementById("wardrobe-rail");
   if(list&&!wardrobeResetScroll)wardrobeScroll[wardrobeRenderedCat]=list.scrollTop;
-  if(rail)wardrobeRailTop=rail.scrollTop;
+  if(rail&&rail.clientHeight>0)wardrobeRailTop=rail.scrollTop;
  }
  let active=document.activeElement,action=active?.getAttribute?.("onclick");
  draw();
@@ -343,7 +369,7 @@ function back(){return '<div class="bar">'+btn("Voltar ao mapa","go('world')")+'
 function row(name,desc,action,label,file){return '<div class="row">'+image(file)+'<div><strong>'+esc(name)+'</strong><br><small>'+esc(desc)+'</small></div>'+(action?btn(label,action):'')+'</div>'}
 function visit(p){place=p;go("location")}
 function selectMission(i){if(game.available(i)){mission=i;go("mission")}}
-function freeDress(){mission=-1;cat=0;dressPreview="";wardrobeQuery="";wardrobeLimit=48;wardrobeScroll={};wardrobeLimits={};wardrobeRailTop=0;wardrobeResetScroll=true;go("dress")}
+function freeDress(){wardrobeMobileItems=false;mission=-1;cat=0;dressPreview="";wardrobeQuery="";wardrobeLimit=48;wardrobeScroll={};wardrobeLimits={};wardrobeRailTop=0;wardrobeResetScroll=true;go("dress")}
 function filterFav(){favOnly=!favOnly;page=0;wardrobeLimit=48;wardrobeScroll[cat]=0;wardrobeResetScroll=true;render()}
 function favoriteEquipped(){game.favorite(game.s.equipped[cat]);save();render()}
 function saveLook(){let ok=game.saveLook();save();render();msg(ok?"Visual salvo.":"Limite de 10 visuais.")}
@@ -491,12 +517,15 @@ function wardrobeList(){
  return (wardrobeSort?group.name:group.catalog).filter(r=>owned.has(r.item.id)&&(!favOnly||favorites.has(r.item.id))&&(!q||r.terms.includes(q))).map(r=>r.item);
 }
 function wardrobeSearch(input){
+ wardrobeMobileItems=true;
  let pos=input.selectionStart;wardrobeQuery=input.value;wardrobeLimit=48;wardrobeLimits[cat]=48;wardrobeScroll[cat]=0;wardrobeResetScroll=true;
  render();let next=document.getElementById("wardrobe-search");if(next){next.focus();next.setSelectionRange(pos,pos)}
 }
 function wardrobeSortToggle(){wardrobeSort=1-wardrobeSort;wardrobeScroll[cat]=0;wardrobeResetScroll=true;render()}
 function wardrobeMore(){wardrobeLimit+=48;wardrobeLimits[cat]=wardrobeLimit;render()}
+function wardrobeCategories(){wardrobeMobileItems=false;dressPreview="";wardrobeQuery="";render()}
 function category(i){
+ wardrobeMobileItems=true;
  wardrobeLimits[cat]=wardrobeLimit;cat=i;page=0;dressPreview="";wardrobeQuery="";
  wardrobeLimit=wardrobeLimits[cat]||48;render()
 }

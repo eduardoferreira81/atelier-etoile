@@ -168,3 +168,17 @@ assert(run(`(()=>{let g=new Atelier(DATA);g.s.coins=1000;
  return g.buy("waistcoat_teal")&&g.equip("waistcoat_teal")&&g.buy("outer_ruby")&&g.equip("outer_ruby")
  &&g.s.equipped[6]==="waistcoat_teal"&&g.s.equipped[8]==="outer_ruby";})()`));
 console.log('Independent ruby coat passed');
+
+assert(run(`(()=>{let look=game.s.equipped.slice();look[20]="wings_moon";look[7]="skort_midnight";let html=lookStage(look);
+ return html.indexOf('data-slot="20"')<html.indexOf('data-slot="7"')
+ &&html.indexOf('data-slot="7"')<html.indexOf('data-hand="0"')
+ &&html.includes('data-hand="1"')&&html.includes('data-slot="7"');})()`));
+console.log('Foreground hands and background accessories passed');
+
+run("freeDress()");
+assert(elements.app.innerHTML.includes('data-panel="categories"'));
+run("category(7)");
+assert(elements.app.innerHTML.includes('data-panel="items"'));
+run("wardrobeCategories()");
+assert(elements.app.innerHTML.includes('data-panel="categories"'));
+console.log('Mobile wardrobe panel navigation passed');
