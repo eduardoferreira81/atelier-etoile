@@ -28,6 +28,7 @@ var event_progress: Dictionary = {}
 var story_choices: Dictionary = {}
 var unknown_mission_ids: Array = []
 var unknown_owned: Array = []
+var preserved_content: Dictionary = {}
 var extra_game: Dictionary = {}
 var gems: int = 0
 var seals: int = 0
@@ -533,6 +534,7 @@ func to_config() -> ConfigFile:
   if i >= 0 and i < MISSION_IDS.size() and not ids.has(MISSION_IDS[i]): ids.append(MISSION_IDS[i])
  cfg.set_value("game","cleared_ids",ids)
  cfg.set_value("game","owned",owned + unknown_owned)
+ if not preserved_content.is_empty(): cfg.set_value("game","preserved_content",preserved_content)
  for key in extra_game:
   if not cfg.has_section_key("game",key): cfg.set_value("game",key,extra_game[key])
  return cfg
@@ -545,6 +547,7 @@ func restore(path: String = SAVE_PATH) -> bool:
  load_status = result.status
  if load_status not in ["ok","recovered","legacy"]: return false
  var cfg: ConfigFile = result.config
+ rehydrate_preserved_content(cfg)
  home_owned = []
  home_layout = {}
  home_positions = {}
@@ -580,7 +583,7 @@ func restore(path: String = SAVE_PATH) -> bool:
  energy_time = int(cfg.get_value("game","energy_time",Time.get_unix_time_from_system()))
  last_claim = int(cfg.get_value("game","last_claim",-1))
  extra_game = {}
- var known = ["version","gems","seals","ribbons","petals","blueprints","arena_day","arena_plays","quest_day","quest_wins","quest_claimed","coins","energy","fabric","flowers","owned","equipped","cleared","cleared_ids","energy_time","last_claim","favorites","looks","dyes","home_owned","home_layout","home_positions","makeup_custom","event_progress","story_choices","separate_memory"]
+ var known = ["version","gems","seals","ribbons","petals","blueprints","arena_day","arena_plays","quest_day","quest_wins","quest_claimed","coins","energy","fabric","flowers","owned","equipped","cleared","cleared_ids","energy_time","last_claim","favorites","looks","dyes","home_owned","home_layout","home_positions","makeup_custom","event_progress","story_choices","separate_memory","preserved_content"]
  for key in cfg.get_section_keys("game"):
   if not known.has(key): extra_game[key] = cfg.get_value("game",key)
  unknown_owned = []
@@ -678,5 +681,145 @@ func restore(path: String = SAVE_PATH) -> bool:
     var active = sd.get("active_"+id,-1)
     for n in clean:
      if is_equal_approx(float(active),DYE_COLORS[n]): dyes["active_"+id] = DYE_COLORS[n]
+ capture_preserved_content(cfg)
  update_energy(int(Time.get_unix_time_from_system()))
  return true
+
+# Keep data from an unrecognized catalog without equipping or granting it.
+# The archive survives subsequent saves and can be inspected during recovery.
+func capture_preserved_content(cfg: ConfigFile):
+ var prior = cfg.get_value("game","preserved_content",{})
+ preserved_content = prior.duplicate(true) if prior is Dictionary else {}
+ for key in ["equipped","looks","favorites","blueprints","home_owned"]:
+  var raw = cfg.get_value("game",key,[])
+  if not raw is Array: continue
+  var missing = []
+  if key == "equipped":
+   for id in raw:
+    if id is String and item(id).is_empty(): missing = raw.duplicate(true); break
+  elif key == "looks":
+   for look in raw:
+    if not look is Array: continue
+    for id in look:
+     if id is String and item(id).is_empty():
+      missing.append(look.duplicate(true))
+      break
+  else:
+   for id in raw:
+    if id is String:
+     var known = not item(id).is_empty() if key == "favorites" else (ECONOMY.blueprints.has(id) if key == "blueprints" else not home_item(id).is_empty())
+     if not known: missing.append(id)
+  if missing.is_empty(): continue
+  var previous = preserved_content.get(key,[])
+  var combined = previous.duplicate(true) if previous is Array else []
+  if key == "equipped":
+   if combined.is_empty(): combined = missing
+  else:
+   for value in missing:
+    if not combined.has(value): combined.append(value)
+  preserved_content[key] = combined
+ for key in ["story_choices","event_progress","makeup_custom","dyes","home_layout","home_positions"]:
+  var raw = cfg.get_value("game",key,{})
+  if not raw is Dictionary: continue
+  var unknown = {}
+  for id in raw:
+   if not id is String: continue
+   var keep = false
+   match key:
+    "story_choices": keep = not MISSION_IDS.has(id)
+    "event_progress":
+     keep = not EVENTS.has(id.get_slice(":",0))
+     if not keep and raw[id] is Dictionary and raw[id].get("missions") is Array:
+      for mission in raw[id].missions:
+       if mission is String and not MISSION_IDS.has(mission): keep = true
+    "makeup_custom": keep = item(id).is_empty()
+    "dyes": keep = item(id.trim_prefix("active_")).is_empty()
+    "home_layout": keep = raw[id] is String and home_item(raw[id]).is_empty()
+    "home_positions":
+     var layouts = preserved_content.get("home_layout",{})
+     keep = layouts is Dictionary and layouts.has(id)
+   if keep: unknown[id] = raw[id]
+  if unknown.is_empty(): continue
+  var previous = preserved_content.get(key,{})
+  var combined = previous.duplicate(true) if previous is Dictionary else {}
+  combined.merge(unknown,true)
+  preserved_content[key] = combined
+
+func saved_owns(cfg: ConfigFile, id: String) -> bool:
+ if item(id).is_empty(): return false
+ var saved = cfg.get_value("game","owned",[])
+ if saved is Array and saved.has(id): return true
+ if id in ["rose","lilac","classic","none_shoes","none","palace","empty","separates","none_top","none_bottom","none_outer","none_makeup","none_head","none_hosiery","none_hand","top_rose","bottom_rose"]: return true
+ for slot in STYLE_SLOTS:
+  if slot.empty == id: return true
+ return false
+
+# Restore archived records once their content becomes available. Existing
+# records take precedence, and the normal validators still inspect all values.
+func rehydrate_preserved_content(cfg: ConfigFile):
+ if not cfg.has_section_key("game","preserved_content"): return
+ var source = cfg.get_value("game","preserved_content",{})
+ if not source is Dictionary: return
+ var archive = source.duplicate(true)
+ for key in ["favorites","blueprints","home_owned","looks"]:
+  var pending = archive.get(key,[])
+  var current = cfg.get_value("game",key,[])
+  if not pending is Array or not current is Array: continue
+  var remaining = []
+  for value in pending:
+   var available = false
+   if key == "looks" and value is Array:
+    available = value.size() in [5,6,13,STYLE_SLOTS.size()]
+    for slot in range(value.size()):
+     var id = value[slot]
+     if not id is String or not saved_owns(cfg,id) or item(id).get("cat",-1) != slot: available = false
+    available = available and current.size() < 10
+   elif value is String:
+    if key == "favorites": available = saved_owns(cfg,value)
+    elif key == "blueprints": available = ECONOMY.blueprints.has(value)
+    elif key == "home_owned": available = not home_item(value).is_empty()
+   if available:
+    if not current.has(value): current.append(value)
+   else: remaining.append(value)
+  cfg.set_value("game",key,current)
+  if remaining.is_empty(): archive.erase(key)
+  else: archive[key] = remaining
+ for key in ["story_choices","event_progress","makeup_custom","dyes","home_layout","home_positions"]:
+  var pending = archive.get(key,{})
+  var current = cfg.get_value("game",key,{})
+  if not pending is Dictionary or not current is Dictionary: continue
+  var remaining = {}
+  for id in pending:
+   if not id is String: remaining[id] = pending[id]; continue
+   var available = false
+   match key:
+    "story_choices":
+     var index = MISSION_IDS.find(id)
+     available = index >= 0 and pending[id] is int and pending[id] >= 0 and pending[id] < MISSIONS[index].get("choices",[]).size()
+    "event_progress": available = EVENTS.has(id.get_slice(":",0))
+    "makeup_custom": available = saved_owns(cfg,id) and item(id).get("cat",-1) == 9
+    "dyes": available = saved_owns(cfg,id.trim_prefix("active_"))
+    "home_layout":
+     var homes = cfg.get_value("game","home_owned",[])
+     available = pending[id] is String and homes is Array and homes.has(pending[id]) and home_item(pending[id]).get("slot","") == id
+    "home_positions":
+     var layouts = cfg.get_value("game","home_layout",{})
+     available = current.has(id) or (layouts is Dictionary and layouts.has(id))
+   if not available:
+    remaining[id] = pending[id]
+   elif not current.has(id):
+    current[id] = pending[id]
+   elif key == "event_progress" and current[id] is Dictionary and pending[id] is Dictionary:
+    var old_missions = pending[id].get("missions",[])
+    var new_missions = current[id].get("missions",[])
+    if old_missions is Array and new_missions is Array:
+     for mission in old_missions:
+      if MISSION_IDS.has(mission) and not new_missions.has(mission): new_missions.append(mission)
+     current[id]["missions"] = new_missions
+     for mission in old_missions:
+      if not MISSION_IDS.has(mission): remaining[id] = pending[id]
+  cfg.set_value("game",key,current)
+  if remaining.is_empty(): archive.erase(key)
+  else: archive[key] = remaining
+ if archive.is_empty(): cfg.erase_section_key("game","preserved_content")
+ else: cfg.set_value("game","preserved_content",archive)
