@@ -13,6 +13,7 @@ var figure_focus = Vector2(0.5,0.5)
 var figure_origin = Vector2.ZERO
 var figure_extent = Vector2.ZERO
 var layer_nodes: Dictionary = {}
+var hand_overlays: Array = []
 
 func set_slot_visible(slot: int, enabled: bool):
  if layer_nodes.has(slot) and is_instance_valid(layer_nodes[slot]):
@@ -62,6 +63,15 @@ func sprite(entry: Dictionary, pos: Vector2, extent: Vector2, state):
  t.material = mat
  return t
 
+func foreground_hands(origin: Vector2, extent: Vector2):
+ var unit = extent / Vector2(1024,1536)
+ for spec in [
+  ["figure/hand_screen_left.png",Rect2(175,540,115,125)],
+  ["figure/hand_screen_right.png",Rect2(788,540,122,125)]
+ ]:
+  var frame: Rect2 = spec[1]
+  hand_overlays.append(tex(ROOT+str(spec[0]),origin+unit*frame.position,unit*frame.size,figure))
+
 func setup(state, look: Array):
  clip_contents = true
  mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -106,7 +116,11 @@ func setup(state, look: Array):
  for slot in range(look.size()):
   if slot not in [4,9]: slots.append(slot)
  slots.sort_custom(func(a,b): return state.STYLE_SLOTS[a].layer < state.STYLE_SLOTS[b].layer)
+ var hands_added = false
  for slot in slots:
+  if not hands_added and state.STYLE_SLOTS[slot].layer >= 60:
+   foreground_hands(origin,extent)
+   hands_added = true
   var entry = state.item(look[slot])
   if entry.has("frame"):
    var frame = entry.frame
@@ -118,4 +132,7 @@ func setup(state, look: Array):
    layer_nodes[slot] = sprite(entry,origin+extent*Vector2(a[0],a[1]),extent*Vector2(a[2],a[3]),state)
   else:
    layer_nodes[slot] = sprite(entry,origin,extent,state)
+  if slot == 20 and is_instance_valid(layer_nodes.get(slot)):
+   figure.move_child(layer_nodes[slot],0)
+ if not hands_added: foreground_hands(origin,extent)
  set_zoom_focus(figure_zoom,figure_focus)

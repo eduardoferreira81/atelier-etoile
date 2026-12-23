@@ -22,6 +22,7 @@ run_check() {
 run_check content python3 tools/build_content.py --check
 run_check localization python3 tools/check_localization.py
 run_check sprites python3 tools/check_sprite_frames.py
+run_check hands python3 tools/build_hand_overlays.py --check
 run_check thumbnails python3 tools/build_thumbnail_bounds.py --check
 run_check godot bash tools/test_godot.sh
 run_check server node --test server/*.test.mjs
