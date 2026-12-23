@@ -211,7 +211,7 @@ function draw(){
   h='<h2>'+esc(uiText("ui.wardrobe"))+'</h2>';
   let list=wardrobeList();
   h+='<div class="wardrobe-tools"><input id="wardrobe-search" aria-label="'+esc(uiText("ui.search_category"))+'" placeholder="'+esc(uiText("ui.search_category"))+'" value="'+esc(wardrobeQuery)+'" oninput="wardrobeSearch(this)">'+btn(wardrobeSort?"Nome":"Padrão","wardrobeSortToggle()")+btn(favOnly?"★ Todos":"★ Filtrar","filterFav()")+'</div>';
-  h+='<div class="wardrobe-layout" data-panel="'+(wardrobeMobileItems?'items':'categories')+'">'+lookStage(dressPreview?game.outfitWith(dressPreview):game.s.equipped);
+  h+='<div class="wardrobe-layout" style="--stage-frame:url('+ASSETS.wardrobe_frame+')" data-panel="'+(wardrobeMobileItems?'items':'categories')+'">'+lookStage(dressPreview?game.outfitWith(dressPreview):game.s.equipped);
   h+='<div class="wardrobe-panel wardrobe-categories"><div class="wardrobe-rail" id="wardrobe-rail" aria-label="'+esc(uiText("ui.categories"))+'">'+wardrobeRail()+'</div></div>';
   h+='<div class="wardrobe-panel wardrobe-pieces"><button class="wardrobe-panel-toggle" onclick="wardrobeCategories()">'+esc(uiText("ui.categories"))+'</button><small>'+esc(uiText(catNames[cat]))+' · '+list.length+'</small><div class="wardrobe-items" id="wardrobe-items" aria-label="'+esc(uiText("ui.pieces"))+'">';
   h+=list.slice(0,wardrobeLimit).map(i=>'<button class="card '+((game.s.equipped[cat]===i.id||dressPreview===i.id)?"selected":"")+'" onclick="previewDress(\''+i.id+'\')">'+(image(i.file,"",game.hue(i.id))||'<span>✦</span>')+'<span>'+esc((dressPreview===i.id?"Prévia · ":game.s.equipped[cat]===i.id?"Em uso · ":"")+(game.s.favorites.includes(i.id)?"★ ":"")+i.name)+'</span></button>').join('');

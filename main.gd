@@ -19,6 +19,8 @@ var gallery_loaded = 0
 var gallery_busy = false
 const GALLERY_BATCH = 24
 var online_loadout = OnlineLoadout.new()
+const CHROME_BACKGROUND = preload("res://art/ui/chrome/background.png")
+const STAGE_FRAME = preload("res://art/ui/chrome/stage-frame.png")
 const SpriteShader = preload("res://style_sprite.gdshader")
 const ROOT = "res://art/layers/"
 var state = State.new()
@@ -814,6 +816,12 @@ func wardrobe_view():
  var look = wardrobe_outfit(preview,base) if preview != "" else base
  var makeup = state.makeup_custom.get(str(look[9]),{}) if online else {}
  look_stage(Vector2(20,145),Vector2(335,650) if wardrobe_touch_layout else Vector2(320,650),look,null,competition_hues(online_campaign_data.get("activeDyes",{})) if online else {},makeup,online)
+ var frame = TextureRect.new()
+ frame.texture = STAGE_FRAME
+ frame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+ frame.stretch_mode = TextureRect.STRETCH_SCALE
+ frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ put(frame,Vector2(20,145),Vector2(335,650) if wardrobe_touch_layout else Vector2(320,650))
  var search = LineEdit.new()
  search.placeholder_text = localizer.text("ui.search_category")
  search.text = wardrobe_query
@@ -2837,4 +2845,4 @@ func daily_view():
  button("Economia",Vector2(30,1170),Vector2(660,70),economy_view)
 
 func _draw():
- draw_rect(Rect2(0,0,720,1280),Color("#21162e"))
+ draw_texture_rect(CHROME_BACKGROUND,Rect2(0,0,720,1280),false)

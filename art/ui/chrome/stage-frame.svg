@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="340" height="650" viewBox="0 0 340 650" preserveAspectRatio="none">
+<defs><linearGradient id="metal" x2="0" y2="1"><stop stop-color="#f9e2b5"/><stop offset=".47" stop-color="#a47969"/><stop offset="1" stop-color="#e8c897"/></linearGradient></defs>
+<rect x="2" y="2" width="336" height="646" rx="17" fill="none" stroke="#61415e" stroke-opacity=".8" stroke-width="3"/>
+<rect x="5" y="5" width="330" height="640" rx="14" fill="none" stroke="url(#metal)" stroke-width="1.5"/>
+<g fill="none" stroke="#f5d8a3" stroke-width="1.5" stroke-linecap="round">
+ <path d="M8 36Q8 8 36 8M10 24Q18 24 24 10M304 8Q332 8 332 36M330 24Q322 24 316 10"/>
+ <path d="M8 614Q8 642 36 642M10 626Q18 626 24 640M304 642Q332 642 332 614M330 626Q322 626 316 640"/>
+</g>
+<g fill="#f7dba5" stroke="#9a6d73" stroke-width=".8">
+ <path d="M17 11l3 6 6 3-6 3-3 6-3-6-6-3 6-3z"/>
+ <path d="M323 11l3 6 6 3-6 3-3 6-3-6-6-3 6-3z"/>
+ <path d="M17 621l3 6 6 3-6 3-3 6-3-6-6-3 6-3z"/>
+ <path d="M323 621l3 6 6 3-6 3-3 6-3-6-6-3 6-3z"/>
+ <path d="M158 645l12-4 12 4-12 3z"/>
+</g>
+</svg>

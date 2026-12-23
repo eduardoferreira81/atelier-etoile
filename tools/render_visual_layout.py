@@ -73,7 +73,7 @@ def fit(im, size, stretch):
 
 
 def paint(commands):
-    canvas=Image.new("RGBA",(720,1280),"#171228")
+    canvas=Image.open(ROOT/"art/ui/chrome/background.png").convert("RGBA")
     for c in commands:
         x,y,x2,y2=bounds(c["rect"])
         w,h=x2-x,y2-y
