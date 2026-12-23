@@ -113,7 +113,7 @@ func capture():
  var initial_look = scene.state.equipped.duplicate()
  root.add_child(scene)
  await process_frame
- for name in ["world","wardrobe","wardrobe_touch_categories","wardrobe_touch_items","wardrobe_catalog","wardrobe_separates","wardrobe_variety","wardrobe_skort","wardrobe_waistcoat","wardrobe_bolero","shop","workshop","arena","arena_result"]:
+ for name in ["world","wardrobe","wardrobe_touch_categories","wardrobe_touch_items","wardrobe_catalog","wardrobe_separates","wardrobe_variety","wardrobe_skort","wardrobe_puff","wardrobe_waistcoat","wardrobe_bolero","shop","workshop","arena","arena_result"]:
   match name:
    "world": scene.map_view()
    "wardrobe":
@@ -156,6 +156,16 @@ func capture():
     scene.wardrobe_touch_select(7)
     scene.wardrobe_preview = "skort_midnight"
     scene.wardrobe_view()
+   "wardrobe_puff":
+    for id in ["skort_midnight","blouse_rose_puff"]:
+     if not scene.state.owned.has(id): scene.state.owned.append(id)
+    scene.state.equip("skort_midnight")
+    scene.state.equip("blouse_rose_puff")
+    scene.open_wardrobe(-1)
+    scene.wardrobe_touch_layout = true
+    scene.wardrobe_touch_select(6)
+    scene.wardrobe_preview = "blouse_rose_puff"
+    scene.wardrobe_view()
    "wardrobe_waistcoat":
     for id in ["waistcoat_teal","trousers_herbarium","chestnut_bob","boots_ivory"]:
      if not scene.state.owned.has(id): scene.state.owned.append(id)
@@ -191,9 +201,9 @@ func capture():
   print(name,": ",commands.size()," controls")
   if name in ["wardrobe_catalog","wardrobe_touch_items"]: scene.state.owned = initial_owned
   if name == "wardrobe_separates": scene.state.equipped = initial_look
-  if name == "wardrobe_skort":
+  if name in ["wardrobe_skort","wardrobe_puff"]:
    scene.wardrobe_touch_layout = false
-  if name in ["wardrobe_variety","wardrobe_skort","wardrobe_waistcoat","wardrobe_bolero"]:
+  if name in ["wardrobe_variety","wardrobe_skort","wardrobe_puff","wardrobe_waistcoat","wardrobe_bolero"]:
    scene.state.owned = initial_owned
    scene.state.equipped = initial_look
  quit()

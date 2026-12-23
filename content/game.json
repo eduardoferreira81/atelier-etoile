@@ -1705,6 +1705,25 @@
       ]
     },
     {
+      "id": "blouse_rose_puff",
+      "name": "Blusa Rosas de Pérola",
+      "cat": 6,
+      "file": "garments/blouse_rose_puff.png",
+      "source": "shop",
+      "price": 60,
+      "tags": [
+        "romântico",
+        "clássico",
+        "casual"
+      ],
+      "frame": [
+        405,
+        235,
+        330,
+        233
+      ]
+    },
+    {
       "id": "shorts_sapphire",
       "name": "Shorts Safira",
       "cat": 7,
