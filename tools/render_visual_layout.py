@@ -91,8 +91,10 @@ def paint(commands):
             layer.alpha_composite(im,offset)
         elif kind=="color": d.rectangle((0,0,w,h),fill="#"+c["color"])
         elif kind=="progress":
-            d.rectangle((0,0,w,h),fill="#423052")
-            d.rectangle((0,0,w*c["value"],h),fill="#c991b4")
+            radius=c.get("radius",2)
+            d.rounded_rectangle((0,0,w-1,h-1),radius=radius,fill="#"+c.get("background","423052ff"))
+            if c["value"]>0:
+                d.rounded_rectangle((0,0,max(1,w*c["value"])-1,h-1),radius=radius,fill="#"+c.get("fill","c991b4ff"))
         elif kind=="slot":
             slot=c["slot"]
             pts=SLOTS[slot] if slot<len(SLOTS) else SLOTS[5]

@@ -1183,6 +1183,16 @@ func evaluate():
  last_result = {"text":result.text,"points":state.score(mission),"mission":mission,"detail":state.score_details(mission),"look":state.equipped.duplicate(),"breakdown":state.score_breakdown(mission,state.equipped),"arena":false}
  result_view()
 
+func result_meter(pos: Vector2, extent: Vector2, value: float, maximum: float, accent: Color):
+ var bar = ProgressBar.new()
+ bar.max_value = maxf(1,maximum)
+ bar.value = clampf(value,0,bar.max_value)
+ bar.show_percentage = false
+ bar.add_theme_stylebox_override("background",style(Color("#261b32"),Color("#775a76"),9))
+ bar.add_theme_stylebox_override("fill",style(accent,Color("#e3be9b"),9))
+ put(bar,pos,extent)
+ return bar
+
 func result_view():
  begin_view("result","RESULTADO","Arena" if last_result.get("arena",false) else "Prova de estilo")
  var online = bool(last_result.get("online_arena",false) or last_result.get("online_campaign",false))
@@ -1191,6 +1201,8 @@ func result_view():
  look_stage(Vector2(20,90),Vector2(680,435),result_look,null,hues,competition_local_makeup() if online else {},online)
  var points = int(last_result.get("points",0))
  var grade = "S" if points >= 90 else ("A" if points >= 75 else ("B" if points >= 60 else "C"))
+ surface(Vector2(15,528),Vector2(690,55),Color("#493453"),Color("#bd947f"))
+ surface(Vector2(15,590),Vector2(690,330),Color("#35263f"),Color("#805f7a"))
  label_at("Nota %s · %d/100" % [grade,points],Vector2(35,530),Vector2(650,55),28,Color("#ffe1a0"))
  if last_result.get("arena",false):
   arena_result_details()
@@ -1202,11 +1214,7 @@ func result_view():
   var name = localizer.text(str(State.CATEGORIES[int(r.slot)]))
   if not str(r.get("tag","")).is_empty(): name += " · " + localizer.text(str(r.tag))
   label_at(name,Vector2(35,590+n*55),Vector2(300,48),18)
-  var bar = ProgressBar.new()
-  bar.max_value = maxf(1,float(r.possible))
-  bar.value = float(r.earned)
-  bar.show_percentage = false
-  put(bar,Vector2(340,603+n*55),Vector2(230,20))
+  result_meter(Vector2(340,600+n*55),Vector2(230,25),float(r.earned),float(r.possible),Color("#b77da3"))
   label_at("%d / %d" % [int(r.earned),int(r.possible)],Vector2(575,590+n*55),Vector2(115,48),17)
  var info = label_at(str(last_result.get("text","")),Vector2(35,935),Vector2(650,160),20)
  info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1228,12 +1236,8 @@ func arena_result_details():
  for n in range(rows.size()):
   var r = rows[n]
   label_at("%s · %d" % [r[0],r[1]],Vector2(35,645+n*55),Vector2(330,48),20)
-  var bar = ProgressBar.new()
-  bar.max_value = 100 if n < 2 else 4
-  bar.value = r[1]
-  bar.show_percentage = false
-  put(bar,Vector2(385,660+n*55),Vector2(295,20))
- label_at("As habilidades ativam quando o visual possui a característica exigida.",Vector2(35,890),Vector2(650,85),20).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+  result_meter(Vector2(385,657+n*55),Vector2(295,25),float(r[1]),100 if n < 2 else 4,Color("#89a897") if n == 1 else Color("#b77da3"))
+ label_at("As habilidades ativam quando o visual possui a característica exigida.",Vector2(35,935),Vector2(650,85),20).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
  button("Comparar com o tema",Vector2(30,1095),Vector2(660,60),result_compare)
  button("Continuar",Vector2(30,1170),Vector2(660,66),func():
   if last_result.get("online_arena",false): online_arena()

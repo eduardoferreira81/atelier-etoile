@@ -57,6 +57,9 @@ func run():
  assert(vest.texture.get_size() == Vector2(frame[2],frame[3]))
  assert(vest.position.is_equal_approx(renderer.figure_origin + unit * Vector2(frame[0],frame[1])))
  assert(vest.size.is_equal_approx(unit * Vector2(frame[2],frame[3])))
+ assert(renderer.layer_nodes[11] == null or renderer.layer_nodes[11].get_index() < renderer.layer_nodes[2].get_index())
+ assert(renderer.layer_nodes[2].get_index() < renderer.layer_nodes[6].get_index())
+ assert(State.STYLE_SLOTS[2].layer < State.STYLE_SLOTS[0].layer and State.STYLE_SLOTS[2].layer < State.STYLE_SLOTS[7].layer)
  assert(renderer.hand_overlays.size() == 2)
  assert(renderer.hand_overlays[0].get_index() > vest.get_index())
  if is_instance_valid(renderer.layer_nodes.get(12)):

@@ -190,3 +190,7 @@ assert(run("wardrobeHistoryAvailable(true)"));
 run("wardrobeHistory(true)");
 assert(run("game.s.equipped[6]==='top_rose'"));
 console.log('Wardrobe undo and redo passed');
+
+assert(run(`(()=>{let look=[...game.s.equipped];look[0]="rose";let html=lookStage(look);
+ return html.indexOf('data-slot="2"')>=0&&html.indexOf('data-slot="2"')<html.indexOf('data-slot="0"');})()`));
+console.log('Footwear beneath garments passed');

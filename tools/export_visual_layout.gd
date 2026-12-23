@@ -93,6 +93,11 @@ func collect(node: Node, clip: Rect2):
     cmd["slot"] = node.slot
    elif node is ProgressBar:
     cmd["type"] = "progress"
+    for key in ["background","fill"]:
+     var box = node.get_theme_stylebox(key)
+     if box is StyleBoxFlat:
+      cmd[key] = box.bg_color.to_html()
+      if key == "background": cmd["radius"] = box.corner_radius_top_left
     cmd["value"] = (node.value-node.min_value)/maxf(1,node.max_value-node.min_value)
    if cmd.has("type"): commands.append(cmd)
   if node.clip_contents or node is ScrollContainer: clip = clip.intersection(r)
